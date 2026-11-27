@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { combinations, fillOptions } from '../../src/games/sudoku/combinations';
 import { generateKiller, generateSudoku } from '../../src/games/sudoku/generator';
-import { LEVELS } from '../../src/games/levels';
 import { bit, cellAt, setOf, type Digit } from '../../src/games/sudoku/geometry';
 import { Grid, rulesOf } from '../../src/games/sudoku/grid';
 import { applyHint, findHint } from '../../src/games/sudoku/hints';
@@ -37,14 +36,14 @@ describe('puzzles', () => {
 		const p = parsePuzzle(`${CLASSIC}/${CLASSIC_SOLUTION}`)!;
 		expect(p.givens.filter((d) => d).length).toBe(30);
 		expect(serializePuzzle(p)).toBe(`${CLASSIC}/${CLASSIC_SOLUTION}`);
-		const killer = generateKiller('easy', new Random(3)).puzzle;
+		const killer = generateKiller(1, new Random(3)).puzzle;
 		expect(parsePuzzle(serializePuzzle(killer))).toEqual(killer);
 	});
 
 	it('refuses puzzles that contradict their solution', () => {
 		expect(parsePuzzle(`${CLASSIC.replace('53', '35')}/${CLASSIC_SOLUTION}`)).toBeNull();
 		expect(parsePuzzle(`${CLASSIC}/${CLASSIC_SOLUTION.replace('534', '543')}`)).toBeNull();
-		const killer = serializePuzzle(generateKiller('easy', new Random(3)).puzzle);
+		const killer = serializePuzzle(generateKiller(1, new Random(3)).puzzle);
 		const parts = killer.split('/');
 		parts[3] = parts[3]!.replace(/^\d+/, (n) => String(Number(n) + 1));
 		expect(parsePuzzle(parts.join('/'))).toBeNull();
@@ -93,13 +92,13 @@ function checkSteps(puzzle: SudokuPuzzle, used: Set<string>) {
 describe('generating', () => {
 	it('makes puzzles with one solution that the techniques solve soundly, at every level', () => {
 		const used = new Set<string>();
-		for (const level of LEVELS) {
+		for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) {
 			const sudoku = generateSudoku(level, new Random(1), { budgetMs: 800 }).puzzle;
 			expect(countSolutions(sudoku)).toBe(1);
 			checkSteps(sudoku, used);
 			const killer = generateKiller(level, new Random(1), { budgetMs: 800 }).puzzle;
 			// (the easier Killers start with a few givens, the harder ones with none)
-			expect(killer.givens.filter((d) => d).length > 0).toBe(level === 'easy' || level === 'medium');
+			expect(killer.givens.filter((d) => d).length > 0).toBe(level <= 3);
 			expect(countSolutions(killer)).toBe(1);
 			checkSteps(killer, used);
 		}
@@ -110,7 +109,7 @@ describe('generating', () => {
 	it('makes the same puzzle from the same seed', () => {
 		// (no time budget: wall-clock limits would make it depend on the machine's speed)
 		const options = { budgetMs: Infinity, attempts: 3 };
-		expect(generateSudoku('medium', new Random(7), options).puzzle).toEqual(generateSudoku('medium', new Random(7), options).puzzle);
+		expect(generateSudoku(2, new Random(7), options).puzzle).toEqual(generateSudoku(2, new Random(7), options).puzzle);
 	});
 
 	it('has a guide entry for every technique', () => {
@@ -232,7 +231,7 @@ describe('hints', () => {
 			}
 			expect(isComplete(puzzle, p), mode).toBe(true);
 		}
-		const killer = generateKiller('medium', new Random(11)).puzzle;
+		const killer = generateKiller(2, new Random(11)).puzzle;
 		let p = emptyProgress();
 		for (let i = 0; i < 1000 && !isComplete(killer, p); i++) p = applyHint(killer, p, findHint(killer, p, 'assisted')!, 'assisted');
 		expect(cellValues(killer, p)).toEqual(killer.solution);

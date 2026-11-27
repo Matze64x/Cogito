@@ -1,13 +1,17 @@
 /**
- * New puzzles, ready when the player asks: generating can take seconds, so each device keeps one
- * puzzle per game and level in stock (localStorage, not synced) and refills it in the background
- * after one is taken. Generating runs in a Web Worker, one per puzzle.
+ * New puzzles, ready when the player asks: generating can take seconds, so each device keeps a
+ * puzzle in stock (localStorage, not synced) for the level last played of each game, and refills it
+ * in the background after one is taken. (Not for every level: making 16 puzzles ahead, each up to
+ * seconds of work, would cost battery for levels rarely played.) Generating runs in a Web Worker,
+ * one per puzzle.
  */
 import { GAMES, type GameKind, type Level } from '../games/catalog';
 import { Random } from '../games/random';
 import type { GenerateRequest, GenerateResponse } from '../workers/generate.worker';
 
-const KEY = 'cogito-puzzle-stock-v1';
+const KEY = 'cogito-puzzle-stock-v2';
+/** The level last taken per game: the slot kept stocked */
+const WANTED_KEY = 'cogito-puzzle-wanted-v1';
 
 export interface NewPuzzle {
 	readonly puzzle: string;
@@ -22,6 +26,15 @@ function loadStock(): Stock {
 	try {
 		const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
 		return raw && typeof raw === 'object' ? (raw as Stock) : {};
+	} catch {
+		return {};
+	}
+}
+
+function loadWanted(): Partial<Record<GameKind, Level>> {
+	try {
+		const raw: unknown = JSON.parse(localStorage.getItem(WANTED_KEY) ?? '{}');
+		return raw && typeof raw === 'object' ? (raw as Partial<Record<GameKind, Level>>) : {};
 	} catch {
 		return {};
 	}
@@ -71,8 +84,23 @@ class PuzzleSupply {
 			saveStock(stock);
 		}
 		const result = stored && GAMES.find((g) => g.kind === kind)!.isValidPuzzle(stored.puzzle) ? stored : await generate(kind, level);
+		this.#want(kind, level);
 		this.refill(kind, level);
 		return result;
+	}
+
+	/** Keeps this level stocked for the game from now on (and no other: its old puzzle is dropped) */
+	#want(kind: GameKind, level: Level): void {
+		try {
+			localStorage.setItem(WANTED_KEY, JSON.stringify({ ...loadWanted(), [kind]: level }));
+		} catch {
+			return;
+		}
+		const stock = loadStock();
+		const others = Object.keys(stock).filter((k) => k.startsWith(`${kind}/`) && k !== slot(kind, level));
+		if (!others.length) return;
+		for (const k of others) delete stock[k];
+		saveStock(stock);
 	}
 
 	/** Fills the slot in the background, one puzzle after another */
@@ -93,9 +121,18 @@ class PuzzleSupply {
 		});
 	}
 
-	/** Fills every empty slot in the background (after the app started) */
+	/** Fills the wanted slots in the background (after the app started) */
 	stockUp(): void {
-		for (const game of GAMES) for (const level of game.levels) this.refill(game.kind, level);
+		try {
+			localStorage.removeItem('cogito-puzzle-stock-v1'); // (named levels, until 2026-11-28)
+		} catch {
+			// (nothing to tidy then)
+		}
+		const wanted = loadWanted();
+		for (const game of GAMES) {
+			const level = wanted[game.kind];
+			if (level !== undefined && game.levels.includes(level)) this.refill(game.kind, level);
+		}
 	}
 }
 

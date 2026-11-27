@@ -18,7 +18,7 @@
 	}
 
 	function conflictLines(conflicts: MergeResult['conflicts']) {
-		return conflicts.games.map((c) => `${gameInfo(c.kept.kind).name} (${levelText(c.kept.kind, c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
+		return conflicts.games.map((c) => `${gameInfo(c.kept.kind).name} (${levelText(c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
 	}
 
 	const changes = $derived.by(() => {

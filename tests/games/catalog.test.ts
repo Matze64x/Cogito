@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { CHOICES, levelPoints, POINT_VALUES, randomChoice } from '../../src/games/catalog';
+import { ALL_LEVELS, CHOICES, randomChoice } from '../../src/games/catalog';
 
 describe('random games', () => {
-	it('offers each point value once, smallest first', () => {
-		expect(POINT_VALUES).toEqual([1, 2, 4, 8]);
+	it('offers every level some game has, ascending', () => {
+		expect(ALL_LEVELS).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 	});
 
-	it('picks only games and levels worth the points asked for, each of them sometimes', () => {
+	it('picks only games at the level asked for, each of them sometimes', () => {
 		const seen = new Set<string>();
-		for (let i = 0; i < 200; i++) {
-			const choice = randomChoice([2, 4], () => i / 200)!;
-			expect([2, 4]).toContain(levelPoints(choice.kind, choice.level));
-			seen.add(`${choice.kind}/${choice.level}`);
+		for (let i = 0; i < 100; i++) {
+			const choice = randomChoice(4, () => i / 100)!;
+			expect(choice.level).toBe(4);
+			seen.add(choice.kind);
 		}
-		expect(seen.size).toBe(CHOICES.filter((c) => [2, 4].includes(levelPoints(c.kind, c.level))).length);
+		expect(seen.size).toBe(CHOICES.filter((c) => c.level === 4).length);
 	});
 
-	it('picks nothing when no level is worth the points', () => {
-		expect(randomChoice([])).toBeNull();
-		expect(randomChoice([3])).toBeNull();
+	it('picks nothing at a level no game offers', () => {
+		expect(randomChoice(9)).toBeNull();
 	});
 });

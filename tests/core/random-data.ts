@@ -9,8 +9,8 @@ import { parsePuzzle, serializePuzzle } from '../../src/games/sudoku/puzzle';
 import { Random } from '../../src/games/random';
 import type { Digit } from '../../src/games/sudoku/geometry';
 
-export const SUDOKU = serializePuzzle(generateSudoku('easy', new Random(1)).puzzle);
-export const KILLER = serializePuzzle(generateKiller('easy', new Random(2)).puzzle);
+export const SUDOKU = serializePuzzle(generateSudoku(1, new Random(1)).puzzle);
+export const KILLER = serializePuzzle(generateKiller(1, new Random(2)).puzzle);
 export const START = serializeProgress(emptyProgress());
 
 // A game's "name" (for readable scenarios) is kept in its hint count: each name gets a number
@@ -26,7 +26,7 @@ export function nameOf(game: Game): string {
 }
 
 export function addNamed(data: CogitoData, name: string, now: UtcSeconds): CogitoData {
-	const added = addGame(data, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: START }, now);
+	const added = addGame(data, { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: START }, now);
 	return updateGame(added.data, added.id, { hints: code(name) }, now);
 }
 
@@ -76,5 +76,5 @@ export function randomEdit(data: CogitoData, seed: number): CogitoData {
 
 function randomNew(random: Random) {
 	const killer = random.next() < 0.5;
-	return { kind: killer ? ('killer' as const) : ('sudoku' as const), level: random.pick(['easy', 'medium', 'hard', 'expert'] as const), puzzle: killer ? KILLER : SUDOKU, progress: START };
+	return { kind: killer ? ('killer' as const) : ('sudoku' as const), level: random.pick([1, 2, 4, 8]), puzzle: killer ? KILLER : SUDOKU, progress: START };
 }

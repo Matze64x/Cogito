@@ -4,7 +4,7 @@
  * same for every game. Adding a game: a kind here, its engine under `src/games/<name>/`, its view
  * under `src/lib/<name>/`, a case in `App.svelte`.
  */
-import { LEVELS, type Level } from './levels';
+import type { Level } from './levels';
 import { generateKiller, generateSudoku } from './sudoku/generator';
 import { emptyProgress, parseProgress, serializeProgress, sudokuSettingDefs } from './sudoku/progress';
 import { isKiller, parsePuzzle, serializePuzzle } from './sudoku/puzzle';
@@ -19,9 +19,8 @@ export interface GameInfo {
 	readonly name: string;
 	/** One line for the menu */
 	readonly tagline: string;
+	/** The levels it offers, ascending: each is the points solving such a puzzle is worth (hints don't change it) */
 	readonly levels: readonly Level[];
-	/** Points for solving a puzzle of each of its levels: how much training it counts as (hints don't change it) */
-	readonly points: Readonly<Partial<Record<Level, number>>>;
 	/** What the player can set for this game (on its screen) */
 	readonly settings: readonly SettingDef[];
 	/** The tutorial's lessons, in order (ids, e.g. a technique's) */
@@ -37,8 +36,7 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 		kind,
 		name,
 		tagline,
-		levels: LEVELS,
-		points: { easy: 1, medium: 2, hard: 4, expert: 8 },
+		levels: [1, 2, 3, 4, 5, 6, 7, 8],
 		settings: sudokuSettingDefs(killer),
 		lessons: techniquesFor(killer).map((t) => t.id),
 		isValidPuzzle: (text) => {
@@ -68,11 +66,6 @@ export function gameInfo(kind: GameKind): GameInfo {
 	return GAMES.find((g) => g.kind === kind)!;
 }
 
-/** What solving a puzzle of this game and level is worth (also how levels are shown: by their points) */
-export function levelPoints(kind: GameKind, level: Level): number {
-	return gameInfo(kind).points[level] ?? 0;
-}
-
 export interface Choice {
 	readonly kind: GameKind;
 	readonly level: Level;
@@ -81,12 +74,12 @@ export interface Choice {
 /** Every game and level on offer */
 export const CHOICES: readonly Choice[] = GAMES.flatMap((g) => g.levels.map((level) => ({ kind: g.kind, level })));
 
-/** The different point values on offer, smallest first (what a random game can be asked to be worth) */
-export const POINT_VALUES: readonly number[] = [...new Set(CHOICES.map((c) => levelPoints(c.kind, c.level)))].sort((a, b) => a - b);
+/** The levels some game offers, ascending (what a random game can be asked to be worth) */
+export const ALL_LEVELS: readonly Level[] = [...new Set(CHOICES.map((c) => c.level))].sort((a, b) => a - b);
 
-/** A game and level, picked at random among those worth one of `points` (null if none is) */
-export function randomChoice(points: readonly number[], random: () => number = Math.random): Choice | null {
-	const fitting = CHOICES.filter((c) => points.includes(levelPoints(c.kind, c.level)));
+/** A game at `level`, picked at random among those that offer it (null if none does) */
+export function randomChoice(level: Level, random: () => number = Math.random): Choice | null {
+	const fitting = CHOICES.filter((c) => c.level === level);
 	return fitting.length ? fitting[Math.floor(random() * fitting.length)]! : null;
 }
 
@@ -94,4 +87,4 @@ export function isGameKind(value: string): value is GameKind {
 	return (GAME_KINDS as readonly string[]).includes(value);
 }
 
-export { LEVELS, type Level } from './levels';
+export { type Level } from './levels';

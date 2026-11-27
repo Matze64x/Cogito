@@ -8,7 +8,7 @@ import { solveLogically, type SolveResult } from './logic';
 import { type Cage, type SudokuPuzzle } from './puzzle';
 import type { Level } from '../levels';
 import type { Random } from '../random';
-import { countSolutions, randomSolution } from './solver';
+import { isUnique, randomSolution } from './solver';
 import type { Tier } from './step';
 import { techniqueById } from './techniques';
 
@@ -16,7 +16,7 @@ import { techniqueById } from './techniques';
 /**
  * What a level asks of a puzzle: the techniques the solver may use (`maxTier`), and that it needs
  * `tier` at least `steps` times. Killers hardly ever need tier 4 (cage arithmetic resolves those
- * patterns first), so a Killer's expert level asks for tier 3 often instead, with bigger cages.
+ * patterns first), so the top Killer levels ask for tier 3 often instead, with bigger cages.
  */
 interface Target {
 	readonly maxTier: Tier;
@@ -24,25 +24,50 @@ interface Target {
 	readonly steps: number;
 }
 
-const SUDOKU_TARGETS: Readonly<Record<Level, Target>> = {
-	easy: { maxTier: 1, tier: 1, steps: 0 },
-	medium: { maxTier: 2, tier: 2, steps: 1 },
-	hard: { maxTier: 3, tier: 3, steps: 1 },
-	expert: { maxTier: 4, tier: 4, steps: 1 },
-};
-const KILLER_TARGETS: Readonly<Record<Level, Target>> = { ...SUDOKU_TARGETS, expert: { maxTier: 4, tier: 3, steps: 4 } };
+interface SudokuLevel extends Target {
+	/** At least this many givens, so the easy puzzles don't feel bare */
+	readonly minGivens: number;
+}
 
-/** Sudoku: at least this many givens, so easy puzzles don't feel bare */
-const MIN_GIVENS: Readonly<Record<Level, number>> = { easy: 34, medium: 28, hard: 0, expert: 0 };
-/** Killer: how many givens to start with (the easier levels get some, as a foothold) */
-const KILLER_GIVENS: Readonly<Record<Level, number>> = { easy: 16, medium: 8, hard: 0, expert: 0 };
-/** Killer: the cage sizes to aim for (picked at random) */
-const CAGE_SIZES: Readonly<Record<Level, readonly number[]>> = {
-	easy: [1, 2, 2, 2, 3, 3],
-	medium: [2, 2, 3, 3, 4],
-	hard: [2, 3, 3, 4, 4, 5],
-	expert: [3, 3, 4, 4, 5, 5, 6],
-};
+interface KillerLevel extends Target {
+	/** How many givens to start with (the easier levels get some, as a foothold) */
+	readonly givens: number;
+	/** The cage sizes to aim for (picked at random) */
+	readonly cages: readonly number[];
+}
+
+/** By level (1–8 points): what each one asks, a step harder than the one before */
+const SUDOKU_LEVELS: readonly SudokuLevel[] = [
+	{ maxTier: 1, tier: 1, steps: 0, minGivens: 36 },
+	{ maxTier: 1, tier: 1, steps: 0, minGivens: 28 },
+	{ maxTier: 2, tier: 2, steps: 1, minGivens: 28 },
+	{ maxTier: 2, tier: 2, steps: 4, minGivens: 0 },
+	{ maxTier: 3, tier: 3, steps: 1, minGivens: 0 },
+	{ maxTier: 3, tier: 3, steps: 2, minGivens: 0 },
+	{ maxTier: 4, tier: 4, steps: 1, minGivens: 0 },
+	{ maxTier: 4, tier: 4, steps: 2, minGivens: 0 },
+];
+const KILLER_LEVELS: readonly KillerLevel[] = [
+	{ maxTier: 1, tier: 1, steps: 0, givens: 16, cages: [1, 2, 2, 2, 3, 3] },
+	{ maxTier: 1, tier: 1, steps: 0, givens: 6, cages: [2, 2, 2, 3, 3] },
+	{ maxTier: 2, tier: 2, steps: 1, givens: 6, cages: [2, 2, 3, 3, 4] },
+	{ maxTier: 2, tier: 2, steps: 3, givens: 0, cages: [2, 2, 3, 3, 4] },
+	{ maxTier: 3, tier: 3, steps: 1, givens: 0, cages: [2, 3, 3, 4, 4, 5] },
+	{ maxTier: 3, tier: 3, steps: 2, givens: 0, cages: [3, 3, 4, 4, 5] },
+	{ maxTier: 4, tier: 3, steps: 3, givens: 0, cages: [3, 3, 4, 4, 5, 5, 6] },
+	{ maxTier: 4, tier: 3, steps: 4, givens: 0, cages: [3, 4, 4, 5, 5, 6, 6] },
+];
+
+function levelSpec<T>(levels: readonly T[], level: Level): T {
+	const spec = levels[level - 1];
+	if (!spec) throw new Error(`No such level: ${level}`);
+	return spec;
+}
+
+/** The first level whose puzzles may need techniques of `tier` (where the tutorial places them) */
+export function firstLevelOfTier(tier: Tier, killer: boolean): Level {
+	return (killer ? KILLER_LEVELS : SUDOKU_LEVELS).findIndex((l) => l.maxTier >= tier) + 1;
+}
 
 export interface GenerateOptions {
 	/** Give up looking for a puzzle of exactly the level's tier after this long, and take the best so far */
@@ -73,10 +98,10 @@ class Best {
 		this.#target = target;
 	}
 
-	/** Returns whether the target is met */
+	/** Takes the puzzle if it comes closer than the best so far and is confirmed; returns whether the target is met */
 	offer(puzzle: SudokuPuzzle, result: SolveResult): boolean {
 		const q = quality(result, this.#target);
-		if (q > this.#quality) [this.value, this.#quality] = [{ puzzle, tier: result.tier }, q];
+		if (q > this.#quality && confirmed(puzzle)) [this.value, this.#quality] = [{ puzzle, tier: result.tier }, q];
 		return this.met;
 	}
 
@@ -85,18 +110,27 @@ class Best {
 	}
 }
 
-function assertUnique(puzzle: SudokuPuzzle): void {
-	// (the logical solver proved it; a different count is a bug in a technique)
-	if (countSolutions(puzzle) !== 1) throw new Error('A generated puzzle has more than one solution');
+/** How many positions the search may visit to confirm a puzzle's one solution (well under a second) */
+const VERIFY_NODES = 100_000;
+
+/**
+ * Whether the search confirms the puzzle's one solution (the logical solver proved it already;
+ * another count is a bug in a technique). Some big-cage Killers would take the search minutes: such
+ * a puzzle isn't confirmed, and the generator looks for another rather than serve it unconfirmed.
+ */
+function confirmed(puzzle: SudokuPuzzle): boolean {
+	const unique = isUnique(puzzle, VERIFY_NODES);
+	if (unique === false) throw new Error('A generated puzzle has more than one solution');
+	return unique === true;
 }
 
 /** A classic Sudoku: remove givens (in symmetric pairs) as long as the logic still solves it. */
 export function generateSudoku(level: Level, random: Random, { budgetMs = 4000, attempts = 200 }: GenerateOptions = {}): Generated {
-	const target = SUDOKU_TARGETS[level];
+	const target = levelSpec(SUDOKU_LEVELS, level);
 	const tier = target.maxTier;
 	const best = new Best(target);
 	const deadline = Date.now() + budgetMs;
-	for (let attempt = 0; attempt < attempts && (attempt === 0 || Date.now() < deadline); attempt++) {
+	for (let attempt = 0; attempt < attempts && (!best.value || Date.now() < deadline); attempt++) {
 		const solution = randomSolution(random);
 		const givens: (Digit | 0)[] = [...solution];
 		let count = 81;
@@ -104,7 +138,7 @@ export function generateSudoku(level: Level, random: Random, { budgetMs = 4000, 
 		for (const c of pairs) {
 			const partner = 80 - c;
 			const removed = c === partner ? 1 : 2;
-			if (count - removed < MIN_GIVENS[level]) continue;
+			if (count - removed < target.minGivens) continue;
 			const keep = [givens[c]!, givens[partner]!] as const;
 			givens[c] = 0;
 			givens[partner] = 0;
@@ -114,8 +148,8 @@ export function generateSudoku(level: Level, random: Random, { budgetMs = 4000, 
 		const puzzle: SudokuPuzzle = { givens, solution, cages: [] };
 		if (best.offer(puzzle, solveLogically(puzzle, tier))) break;
 	}
-	assertUnique(best.value!.puzzle);
-	return best.value!;
+	if (!best.value) throw new Error('No Sudoku could be made');
+	return best.value;
 }
 
 function neighbours(cell: Cell): Cell[] {
@@ -128,10 +162,10 @@ function neighbours(cell: Cell): Cell[] {
 }
 
 /** Cuts the grid into connected cages of the level's sizes; no cage repeats a digit of the solution. */
-function partition(solution: readonly Digit[], level: Level, random: Random): Cell[][] {
+function partition(solution: readonly Digit[], sizes: readonly number[], random: Random): Cell[][] {
 	const owner = new Array<number>(81).fill(-1);
 	const cages: Cell[][] = [];
-	const maxSize = Math.max(...CAGE_SIZES[level]);
+	const maxSize = Math.max(...sizes);
 	const grow = (cage: Cell[], target: number) => {
 		while (cage.length < target) {
 			const digits = new Set(cage.map((c) => solution[c]));
@@ -147,10 +181,10 @@ function partition(solution: readonly Digit[], level: Level, random: Random): Ce
 		owner[cell] = cages.length;
 		const cage = [cell];
 		cages.push(cage);
-		grow(cage, random.pick(CAGE_SIZES[level]));
+		grow(cage, random.pick(sizes));
 	}
 	// single cells that weren't meant to be: join a neighbouring cage that has room and lacks the digit
-	const wantSingles = CAGE_SIZES[level].includes(1);
+	const wantSingles = sizes.includes(1);
 	for (const cage of cages) {
 		if (cage.length !== 1 || (wantSingles && random.next() < 0.5)) continue;
 		const cell = cage[0]!;
@@ -216,14 +250,14 @@ function someGivens(solution: readonly Digit[], count: number, random: Random): 
  * logic gets stuck, split a cage where it got stuck (smaller cages tell more).
  */
 export function generateKiller(level: Level, random: Random, { budgetMs = 4000, attempts = 200 }: GenerateOptions = {}): Generated {
-	const target = KILLER_TARGETS[level];
+	const target = levelSpec(KILLER_LEVELS, level);
 	const tier = target.maxTier;
 	const best = new Best(target);
 	const deadline = Date.now() + budgetMs;
 	for (let attempt = 0; attempt < attempts && (!best.value || Date.now() < deadline); attempt++) {
 		const solution = randomSolution(random);
-		const givens = someGivens(solution, KILLER_GIVENS[level], random);
-		let cells = partition(solution, level, random);
+		const givens = someGivens(solution, target.givens, random);
+		let cells = partition(solution, target.cages, random);
 		for (let round = 0; round < 40; round++) {
 			const puzzle: SudokuPuzzle = { givens, solution, cages: toCages(cells, solution) };
 			const result = solveLogically(puzzle, tier);
@@ -241,6 +275,5 @@ export function generateKiller(level: Level, random: Random, { budgetMs = 4000, 
 		if (best.met) break;
 	}
 	if (!best.value) throw new Error('No Killer Sudoku could be made');
-	assertUnique(best.value.puzzle);
 	return best.value;
 }

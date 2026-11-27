@@ -214,7 +214,7 @@
 <div class="game">
 	<div class="top">
 		<PageBar backLabel="Back to the menu" onback={onexit}>
-			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.kind, game.level)}</span>{/snippet}
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.level)}</span>{/snippet}
 			<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
 		</PageBar>
 	</div>

@@ -8,8 +8,7 @@
  */
 import { CELLS, has, type Cell, type Digit } from './geometry';
 import { Grid, rulesOf } from './grid';
-import { generateKiller, generateSudoku } from './generator';
-import type { Level } from '../levels';
+import { firstLevelOfTier, generateKiller, generateSudoku } from './generator';
 import { workingGrid } from './hints';
 import { applyStep, findStep } from './logic';
 import { LESSON_POSITIONS } from './lesson-positions';
@@ -48,8 +47,6 @@ function positionOf(puzzle: SudokuPuzzle, grid: Grid): LessonPosition {
 	return { puzzle: serializePuzzle(puzzle), progress: serializeProgress(progress) };
 }
 
-const LEVEL_FOR_TIER: Readonly<Record<number, Level>> = { 1: 'easy', 2: 'medium', 3: 'hard', 4: 'expert' };
-
 /**
  * Searches generated puzzles for a position where `technique` applies: the first where it's the
  * easiest step, else the first where it applies at all. Null if none turns up within `seeds`.
@@ -59,7 +56,7 @@ export function findLessonPosition(technique: TechniqueId, killer: boolean, seed
 	let fallback: LessonPosition | null = null;
 	for (let seed = 1; seed <= seeds; seed++) {
 		const random = new Random(seed * 7907);
-		const level = LEVEL_FOR_TIER[t.tier]!;
+		const level = firstLevelOfTier(t.tier, killer);
 		// (no time budget: the search must give the same positions on any machine)
 		const options = { budgetMs: Infinity, attempts: 8 };
 		const { puzzle } = killer ? generateKiller(level, random, options) : generateSudoku(level, random, options);

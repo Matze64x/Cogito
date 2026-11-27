@@ -3,40 +3,40 @@
  * locked digit, hints, each game's own settings, and the tutorial lessons.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, board, card, cellPosition, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp } from './app';
+import { backToMenu, board, card, cellPosition, setSlider, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp } from './app';
 
 const digitButton = (page: Page, d: number) => page.getByRole('button', { name: `Digit ${d}`, exact: true });
 
-test('the menu: levels by their points on one line, and a random game worth the points picked', async ({ page }) => {
+test('the menu: a difficulty slider per game, on one line with its button, and a random game at the points picked', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	// every level fits on one line, also on the phone
-	for (const game of ['Sudoku', 'Killer Sudoku'] as const) {
-		const tops = await card(page, game)
-			.getByRole('group', { name: `New ${game}` })
-			.getByRole('button')
-			.evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
-		expect(tops).toHaveLength(4);
-		expect(new Set(tops).size, game).toBe(1);
+	// slider and button on one line, also on the phone
+	for (const name of ['Sudoku', 'Killer Sudoku', 'Random game']) {
+		const row = page.getByRole('region', { name, exact: true }).locator('.new');
+		const tops = await row.locator('input, button').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
+		expect(Math.max(...tops) - Math.min(...tops), name).toBeLessThan(4);
 	}
+	// the slider shows the points, the button says what it starts
+	const slider = card(page, 'Sudoku').getByRole('slider');
+	await setSlider(slider, 5);
+	await expect(card(page, 'Sudoku')).toContainText('6 points');
+	await expect(slider).toHaveAttribute('aria-valuetext', '6 points');
+	await expect(page.getByRole('button', { name: 'New Sudoku, 6 points' })).toBeVisible();
 
-	// only 1-point games: one of the two games, at its 1-point level
+	// a random game at 1 point: one of the two games, at 1 point
 	const random = page.getByRole('region', { name: 'Random game', exact: true });
-	const picks = random.getByRole('group', { name: 'Points for a random game' });
-	for (const points of ['2 points', '4 points', '8 points']) await picks.getByRole('button', { name: points, exact: true }).click();
-	await expect(picks.getByRole('button', { pressed: true })).toHaveText(['1 pt']);
-	await random.getByRole('button', { name: 'Play a random game' }).click();
+	await setSlider(random.getByRole('slider'), 0);
+	await random.getByRole('button', { name: 'Play' }).click();
 	await expect(board(page)).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('main')).toContainText('1 point');
+	await expect(page.locator('.bar')).toContainText('1 point');
 
-	// the choice is remembered; with nothing picked, there is nothing to play
+	// the sliders are remembered (on this device)
 	await backToMenu(page);
-	await picks.getByRole('button', { name: '1 point', exact: true }).click();
-	await expect(random.getByRole('button', { name: 'Play a random game' })).toBeDisabled();
-	await picks.getByRole('button', { name: '4 points', exact: true }).click();
+	await setSlider(random.getByRole('slider'), 3);
 	await page.reload();
 	await waitForApp(page);
-	await expect(picks.getByRole('button', { pressed: true })).toHaveText(['4 pts']);
+	await expect(random.getByRole('slider')).toHaveAttribute('aria-valuetext', '4 points');
+	await expect(card(page, 'Sudoku').getByRole('slider')).toHaveAttribute('aria-valuetext', '6 points');
 });
 
 test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, and continuing later', async ({ page }) => {
@@ -387,7 +387,7 @@ test('the Killer Sudoku learn page and the back button', async ({ page }) => {
 	await card(page, 'Killer Sudoku').getByRole('button', { name: /^Learn · / }).click();
 	await expect(page).toHaveURL(/#\/learn\/killer$/);
 	await expect(page.getByRole('heading', { name: 'Killer Sudoku: learn' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'For 1-point puzzles', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'From 1-point puzzles on', exact: true })).toBeVisible();
 	// the browser's back button returns to the menu
 	await page.goBack();
 	await expect(card(page, 'Sudoku')).toBeVisible();

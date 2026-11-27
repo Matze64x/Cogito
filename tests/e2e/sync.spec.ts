@@ -109,7 +109,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await connect(pc, phone);
 
 	// first sync: both sides combined
-	const combined = ['sudoku/easy/done', 'killer/medium/open', 'sudoku/easy/open'].sort();
+	const combined = ['sudoku/1/done', 'killer/2/open', 'sudoku/1/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(combined);
 	await expect.poll(() => games(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
@@ -139,7 +139,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await startGame(pc.page, 'Killer Sudoku');
 	await backToMenu(pc.page);
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText('Continue · 1 point');
-	await expect.poll(() => games(phone.page)).toEqual(['sudoku/easy/done', 'sudoku/easy/open', 'killer/easy/open'].sort());
+	await expect.poll(() => games(phone.page)).toEqual(['sudoku/1/done', 'sudoku/1/open', 'killer/1/open'].sort());
 
 	// after a restart (offline meanwhile), a replaced game on the phone still carries over: the base
 	// was stored; and a move on the PC meanwhile arrives
@@ -153,7 +153,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	const [r3, c3] = await enterDigit(pc.page, 7);
 	await backToMenu(pc.page);
 	await connect(pc, phone);
-	const after = ['sudoku/easy/done', 'killer/easy/open', 'sudoku/medium/open'].sort();
+	const after = ['sudoku/1/done', 'killer/1/open', 'sudoku/2/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(after);
 	await expect.poll(() => games(phone.page)).toEqual(after);
 	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · 2 points');

@@ -9,7 +9,7 @@
  * 		{"kind": "killer", "values": {"mistakes": "off", "notes": "manual"}, "edited": "2026-11-27T10:00:00Z"}
  * 	],
  * 	"games": [
- * 		{"id": "…", "kind": "sudoku", "level": "easy", "puzzle": "…", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
+ * 		{"id": "…", "kind": "sudoku", "level": 1, "puzzle": "…", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
  * 	],
  * 	"lessons": [
  * 		{"kind": "sudoku", "lesson": "hidden-single", "completed": "2026-11-27T11:00:00Z"}
@@ -25,6 +25,7 @@
  * Older versions aren't read: while the app is being developed, the format changes freely.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
+import { isLevel, OLD_LEVEL_NAMES } from '../games/levels';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
 import {
@@ -173,13 +174,20 @@ class Parser {
 		return { kind, lesson, completed };
 	}
 
+	/** A level the game offers (the points it's worth; the old names are read as their points) */
+	level(value: unknown, offered: readonly Level[], path: string): Level | null {
+		const level = typeof value === 'string' ? OLD_LEVEL_NAMES[value] : value;
+		if (isLevel(level) && offered.includes(level)) return level;
+		return this.error(path, `Must be one of ${offered.join(', ')}`);
+	}
+
 	game(value: unknown, path: string, seen: Set<Id>): Game | null {
 		const object = this.object(value, path, GAME_KEYS);
 		if (!object) return null;
 		const idText = this.string(object, 'id', path);
 		const id = idText === null ? null : (parseId(idText) ?? this.error(join(path, 'id'), `Invalid id: "${idText}"`));
 		const kind = this.kind(object, path);
-		const levelText = this.string(object, 'level', path);
+		const levelValue = object['level'];
 		const puzzle = this.string(object, 'puzzle', path);
 		const progress = this.string(object, 'progress', path);
 		const hints = this.count(object, 'hints', path);
@@ -192,8 +200,7 @@ class Parser {
 		}
 		if (kind === null) return null;
 		const info = gameInfo(kind);
-		let level: Level | null = null;
-		if (levelText !== null) level = (info.levels as readonly string[]).includes(levelText) ? (levelText as Level) : this.error(join(path, 'level'), `Must be one of ${info.levels.join(', ')}`);
+		const level = this.level(levelValue, info.levels, join(path, 'level'));
 		const validPuzzle = puzzle !== null && info.isValidPuzzle(puzzle);
 		if (puzzle !== null && !validPuzzle) this.error(join(path, 'puzzle'), `Not a valid ${info.name} puzzle`);
 		const validProgress = validPuzzle && progress !== null && info.isValidProgress(progress, puzzle);

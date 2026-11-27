@@ -73,7 +73,7 @@
 				<thead><tr><th>Game</th><th>Worth</th><th class="num">Solved</th><th class="num">Points</th></tr></thead>
 				<tbody>
 					{#each stats.levels as l (`${l.kind}/${l.level}`)}
-						<tr><td>{gameInfo(l.kind).name}</td><td>{levelText(l.kind, l.level)}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
+						<tr><td>{gameInfo(l.kind).name}</td><td>{levelText(l.level)}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
 					{/each}
 				</tbody>
 			</table>

@@ -4,8 +4,9 @@
 -->
 <script lang="ts">
 	import { isLessonDone, type CogitoData } from '../../core';
-	import { gameInfo, levelPoints, type GameKind } from '../../games/catalog';
-	import { LEVELS } from '../../games/levels';
+	import { gameInfo, type GameKind } from '../../games/catalog';
+	import { firstLevelOfTier } from '../../games/sudoku/generator';
+	import type { Tier } from '../../games/sudoku/step';
 	import { GUIDE, KILLER_RULES, SUDOKU_RULES } from '../../games/sudoku/guide';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
@@ -15,7 +16,7 @@
 	const killer = $derived(kind === 'killer');
 	const rules = $derived(killer ? KILLER_RULES : SUDOKU_RULES);
 	const lessons = $derived(gameInfo(kind).lessons as readonly TechniqueId[]);
-	const groups = $derived(LEVELS.map((level, i) => ({ level, list: lessons.filter((id) => techniqueById(id).tier === i + 1) })).filter((g) => g.list.length));
+	const groups = $derived(([1, 2, 3, 4] as const satisfies readonly Tier[]).map((tier) => ({ level: firstLevelOfTier(tier, killer), list: lessons.filter((id) => techniqueById(id).tier === tier) })).filter((g) => g.list.length));
 	const done = $derived(lessons.filter((id) => isLessonDone(data, kind, id)).length);
 	const next = $derived(lessons.find((id) => !isLessonDone(data, kind, id)));
 </script>
@@ -30,7 +31,7 @@
 		<p class="muted">Each lesson below shows one technique on a real position: find the step yourself. Stuck in a game? A hint names the technique and where to look, and links back here.</p>
 	</section>
 	{#each groups as group (group.level)}
-		<h3 class="level">For {levelPoints(kind, group.level)}-point puzzles</h3>
+		<h3 class="level">From {group.level}-point puzzles on</h3>
 		<ol class="lessons">
 			{#each group.list as id (id)}
 				{@const isDone = isLessonDone(data, kind, id)}
