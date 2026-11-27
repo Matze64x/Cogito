@@ -1,19 +1,21 @@
 :root {
-	/* light: white and cyan (the user's choice); dark below: black and neon */
-	--bg: #f4f7f9;
+	/* Cogito's colours (user 2026-11-27): the icon's ink #11121a and "soft purple" #9a5cf5 as the
+	   accent, with greys tinted toward the ink. Light mode uses a darker purple, so white text on it
+	   and purple text on white stay readable (4.5:1). */
+	--bg: #f5f4f9;
 	--surface: #ffffff;
-	--text: #0b1218;
-	--muted: #4f5b66;
-	--border: #dde3e8;
+	--text: #11121a;
+	--muted: #575466;
+	--border: #e1dfe9;
 	/* borders of controls need 3:1 contrast against the surface */
-	--control-border: #7d8a95;
-	--accent: #2563eb;
+	--control-border: #858196;
+	--accent: #7a36e8;
 	--accent-text: #ffffff;
-	--accent-soft: rgb(37 99 235 / 0.12);
+	--accent-soft: rgb(122 54 232 / 0.12);
 	/* keyboard focus outlines */
-	--focus: #2563eb;
+	--focus: #7a36e8;
 	/* the same on the surface, opaque: for drawing "holes" over something on a hovered row */
-	--accent-soft-on-surface: color-mix(in srgb, #2563eb 12%, var(--surface));
+	--accent-soft-on-surface: color-mix(in srgb, #7a36e8 12%, var(--surface));
 	--positive: #15803d;
 	--negative: #c81e1e;
 	--warning: #a16207;
@@ -23,16 +25,16 @@
 
 	/* the board (lib/sudoku/Board.svelte) */
 	--cell: #ffffff;
-	--cell-peer: #eef3f8;
-	--cell-same: #cfe0fb;
-	--cell-selected: #b9d2fb;
+	--cell-peer: #f1eff8;
+	--cell-same: #e6dafd;
+	--cell-selected: #d8c4fb;
 	--cell-house: #fff6d6;
 	--cell-hint: #ffe08a;
 	--cell-reason: #d8f0dd;
-	--grid-thin: #c3ccd5;
-	--grid-thick: #2b3640;
-	--cage: #5f6b76;
-	--entered: #1d4ed8;
+	--grid-thin: #cbc8d6;
+	--grid-thick: #2c2a38;
+	--cage: #676475;
+	--entered: #6a2fd6;
 
 	color-scheme: light dark;
 	font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -49,31 +51,32 @@
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #000000;
-		--surface: #0b0c0f;
+		/* the icon's ink as the surface, the accent itself (dark text on it reads at 5:1) */
+		--bg: #0a0a0f;
+		--surface: #11121a;
 		--text: #ffffff;
-		--muted: #a1a8b3;
-		--border: #26282e;
-		--control-border: #60656f;
-		--accent: #4d8dff;
-		--accent-text: #000000;
-		--accent-soft: rgb(77 141 255 / 0.2);
-		--focus: #4d8dff;
+		--muted: #a6a3b3;
+		--border: #272631;
+		--control-border: #625f70;
+		--accent: #9a5cf5;
+		--accent-text: #11121a;
+		--accent-soft: rgb(154 92 245 / 0.22);
+		--focus: #9a5cf5;
 		--accent-soft-on-surface: color-mix(in srgb, var(--accent) 18%, var(--surface));
 		--positive: #b8f53b;
-		--negative: #ff4d4d;
+		--negative: #ff5c5c;
 		--warning: #ffd23f;
-		--cell: #0b0c0f;
-		--cell-peer: #161a21;
-		--cell-same: #1f3358;
-		--cell-selected: #284a85;
+		--cell: #11121a;
+		--cell-peer: #1a1a26;
+		--cell-same: #2e2448;
+		--cell-selected: #42306e;
 		--cell-house: #2a2614;
 		--cell-hint: #5c4a0c;
 		--cell-reason: #173322;
-		--grid-thin: #30353d;
-		--grid-thick: #9aa3ad;
-		--cage: #8d97a3;
-		--entered: #7fb0ff;
+		--grid-thin: #2f2e3b;
+		--grid-thick: #a09cb0;
+		--cage: #8f8ba0;
+		--entered: #c3a6ff;
 	}
 }
 
