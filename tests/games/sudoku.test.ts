@@ -18,6 +18,7 @@ import {
 	parseProgress,
 	serializeProgress,
 	shownNotes,
+	setNote,
 	toggleNote,
 	type SudokuProgress,
 } from '../../src/games/sudoku/progress';
@@ -163,6 +164,23 @@ describe('progress', () => {
 		p = toggleNote(puzzle, p, cellAt(0, 5), 8, 'automatic');
 		expect(parseProgress(serializeProgress(p), puzzle)).toEqual(p);
 		expect(parseProgress(serializeProgress(enterDigit(puzzle, p, 0, 1, 'manual')), puzzle)).toEqual(p); // givens stay
+	});
+
+	it('sets a note on or off whatever it was (dragging), and leaves filled cells and ruled-out digits alone', () => {
+		const p = emptyProgress();
+		const on = setNote(puzzle, p, empty, 4, true, 'manual');
+		expect(on.notes[empty]).toBe(bit(4));
+		expect(setNote(puzzle, on, empty, 4, true, 'manual')).toBe(on);
+		expect(setNote(puzzle, on, empty, 4, false, 'manual').notes[empty]).toBe(0);
+		expect(setNote(puzzle, p, 0, 4, true, 'manual')).toBe(p); // a given
+		// automatic: hiding strikes the candidate out, showing takes the strike back; a digit the
+		// cell sees can't be shown
+		const struck = setNote(puzzle, p, empty, 4, false, 'automatic');
+		expect(struck.struck[empty]).toBe(bit(4));
+		expect(setNote(puzzle, struck, empty, 4, true, 'automatic').struck[empty]).toBe(0);
+		const seen = puzzle.givens[1]! as Digit;
+		expect(setNote(puzzle, p, empty, seen, true, 'automatic')).toBe(p);
+		expect(setNote(puzzle, p, empty, seen, false, 'automatic')).toBe(p);
 	});
 
 	it('removes a placed digit from the notes it sees with assisted notes only', () => {

@@ -21,6 +21,7 @@
 		wrong,
 		highlight = null,
 		onselect,
+		ondrag,
 	}: {
 		puzzle: SudokuPuzzle;
 		/** Per cell: its digit (given or entered), or 0 */
@@ -39,6 +40,11 @@
 		wrong: ReadonlySet<Cell>;
 		highlight?: BoardHighlight | null;
 		onselect: (cell: Cell) => void;
+		/**
+		 * Set while dragging across cells paints (a locked digit as a note): called with each cell
+		 * the pointer enters, `start` for the first. The page doesn't scroll on the board then.
+		 */
+		ondrag?: (cell: Cell, start: boolean) => void;
 	} = $props();
 
 	const SIZE = 100;
@@ -68,14 +74,49 @@
 
 	// (on click, not on pointer down: a touch that turns into scrolling the page must not select, and
 	// with a locked digit fill, a cell)
-	function select(event: MouseEvent) {
+	function cellAt(event: MouseEvent): Cell | null {
 		const svg = event.currentTarget as SVGSVGElement;
 		const box = svg.getBoundingClientRect();
 		// (the view box has a 4-unit margin for the outer line: -4 … 904)
 		const col = Math.floor((((event.clientX - box.left) / box.width) * VIEW - MARGIN) / SIZE);
 		const row = Math.floor((((event.clientY - box.top) / box.height) * VIEW - MARGIN) / SIZE);
-		if (row >= 0 && row < 9 && col >= 0 && col < 9) onselect(row * 9 + col);
+		return row >= 0 && row < 9 && col >= 0 && col < 9 ? row * 9 + col : null;
 	}
+
+	/** The cell a drag is in (-1: no drag) */
+	let dragCell = -1;
+	/** The press was handled as a drag: its click must not act again */
+	let dragged = false;
+
+	function select(event: MouseEvent) {
+		if (dragged) {
+			dragged = false;
+			return;
+		}
+		const cell = cellAt(event);
+		if (cell !== null) onselect(cell);
+	}
+
+	function down(event: PointerEvent) {
+		dragged = false;
+		if (!ondrag || !event.isPrimary) return;
+		const cell = cellAt(event);
+		if (cell === null) return;
+		dragged = true;
+		dragCell = cell;
+		(event.currentTarget as Element).setPointerCapture(event.pointerId);
+		ondrag(cell, true);
+	}
+
+	function move(event: PointerEvent) {
+		if (dragCell < 0 || !ondrag) return;
+		const cell = cellAt(event);
+		if (cell === null || cell === dragCell) return;
+		dragCell = cell;
+		ondrag(cell, false);
+	}
+
+	const up = () => (dragCell = -1);
 
 	/** Note position inside a cell: 3×3 (with cages a little smaller, clear of the sum) */
 	const noteX = (d: number) => ((d - 1) % 3) * (killer ? 23 : 30) + (killer ? 27 : 20);
@@ -84,7 +125,7 @@
 
 <!-- (a touch app: no keyboard input on the board, by the user's choice) -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" data-selected={selected ?? undefined} onclick={select}>
+<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" class:painting={ondrag !== undefined} data-selected={selected ?? undefined} onclick={select} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
 	{#each CELLS as c (c)}
 		<rect x={x(c)} y={y(c)} width={SIZE} height={SIZE} fill={fill(c)} />
 	{/each}
@@ -152,6 +193,9 @@
 		-webkit-touch-callout: none;
 		cursor: pointer;
 		outline: none;
+	}
+	.board.painting {
+		touch-action: none;
 	}
 	.thin {
 		stroke: var(--grid-thin);

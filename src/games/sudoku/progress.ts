@@ -5,7 +5,7 @@
  * Text form: `<values>/<notes>/<struck>`. `<values>` is 81 characters (a digit, or `.` for an empty
  * or given cell); `<notes>` and `<struck>` list 81 digit groups separated by commas (`,,129,,…`).
  */
-import { bit, CELLS, digitsOf, HOUSES, setOf, type Cell, type Digit, type DigitSet } from './geometry';
+import { bit, CELLS, digitsOf, has, HOUSES, setOf, type Cell, type Digit, type DigitSet } from './geometry';
 import type { SettingDef, SettingValues } from '../settings';
 import { Grid, rulesOf } from './grid';
 import type { SudokuPuzzle } from './puzzle';
@@ -187,6 +187,18 @@ export function toggleNote(puzzle: SudokuPuzzle, p: SudokuProgress, cell: Cell, 
 	if (puzzle.givens[cell] || p.values[cell]) return p;
 	if (mode === 'automatic') return { ...p, struck: replace(p.struck, cell, p.struck[cell]! ^ bit(digit)) };
 	return { ...p, notes: replace(p.notes, cell, p.notes[cell]! ^ bit(digit)) };
+}
+
+/**
+ * Shows (`on`) or hides a note, whatever it was before (dragging a note across cells). A digit the
+ * placed ones rule out can't be shown in automatic mode: the cell stays as it is.
+ */
+export function setNote(puzzle: SudokuPuzzle, p: SudokuProgress, cell: Cell, digit: Digit, on: boolean, mode: NotesMode): SudokuProgress {
+	if (puzzle.givens[cell] || p.values[cell]) return p;
+	if (mode === 'automatic') {
+		if (!has(legalCandidates(puzzle, p)[cell]!, digit) || has(p.struck[cell]!, digit) !== on) return p;
+	} else if (has(p.notes[cell]!, digit) === on) return p;
+	return toggleNote(puzzle, p, cell, digit, mode);
 }
 
 /** Fills every empty cell's notes with the candidates the placed digits allow */

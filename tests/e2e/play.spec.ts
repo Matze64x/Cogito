@@ -3,7 +3,7 @@
  * locked digit, hints, each game's own settings, and the tutorial lessons.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, board, card, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp } from './app';
+import { backToMenu, board, card, cellPosition, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp } from './app';
 
 const digitButton = (page: Page, d: number) => page.getByRole('button', { name: `Digit ${d}`, exact: true });
 
@@ -137,7 +137,7 @@ test('holding a digit locks it: every tapped cell gets it until it is released',
 	const [first, second, third, fourth] = (await emptyCells(page)) as [number, number][];
 	const five = page.getByRole('button', { name: /^Digit 5(, locked)?$/ });
 
-	// press and hold (≥ 450 ms)
+	// press and hold (≥ 300 ms)
 	await five.hover();
 	await page.mouse.down();
 	await page.waitForTimeout(700);
@@ -161,6 +161,49 @@ test('holding a digit locks it: every tapped cell gets it until it is released',
 	// a tap on a digit enters it again
 	await five.click();
 	await expect(filled(page, fourth![0], fourth![1], 5)).toBeVisible();
+});
+
+test('with Notes on and a digit locked, dragging across cells notes it in each; one undo takes the drag back', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Sudoku');
+	// a row with at least two empty cells: drag from its first to its last empty cell
+	const empty = await emptyCells(page);
+	const row = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((r) => empty.filter(([er]) => er === r).length >= 2)!;
+	const inRow = empty.filter(([er]) => er === row).map(([, c]) => c);
+	const [from, to] = [inRow[0]!, inRow.at(-1)!];
+
+	await page.getByRole('button', { name: 'Notes', exact: true }).click();
+	const seven = page.getByRole('button', { name: /^Note 7(, locked)?$/ });
+	await seven.hover();
+	await page.mouse.down();
+	await page.waitForTimeout(500);
+	await page.mouse.up();
+	await expect(seven).toHaveAttribute('aria-pressed', 'true');
+
+	await page.evaluate(() => window.scrollTo(0, 0));
+	const box = (await board(page).boundingBox())!;
+	const start = await cellPosition(board(page), row, from);
+	const end = await cellPosition(board(page), row, to);
+	await page.mouse.move(box.x + start.x, box.y + start.y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + end.x, box.y + end.y, { steps: 12 });
+	await page.mouse.up();
+	// every empty cell on the way got the note
+	await expect(board(page).locator('text.note')).toHaveCount(inRow.length);
+	await expect(board(page).locator('text.note')).toHaveText(inRow.map(() => '7'));
+
+	// dragging again from a noted cell clears the note on the way
+	await page.mouse.move(box.x + start.x, box.y + start.y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + end.x, box.y + end.y, { steps: 12 });
+	await page.mouse.up();
+	await expect(board(page).locator('text.note')).toHaveCount(0);
+	// undo takes back a whole drag at a time
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(board(page).locator('text.note')).toHaveCount(inRow.length);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(board(page).locator('text.note')).toHaveCount(0);
 });
 
 test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {

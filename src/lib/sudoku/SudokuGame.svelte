@@ -10,7 +10,7 @@
 	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { levelText } from '../display';
-	import type { Cell, Digit } from '../../games/sudoku/geometry';
+	import { has, type Cell, type Digit } from '../../games/sudoku/geometry';
 	import { applyHint, findHint, type Hint } from '../../games/sudoku/hints';
 	import {
 		cellValues,
@@ -22,6 +22,7 @@
 		isComplete,
 		parseProgress,
 		serializeProgress,
+		setNote,
 		shownNotes,
 		sudokuSettings,
 		toggleNote,
@@ -124,11 +125,32 @@
 	}
 
 	/** Makes a move: the new progress is shown at once, saved, and can be undone */
-	function play(next: SudokuProgress) {
+	/** A drag's notes are one undo step: set when its first change was recorded */
+	let dragRecorded = false;
+
+	/** Makes a move: the new progress is shown at once, saved, and can be undone (`dragging`: with the drag's other changes) */
+	function play(next: SudokuProgress, dragging = false) {
 		if (next === progress || finished) return;
-		undoStack = [...undoStack.slice(-199), progress];
-		redoStack = [];
+		if (!(dragging && dragRecorded)) {
+			undoStack = [...undoStack.slice(-199), progress];
+			redoStack = [];
+		}
+		if (dragging) dragRecorded = true;
 		show(next);
+	}
+
+	/** The note a drag sets (true) or clears in every cell it crosses: the opposite of the first cell's */
+	let dragOn = true;
+
+	function dragNote(cell: Cell, start: boolean) {
+		if (locked === null) return;
+		if (start) {
+			dragRecorded = false;
+			dragOn = !has(notes[cell]!, locked);
+		}
+		selected = cell;
+		play(setNote(puzzle, progress, cell, locked, dragOn, settings.notes), true);
+		flash++;
 	}
 
 	function show(next: SudokuProgress) {
@@ -207,7 +229,7 @@
 
 	<div class="play">
 		<div class="board">
-			<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} />
+			<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null && pencil ? dragNote : undefined} />
 			{#if killer && cage}<CageCombos {cage} />{/if}
 		</div>
 
@@ -240,7 +262,7 @@
 				{#if settings.notes !== 'automatic'}
 					<button class="tool" aria-label="Fill notes" title="Fill notes" onclick={() => play(fillNotes(puzzle, progress))}><ToolIcon name="fill" /></button>
 				{/if}
-				<button class="primary" disabled={hint !== null} onclick={requestHint}>Hint</button>
+				<button class="primary tool" aria-label="Hint" title="Hint" disabled={hint !== null} onclick={requestHint}><ToolIcon name="hint" /></button>
 			</div>
 			<Pad {counts} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
 			{/if}
@@ -298,7 +320,7 @@
 		gap: 0.75rem;
 		align-content: start;
 	}
-	/* one row, also on a narrow phone: icons for the tools, a wider Hint */
+	/* one row of icons, also on a narrow phone */
 	.tools {
 		display: flex;
 		gap: 0.4rem;

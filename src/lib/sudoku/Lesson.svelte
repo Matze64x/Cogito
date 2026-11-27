@@ -8,11 +8,11 @@
 	import { untrack } from 'svelte';
 	import { completeLesson } from '../../core';
 	import type { GameKind } from '../../games/catalog';
-	import type { Cell, Digit } from '../../games/sudoku/geometry';
+	import { has, type Cell, type Digit } from '../../games/sudoku/geometry';
 	import { GUIDE } from '../../games/sudoku/guide';
 	import { applyHint, stepHint } from '../../games/sudoku/hints';
 	import { checkLesson, lessonFor } from '../../games/sudoku/lessons';
-	import { cellValues, digitCounts, enterDigit, erase, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
+	import { cellValues, digitCounts, enterDigit, erase, setNote, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
 	import { attempt } from '../attempt';
@@ -93,6 +93,17 @@
 		if (!pencil || locked !== null) flash++;
 	}
 
+	/** The note a drag sets (true) or clears in every cell it crosses: the opposite of the first cell's */
+	let dragOn = true;
+
+	function dragNote(cell: Cell, start: boolean) {
+		if (locked === null || !lesson || !progress) return;
+		if (start) dragOn = !has(progress.notes[cell]!, locked);
+		selected = cell;
+		play(setNote(lesson.puzzle, progress, cell, locked, dragOn, 'manual'));
+		flash++;
+	}
+
 	function tap(cell: Cell) {
 		selected = cell;
 		flash = 0;
@@ -148,6 +159,7 @@
 					wrong={new Set()}
 					{highlight}
 					onselect={tap}
+					ondrag={locked !== null && pencil ? dragNote : undefined}
 				/>
 				{#if cage}<CageCombos {cage} />{/if}
 			</div>
@@ -184,7 +196,7 @@
 						<button class="tool" aria-label="Undo" title="Undo" disabled={!history.length} onclick={undo}><ToolIcon name="undo" /></button>
 						<button class="tool" aria-label="Erase" title="Erase" disabled={selected === null} onclick={() => selected !== null && play(erase(lesson.puzzle, progress!, selected))}><ToolIcon name="erase" /></button>
 						<button class="tool" class:on={pencil} aria-label="Notes" title="Notes" aria-pressed={pencil} onclick={() => (pencil = !pencil)}><ToolIcon name="notes" /></button>
-						<button class="primary" disabled={stage > 0} onclick={() => (stage = 1)}>Hint</button>
+						<button class="primary tool" aria-label="Hint" title="Hint" disabled={stage > 0} onclick={() => (stage = 1)}><ToolIcon name="hint" /></button>
 					</div>
 					<Pad counts={digitCounts(lesson.puzzle, progress)} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
 				{/if}
@@ -263,7 +275,7 @@
 	.success p {
 		margin: 0.4rem 0 0;
 	}
-	/* one row, also on a narrow phone: icons for the tools, a wider Hint */
+	/* one row of icons, also on a narrow phone */
 	.tools {
 		display: flex;
 		gap: 0.4rem;

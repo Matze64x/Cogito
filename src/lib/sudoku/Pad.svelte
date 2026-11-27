@@ -23,7 +23,7 @@
 		onlock: (d: Digit | null) => void;
 	} = $props();
 
-	const HOLD_MS = 450;
+	const HOLD_MS = 300;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	/** The press became a hold: its click must not also enter the digit */
 	let held = false;
