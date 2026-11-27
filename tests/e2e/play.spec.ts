@@ -135,7 +135,7 @@ test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Killer Sudoku');
-	await expect(page.locator('.what')).toContainText('Killer Sudoku');
+	await expect(page.locator('.bar')).toContainText('Killer Sudoku');
 	const sums = board(page).locator('text.sum');
 	expect(await sums.count()).toBeGreaterThan(9);
 	// the cages add up to the digits 1 to 9 nine times
@@ -195,17 +195,45 @@ async function openLesson(page: Page, name: string) {
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
 }
 
-/** Solves the open lesson with its hint: the nudge, the reasoning, the result, Apply */
-async function solveWithHint(page: Page) {
+/** Shows the open lesson's hint up to its result, and returns the result's text */
+async function hintResult(page: Page): Promise<string> {
 	await page.getByRole('button', { name: 'Hint', exact: true }).click();
 	const hint = page.getByRole('region', { name: 'Hint' });
 	await hint.getByRole('button', { name: 'Show me' }).click();
 	await hint.getByRole('button', { name: 'Show the result' }).click();
-	await hint.getByRole('button', { name: 'Apply' }).click();
+	return (await hint.locator('.result').textContent())!;
+}
+
+/** Applies the open lesson's hint: that shows the step, but doesn't complete the lesson */
+async function solveWithHint(page: Page) {
+	await hintResult(page);
+	await page.getByRole('region', { name: 'Hint' }).getByRole('button', { name: 'Apply' }).click();
+	await expect(page.getByRole('heading', { name: 'That’s the step' })).toBeVisible();
+}
+
+/** Does the step of the open lesson by hand (read from the hint's result): completes the lesson */
+async function solveYourself(page: Page) {
+	const result = await hintResult(page);
+	await page.getByRole('button', { name: 'Close the hint' }).click();
+	const cells = (text: string) => [...text.matchAll(/R(\d)C(\d)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+	const placed = /R(\d)C(\d) is (\d)/.exec(result);
+	if (placed) {
+		await selectCell(page, Number(placed[1]), Number(placed[2]));
+		await page.getByRole('button', { name: `Digit ${placed[3]}`, exact: true }).click();
+	} else {
+		// "8 can be removed from R7C9, R8C9 and R9C9; …" (note mode is on in elimination lessons)
+		for (const part of result.replace(/\.$/, '').split('; ')) {
+			const [digits, where] = part.split(' can be removed from ') as [string, string];
+			for (const [row, column] of cells(where)) {
+				await selectCell(page, row, column);
+				for (const d of digits.match(/\d/g)!) await page.getByRole('button', { name: `Note ${d}`, exact: true }).click();
+			}
+		}
+	}
 	await expect(page.getByRole('heading', { name: 'Well done!' })).toBeVisible();
 }
 
-test('the tutorial: a lesson refuses a wrong digit, is solved with its hint, and is ticked', async ({ page }) => {
+test('the tutorial: a lesson refuses a wrong digit, is solved by the player, and is ticked', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
 	const learn = card(page, 'Sudoku').getByRole('button', { name: /^Learn · 0 \/ \d+ lessons$/ });
@@ -230,7 +258,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved with its hint, and
 	await expect(page.getByRole('alert')).toBeVisible();
 	await expect(filled(page, row, column, wrong)).toHaveCount(0);
 
-	await solveWithHint(page);
+	await solveYourself(page);
 	await expect(page.getByRole('button', { name: 'Next lesson' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Again' })).toBeVisible();
 
@@ -247,7 +275,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved with its hint, and
 	await expect(card(page, 'Sudoku').getByRole('button', { name: `Learn · 1 / ${total} lessons` })).toBeVisible();
 });
 
-test('an elimination lesson: the result strikes out candidates; Again starts over', async ({ page }) => {
+test('an elimination lesson: the hint’s result doesn’t count; Again starts over; doing it oneself does', async ({ page }) => {
 	await page.goto('/#/learn/sudoku/pointing');
 	await expect(page.getByRole('heading', { name: 'Pointing', exact: true })).toBeVisible();
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
@@ -257,9 +285,11 @@ test('an elimination lesson: the result strikes out candidates; Again starts ove
 	const notesBefore = await board(page).locator('text.note').count();
 	await solveWithHint(page);
 	expect(await board(page).locator('text.note').count()).toBeLessThan(notesBefore);
+	await expect(page.getByRole('button', { name: 'Next lesson' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Again' }).click();
-	await expect(page.getByRole('heading', { name: 'Well done!' })).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'That’s the step' })).toBeHidden();
 	await expect(board(page).locator('text.note')).toHaveCount(notesBefore);
+	await solveYourself(page);
 	await page.getByRole('button', { name: 'Back to the lessons' }).click();
 	await expect(page).toHaveURL(/#\/learn\/sudoku$/);
 	await expect(page.getByRole('button', { name: /^Pointing / })).toHaveAccessibleName(/ completed$/);
@@ -275,4 +305,22 @@ test('the Killer Sudoku learn page and the back button', async ({ page }) => {
 	// the browser's back button returns to the menu
 	await page.goBack();
 	await expect(card(page, 'Sudoku')).toBeVisible();
+});
+
+test('the ‹ buttons go back in the history, like the phone’s back gesture', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Sudoku');
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await expect(card(page, 'Sudoku')).toBeVisible();
+	// ‹ went back (it didn't add the menu again): forward is the game
+	await page.goForward();
+	await expect(board(page)).toBeVisible();
+	// opened on a lesson's link: ‹ leads to its tutorial path in place of the lesson
+	await page.goto('/#/learn/sudoku/x-wing');
+	await page.getByRole('button', { name: 'Back to the lessons' }).click();
+	await expect(page).toHaveURL(/#\/learn\/sudoku$/);
+	// a link to a lesson that doesn't exist shows the tutorial path, and the address says so
+	await page.goto('/#/learn/sudoku/no-such-lesson');
+	await expect(page).toHaveURL(/#\/learn\/sudoku$/);
 });

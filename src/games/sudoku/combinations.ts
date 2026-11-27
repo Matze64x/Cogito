@@ -48,7 +48,8 @@ export function fillOptions(cells: readonly Cell[], candidates: readonly DigitSe
 	const known = cache.get(key);
 	if (known) return known;
 	if (cache.size >= CACHE_LIMIT) cache.clear();
-	const result = searchOptions(cells, candidates, sum, distinct);
+	// (frozen: callers share the cached object)
+	const result = Object.freeze(searchOptions(cells, candidates, sum, distinct));
 	cache.set(key, result);
 	return result;
 }
@@ -95,7 +96,7 @@ function searchOptions(cells: readonly Cell[], candidates: readonly DigitSet[], 
 		}
 	};
 	search(0, sum);
-	return { perCell, sets: [...sets].sort((a, b) => a - b), required: sets.size ? required : 0 };
+	return { perCell: Object.freeze(perCell), sets: Object.freeze([...sets].sort((a, b) => a - b)), required: sets.size ? required : 0 };
 }
 
 /** Digits 1–9 added up */

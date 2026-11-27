@@ -56,7 +56,7 @@
 	{#each DIGITS as d (d)}
 		<button
 			class="digit"
-			class:done={counts[d] === 9}
+			class:done={counts[d]! >= 9}
 			class:locked={locked === d}
 			aria-pressed={locked === d}
 			aria-label={`${pencil ? 'Note' : 'Digit'} ${d}${locked === d ? ', locked' : ''}`}
@@ -69,7 +69,7 @@
 			onclick={() => click(d)}
 		>
 			{d}
-			{#if !pencil}<small>{9 - counts[d]!}</small>{/if}
+			{#if !pencil}<small>{Math.max(0, 9 - counts[d]!)}</small>{/if}
 		</button>
 	{/each}
 </div>

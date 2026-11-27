@@ -1,63 +1,66 @@
 <!--
 	A tutorial lesson: one technique on a prepared position. The player finds the step themselves
 	(places its digit, or strikes out the candidates it rules out); a wrong move is taken back with
-	a word why. Hints reveal the step in the usual three stages. Finishing marks the lesson done.
+	a word why. Hints reveal the step in the usual three stages. Finding it marks the lesson done;
+	applying the hint's result shows the step but doesn't count (try again to complete it).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { completeLesson } from '../../core';
 	import type { GameKind } from '../../games/catalog';
-	import { summarizeCage } from '../../games/sudoku/combinations';
 	import type { Cell, Digit } from '../../games/sudoku/geometry';
 	import { GUIDE } from '../../games/sudoku/guide';
-	import { applyHint, stepHint, workingGrid } from '../../games/sudoku/hints';
+	import { applyHint, stepHint } from '../../games/sudoku/hints';
 	import { checkLesson, lessonFor } from '../../games/sudoku/lessons';
 	import { cellValues, digitCounts, enterDigit, erase, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
 	import { attempt } from '../attempt';
 	import { notices } from '../notices.svelte';
-	import Board from '../sudoku/Board.svelte';
-	import CageCombos from '../sudoku/CageCombos.svelte';
-	import HintPanel from '../sudoku/HintPanel.svelte';
-	import Pad from '../sudoku/Pad.svelte';
+	import Board from './Board.svelte';
+	import CageCombos from './CageCombos.svelte';
+	import HintPanel from './HintPanel.svelte';
+	import Pad from './Pad.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import TechniqueCard from './TechniqueCard.svelte';
+	import PageBar from '../ui/PageBar.svelte';
+	import { cageAt, highlightFor, type Stage } from './view';
 
 	let {
 		workspace,
 		kind,
-		technique,
+		lesson: technique,
 		onexit,
 		onnext,
 	}: {
 		workspace: Workspace;
 		kind: GameKind;
-		technique: TechniqueId;
+		/** The lesson's id: a technique */
+		lesson: string;
 		/** Back to the tutorial path */
 		onexit: () => void;
 		/** The next lesson, if there is one */
-		onnext: ((technique: TechniqueId) => void) | null;
+		onnext: (() => void) | null;
 	} = $props();
 
 	// the view is recreated for another lesson (keyed in App)
-	const lesson = lessonFor(
-		untrack(() => technique),
-		untrack(() => kind) === 'killer',
-	);
-	const name = techniqueById(untrack(() => technique)).name;
+	const id = untrack(() => technique) as TechniqueId;
+	const lesson = lessonFor(id, untrack(() => kind) === 'killer');
+	const name = techniqueById(id).name;
 	const eliminating = lesson !== null && lesson.step.placements.length === 0;
 
 	let progress = $state.raw<SudokuProgress | null>(lesson?.start ?? null);
 	let history = $state.raw<readonly SudokuProgress[]>([]);
-	let selected = $state<Cell | null>(lesson?.step.cells[0] ?? null);
+	// (nothing selected at first: selecting a cell of the step would give it away)
+	let selected = $state<Cell | null>(null);
 	let pencil = $state(eliminating);
 	let locked = $state<Digit | null>(null);
-	let stage = $state<0 | 1 | 2 | 3>(0);
+	let stage = $state<0 | Stage>(0);
 	let feedback = $state<string | null>(null);
-	let done = $state(false);
+	/** Solved: by the player (`found`), or by applying the hint (`shown`, not counted) */
+	let done = $state<'found' | 'shown' | null>(null);
 
-	function play(next: SudokuProgress) {
+	function play(next: SudokuProgress, byHint = false) {
 		if (!lesson || !progress || done || next === progress) return;
 		const check = checkLesson(lesson, next);
 		if (check.kind === 'wrong' || check.kind === 'off-topic') {
@@ -67,16 +70,17 @@
 		feedback = null;
 		history = [...history, progress];
 		progress = next;
-		if (check.kind === 'done') finish();
+		if (check.kind === 'done') finish(byHint);
 	}
 
-	function finish() {
-		done = true;
+	function finish(byHint: boolean) {
+		done = byHint ? 'shown' : 'found';
 		locked = null;
 		stage = 3;
+		if (byHint) return;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Lesson', (d, now) => completeLesson(d, kind, technique, now), { undoable: false }),
+			() => workspace.edit('Lesson', (d, now) => completeLesson(d, kind, id, now), { undoable: false }),
 		);
 	}
 
@@ -104,44 +108,26 @@
 		history = [];
 		stage = 0;
 		feedback = null;
-		done = false;
+		done = null;
+		selected = null;
 	}
 
 	const hint = $derived(lesson ? stepHint(lesson.step) : null);
-	const highlight = $derived.by(() => {
-		if (!lesson || stage === 0) return null;
-		const s = lesson.step;
-		return {
-			houses: s.houses,
-			cages: s.cages,
-			cells: stage >= 2 ? s.cells : [],
-			reasons: stage >= 2 ? s.reasons : [],
-			eliminations: stage >= 3 && !done ? s.eliminations : [],
-			placements: stage >= 3 && !done ? s.placements : [],
-		};
-	});
-	const cage = $derived.by(() => {
-		if (!lesson || !progress || !lesson.puzzle.cages.length || selected === null) return null;
-		const c = lesson.puzzle.cages.find((k) => k.cells.includes(selected!))!;
-		const grid = workingGrid(lesson.puzzle, progress, 'manual');
-		return summarizeCage(c.cells, c.sum, grid.values, grid.candidates);
-	});
+	const highlight = $derived(lesson && stage > 0 ? highlightFor(lesson.step, stage as Stage, !done) : null);
+	const cage = $derived(lesson && progress ? cageAt(lesson.puzzle, progress, 'manual', selected) : null);
 	const classicBoard = $derived(kind === 'killer' && lesson !== null && lesson.puzzle.cages.length === 0);
 </script>
 
 <div class="lesson">
-	<div class="bar">
-		<button class="back" aria-label="Back to the lessons" title="Back to the lessons" onclick={onexit}>‹</button>
-		<h2>{name}</h2>
-	</div>
+	<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
 
 	{#if !lesson || !progress}
 		<p>This lesson isn’t available yet.</p>
 	{:else}
-		<p class="summary">{GUIDE[technique].summary}</p>
+		<p class="summary">{GUIDE[id].summary}</p>
 		<details>
 			<summary>How it works</summary>
-			<TechniqueCard id={technique} heading={false} />
+			<TechniqueCard {id} heading={false} />
 		</details>
 		{#if classicBoard}<p class="muted">Shown on a classic Sudoku: it works the same in Killer Sudoku.</p>{/if}
 
@@ -161,12 +147,15 @@
 			</div>
 			<div class="controls">
 				{#if done}
-					<section class="success" aria-live="polite">
-						<h3>Well done!</h3>
+					<section class="success" class:shown={done === 'shown'} aria-live="polite">
+						<h3>{done === 'found' ? 'Well done!' : 'That’s the step'}</h3>
 						<p>{lesson.step.explanation}</p>
+						{#if done === 'shown'}<p class="muted">Found with the hint’s help, so the lesson isn’t ticked yet: try it again yourself.</p>{/if}
 						<div class="buttons">
-							<button onclick={restart}>Again</button>
-							{#if onnext}<button class="primary" onclick={() => onnext?.(technique)}>Next lesson</button>{:else}<button class="primary" onclick={onexit}>Back to the lessons</button>{/if}
+							<button class:primary={done === 'shown'} onclick={restart}>Again</button>
+							{#if done === 'found'}
+								{#if onnext}<button class="primary" onclick={onnext}>Next lesson</button>{:else}<button class="primary" onclick={onexit}>Back to the lessons</button>{/if}
+							{/if}
 						</div>
 					</section>
 				{:else}
@@ -179,9 +168,9 @@
 					{#if stage > 0 && hint}
 						<HintPanel
 							{hint}
-							stage={stage as 1 | 2 | 3}
-							onmore={() => (stage = Math.min(3, stage + 1) as 1 | 2 | 3)}
-							onapply={() => play(applyHint(lesson.puzzle, progress!, hint, 'manual'))}
+							stage={stage as Stage}
+							onmore={() => (stage = Math.min(3, stage + 1) as Stage)}
+							onapply={() => play(applyHint(lesson.puzzle, progress!, hint, 'manual'), true)}
 							onclose={() => (stage = 0)}
 						/>
 					{/if}
@@ -203,23 +192,6 @@
 		max-width: 60rem;
 		margin: 0 auto;
 		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 1.5rem;
-	}
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.bar h2 {
-		margin: 0;
-		font-size: 1.2rem;
-	}
-	.back {
-		border: none;
-		background: none;
-		font-size: 1.8rem;
-		line-height: 1;
-		padding: 0 0.4rem;
-		min-width: var(--tap);
 	}
 	.summary {
 		margin: 0.25rem 0 0.5rem;
@@ -271,6 +243,12 @@
 		border: 1px solid var(--positive);
 		border-radius: 0.75rem;
 		padding: 0.6rem 0.9rem;
+	}
+	.success.shown {
+		border-color: var(--accent);
+	}
+	.success.shown h3 {
+		color: var(--accent);
 	}
 	.success h3 {
 		margin: 0;

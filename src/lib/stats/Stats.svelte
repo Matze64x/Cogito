@@ -4,26 +4,28 @@
 	puzzles solved per game and level.
 -->
 <script lang="ts">
-	import { dateParts, statistics, weekday, type CogitoData } from '../../core';
+	import { dateParts, statistics, weekday, type CivilDate, type CogitoData } from '../../core';
 	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
 	import { clock } from '../clock.svelte';
 	import { plural } from '../display';
+	import PageBar from '../ui/PageBar.svelte';
 
 	let { data, onexit }: { data: CogitoData; onexit: () => void } = $props();
 
 	const stats = $derived(statistics(data, clock.today));
 	const max = $derived(Math.max(1, ...stats.recent.map((d) => d.points)));
-	const dayLabel = (day: (typeof stats.recent)[number]['day']) => {
-		const { day: d, month } = dateParts(day);
-		return `${d}.${month}.`;
+	/** "Mon 23 Nov" */
+	const dayLabel = (day: CivilDate) => {
+		const { year, month, day: d } = dateParts(day);
+		return new Date(year, month - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 	};
+	/** The day tapped in the chart (today until one is) */
+	let chosen = $state<CivilDate | null>(null);
+	const shown = $derived(stats.recent.find((d) => d.day === chosen) ?? stats.recent.at(-1)!);
 </script>
 
 <div class="stats">
-	<div class="bar">
-		<button class="back" aria-label="Back to the menu" title="Back to the menu" onclick={onexit}>‹</button>
-		<h2>Statistics</h2>
-	</div>
+	<PageBar title="Statistics" backLabel="Back to the menu" onback={onexit} />
 
 	<section class="tiles" aria-label="Points">
 		<div class="tile">
@@ -43,22 +45,25 @@
 			<span class="label">{stats.streak === 1 ? 'day' : 'days'} in a row</span>
 		</div>
 	</section>
-	<p class="muted">
+	<p class="muted intro">
 		Points for each puzzle solved: the harder, the more. {plural(stats.puzzles, 'puzzle')} solved so far{stats.bestStreak > 1 ? `; longest streak ${stats.bestStreak} days` : ''}.
 	</p>
 
 	<section class="card" aria-label="Points per day">
 		<h3>Last four weeks</h3>
-		<div class="chart" role="img" aria-label={`Points per day, the last ${stats.recent.length} days`}>
+		<!-- each bar is a button: tapping it shows that day below (a phone has no hover) -->
+		<div class="chart">
 			{#each stats.recent as d (d.day)}
-				<div class="col" title={`${dayLabel(d.day)}: ${plural(d.points, 'point')}`}>
-					<span class="amount">{d.points || ''}</span>
+				<button class="col" class:chosen={d.day === shown.day} aria-label={`${dayLabel(d.day)}: ${plural(d.points, 'point')}`} aria-pressed={d.day === shown.day} onclick={() => (chosen = d.day)}>
 					<span class="barline" class:today={d.day === clock.today} style={`height: ${(d.points / max) * 100}%`}></span>
 					<!-- (only each week's first day is labelled, with its day of the month: more wouldn't fit on a phone) -->
 					<span class="day">{weekday(d.day) === data.preferences.weekStart ? dateParts(d.day).day : ''}</span>
-				</div>
+				</button>
 			{/each}
 		</div>
+		<p class="caption" aria-live="polite">
+			<b>{shown.day === clock.today ? 'Today' : dayLabel(shown.day)}</b>: {plural(shown.points, 'point')}, {plural(shown.puzzles, 'puzzle')}
+		</p>
 	</section>
 
 	<section class="card" aria-label="Per game">
@@ -85,23 +90,6 @@
 		padding: 0.5rem max(1rem, env(safe-area-inset-left)) 2rem;
 		display: grid;
 		gap: 1rem;
-	}
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.bar h2 {
-		margin: 0;
-		font-size: 1.2rem;
-	}
-	.back {
-		border: none;
-		background: none;
-		font-size: 1.8rem;
-		line-height: 1;
-		padding: 0 0.4rem;
-		min-width: var(--tap);
 	}
 	.tiles {
 		display: grid;
@@ -135,7 +123,7 @@
 		color: var(--muted);
 		font-size: 0.85rem;
 	}
-	.muted {
+	.intro {
 		margin: -0.5rem 0 0;
 	}
 	.card {
@@ -154,15 +142,22 @@
 	}
 	.col {
 		display: grid;
-		grid-template-rows: auto 1fr auto;
+		grid-template-rows: 1fr auto;
 		height: 100%;
 		min-width: 0;
+		min-height: 0;
 		justify-items: center;
+		padding: 0;
+		border: none;
+		border-radius: 0.25rem;
+		background: none;
 	}
-	.amount {
-		font-size: 0.6rem;
-		color: var(--muted);
-		min-height: 0.8rem;
+	.col.chosen {
+		background: var(--accent-soft);
+	}
+	.caption {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
 	}
 	.barline {
 		align-self: end;

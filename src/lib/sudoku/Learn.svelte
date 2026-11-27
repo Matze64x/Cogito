@@ -5,12 +5,13 @@
 <script lang="ts">
 	import { isLessonDone, type CogitoData } from '../../core';
 	import { gameInfo, LEVEL_NAMES, type GameKind } from '../../games/catalog';
-	import { LEVELS } from '../../games/sudoku/generator';
+	import { LEVELS } from '../../games/levels';
 	import { GUIDE, KILLER_RULES, SUDOKU_RULES } from '../../games/sudoku/guide';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
+	import PageBar from '../ui/PageBar.svelte';
 
-	let { data, kind, onexit, onlesson }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: TechniqueId) => void } = $props();
+	let { data, kind, onexit, onlesson }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
 	const killer = $derived(kind === 'killer');
 	const rules = $derived(killer ? KILLER_RULES : SUDOKU_RULES);
 	const lessons = $derived(gameInfo(kind).lessons as readonly TechniqueId[]);
@@ -20,11 +21,9 @@
 </script>
 
 <div class="learn">
-	<div class="bar">
-		<button class="back" aria-label="Back to the menu" title="Back to the menu" onclick={onexit}>‹</button>
-		<h2>{gameInfo(kind).name}: learn</h2>
+	<PageBar title={`${gameInfo(kind).name}: learn`} backLabel="Back to the menu" onback={onexit}>
 		<span class="muted">{done} / {lessons.length}</span>
-	</div>
+	</PageBar>
 	<section class="rules">
 		<h3>How to play</h3>
 		{#each rules as p, i (i)}<p>{p}</p>{/each}
@@ -55,24 +54,6 @@
 		max-width: 44rem;
 		margin: 0 auto;
 		padding: 0.5rem max(1rem, env(safe-area-inset-left)) 2rem;
-	}
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.bar h2 {
-		flex: 1;
-		margin: 0;
-		font-size: 1.2rem;
-	}
-	.back {
-		border: none;
-		background: none;
-		font-size: 1.8rem;
-		line-height: 1;
-		padding: 0 0.4rem;
-		min-width: var(--tap);
 	}
 	.rules h3 {
 		margin: 1rem 0 0.25rem;
@@ -129,9 +110,6 @@
 	}
 	.text .muted {
 		font-size: 0.85rem;
-	}
-	.muted {
-		color: var(--muted);
 	}
 	.sr {
 		position: absolute;

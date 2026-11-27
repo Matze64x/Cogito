@@ -14,11 +14,8 @@
 	--accent-soft: rgb(122 54 232 / 0.12);
 	/* keyboard focus outlines */
 	--focus: #7a36e8;
-	/* the same on the surface, opaque: for drawing "holes" over something on a hovered row */
-	--accent-soft-on-surface: color-mix(in srgb, #7a36e8 12%, var(--surface));
 	--positive: #15803d;
 	--negative: #c81e1e;
-	--warning: #a16207;
 	/* the smallest size of small controls (tabs, icon buttons, segment choices): larger on touch
 	   screens, where a finger needs about 44 px */
 	--tap: 2.25rem;
@@ -62,11 +59,9 @@
 		--accent-text: #11121a;
 		--accent-soft: rgb(154 92 245 / 0.22);
 		--focus: #9a5cf5;
-		--accent-soft-on-surface: color-mix(in srgb, var(--accent) 18%, var(--surface));
 		--positive: #b8f53b;
 		--negative: #ff5c5c;
-		--warning: #ffd23f;
-		--cell: #11121a;
+			--cell: #11121a;
 		--cell-peer: #1a1a26;
 		--cell-same: #2e2448;
 		--cell-selected: #42306e;
@@ -94,7 +89,7 @@ body {
 	margin: 0;
 	/* no pinch or double-tap zoom, like an app (see main.ts) */
 	touch-action: pan-x pan-y;
-	/* nothing may widen the page (e.g. the calendar following a swipe): the phone would shrink it
+	/* nothing may widen the page: the phone would shrink it
 	   all to fit. (clip, not hidden: the sticky header keeps working) */
 	overflow-x: clip;
 	min-height: 100dvh;
@@ -156,9 +151,6 @@ textarea:focus-visible,
 	outline-offset: 1px;
 }
 
-input[aria-invalid='true'] {
-	border-color: var(--negative);
-}
 
 /* an on/off switch: a checkbox with role="switch", drawn as a toggle */
 input[type='checkbox'][role='switch'] {
@@ -213,21 +205,7 @@ button.danger {
 	border-color: var(--negative);
 }
 
-/*
- * A dialog's buttons for the item itself (delete, copy, …), apart from Cancel and Save, which stay
- * together as one group (on the right; on the next line if both don't fit on one)
- */
-.buttons .item-actions,
-.buttons .main-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
+/* secondary text */
+.muted {
+	color: var(--muted);
 }
-.buttons .item-actions {
-	margin-right: auto;
-}
-.buttons .main-actions {
-	margin-left: auto;
-	justify-content: flex-end;
-}
-

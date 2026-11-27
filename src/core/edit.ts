@@ -9,7 +9,7 @@
  * `now` is passed in, so callers (and tests) control the timestamps.
  */
 import { gameInfo, type GameKind, type Level } from '../games/catalog';
-import type { UtcSeconds } from './dates';
+import { isUtcSeconds, type UtcSeconds } from './dates';
 import { newId, type Id } from './ids';
 import { compareGames, compareLessons, compareSettings, isCount, isDayStart, isLessonDone, isWeekStart, settingsOf, type CogitoData, type Game, type Preferences } from './model';
 
@@ -33,7 +33,8 @@ export function addGame(data: CogitoData, game: NewGame, now: UtcSeconds): { dat
 	if (!info.levels.includes(game.level)) throw new EditError(`Unknown level ${game.level}`);
 	if (!info.isValidPuzzle(game.puzzle) || !info.isValidProgress(game.progress, game.puzzle)) throw new EditError('Invalid puzzle');
 	const id = newId(new Set(data.games.map((g) => g.id)));
-	const added: Game = { id, ...game, hints: 0, started: now, finished: null, edited: now };
+	// (field by field: whatever else the caller's object carries stays out of the data)
+	const added: Game = { id, kind: game.kind, level: game.level, puzzle: game.puzzle, progress: game.progress, hints: 0, started: now, finished: null, edited: now };
 	return { data: { ...data, games: [...data.games, added].sort(compareGames) }, id };
 }
 
@@ -44,9 +45,10 @@ export function updateGame(data: CogitoData, id: Id, changes: GameChanges, now: 
 	const index = data.games.findIndex((g) => g.id === id);
 	if (index === -1) throw new EditError('This game no longer exists.');
 	const game = data.games[index]!;
-	const next = { ...game, ...changes };
+	const next: Game = { ...game, progress: changes.progress ?? game.progress, hints: changes.hints ?? game.hints, finished: changes.finished === undefined ? game.finished : changes.finished };
 	if (next.progress === game.progress && next.hints === game.hints && next.finished === game.finished) return data;
 	if (!isCount(next.hints)) throw new EditError('Invalid count');
+	if (next.finished !== null && !isUtcSeconds(next.finished)) throw new EditError('Invalid time');
 	if (!gameInfo(game.kind).isValidProgress(next.progress, game.puzzle)) throw new EditError('Invalid progress');
 	const games = data.games.slice();
 	games[index] = { ...next, edited: stamp(now, game.edited) };

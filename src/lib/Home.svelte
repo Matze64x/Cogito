@@ -54,7 +54,7 @@
 			</div>
 			<p class="muted">{info.tagline}</p>
 			{#if current}
-				<button class="primary continue" onclick={() => onplay(current)}>Continue · {LEVEL_NAMES[current.level]}</button>
+				<button class="primary continue" disabled={starting !== null} onclick={() => onplay(current)}>Continue · {LEVEL_NAMES[current.level]}</button>
 			{/if}
 			<div class="levels" role="group" aria-label={`New ${info.name}`}>
 				<span class="muted label">New game</span>
@@ -136,9 +136,6 @@
 	}
 	p {
 		margin: 0;
-	}
-	.muted {
-		color: var(--muted);
 	}
 	.continue {
 		justify-self: start;

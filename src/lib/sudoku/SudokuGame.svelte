@@ -7,11 +7,10 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { settingsOf, updateGame, type Game, type GameChanges } from '../../core';
+	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
 	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
-	import { summarizeCage } from '../../games/sudoku/combinations';
 	import type { Cell, Digit } from '../../games/sudoku/geometry';
-	import { applyHint, findHint, workingGrid, type Hint } from '../../games/sudoku/hints';
+	import { applyHint, findHint, type Hint } from '../../games/sudoku/hints';
 	import {
 		cellValues,
 		conflicts,
@@ -30,33 +29,37 @@
 	} from '../../games/sudoku/progress';
 	import { parsePuzzle } from '../../games/sudoku/puzzle';
 	import type { TechniqueId } from '../../games/sudoku/step';
+	import { techniqueById } from '../../games/sudoku/techniques';
 	import { attempt } from '../attempt';
 	import { plural } from '../display';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
 	import { notices } from '../notices.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
 	import Modal from '../ui/Modal.svelte';
+	import PageBar from '../ui/PageBar.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Board from './Board.svelte';
 	import CageCombos from './CageCombos.svelte';
 	import HintPanel from './HintPanel.svelte';
 	import Pad from './Pad.svelte';
+	import TechniqueCard from './TechniqueCard.svelte';
+	import { cageAt, highlightFor } from './view';
 
 	let {
 		workspace,
 		game,
+		starting,
 		onexit,
 		onnew,
-		onlearn,
 	}: {
 		workspace: Workspace;
 		game: Game;
+		/** A new game is being made (its puzzle is generated): "New game" waits */
+		starting: boolean;
 		/** Back to the menu */
 		onexit: () => void;
 		/** Start a new game of this kind and level */
 		onnew: () => void;
-		/** Open a technique in the guide */
-		onlearn: (technique: TechniqueId) => void;
 	} = $props();
 
 	// a game's puzzle never changes; the view is recreated for another game (keyed in App)
@@ -78,8 +81,9 @@
 	let hint = $state.raw<Hint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	let won = $state(false);
 	let settingsOpen = $state(false);
+	/** The technique a hint's "How to find this yourself" shows */
+	let learning = $state<TechniqueId | null>(null);
 	const finished = $derived(game.finished !== null);
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
@@ -129,10 +133,7 @@
 		saved = serializeProgress(next);
 		const solved = isComplete(puzzle, next);
 		save({ progress: saved }, solved);
-		if (solved) {
-			won = true;
-			locked = null;
-		}
+		if (solved) locked = null;
 	}
 
 	function undo() {
@@ -186,78 +187,66 @@
 					? conflicts(puzzle, progress)
 					: new Set<Cell>(),
 	);
-	const highlight = $derived.by(() => {
-		if (!hint) return null;
-		const s = hint.step;
-		return {
-			houses: s.houses,
-			cages: s.cages,
-			cells: stage >= 2 ? s.cells : [],
-			reasons: stage >= 2 ? s.reasons : [],
-			eliminations: stage >= 3 ? s.eliminations : [],
-			placements: stage >= 3 ? s.placements : [],
-		};
-	});
-	const cage = $derived.by(() => {
-		if (!killer || selected === null) return null;
-		const c = puzzle.cages.find((k) => k.cells.includes(selected!))!;
-		const grid = workingGrid(puzzle, progress, settings.notes);
-		return summarizeCage(c.cells, c.sum, grid.values, grid.candidates);
-	});
+	const highlight = $derived(hint ? highlightFor(hint.step, stage) : null);
+	const cage = $derived(cageAt(puzzle, progress, settings.notes, selected));
 </script>
 
 <div class="game">
-	<div class="bar">
-		<button class="icon" aria-label="Back to the menu" title="Back to the menu" onclick={onexit}>‹</button>
-		<div class="what">
-			<strong>{info.name}</strong>
-			<span class="muted">{LEVEL_NAMES[game.level]}</span>
-		</div>
-		<span class="muted">{plural(hints, 'hint')}</span>
-		<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
+	<div class="top">
+		<PageBar backLabel="Back to the menu" onback={onexit}>
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{LEVEL_NAMES[game.level]}</span>{/snippet}
+			<span class="muted">{plural(hints, 'hint')}</span>
+			<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
+		</PageBar>
 	</div>
 
 	<div class="play">
 		<div class="board">
 			<Board {puzzle} {values} {notes} {selected} focus={locked} {wrong} {highlight} onselect={tap} />
-			{#if cage}<CageCombos {cage} />{/if}
+			{#if killer && cage}<CageCombos {cage} />{/if}
 		</div>
 
 		<div class="controls">
+			{#if finished}
+				<section class="solved" aria-live="polite">
+					<h3>Solved!</h3>
+					<p class="points">+{plural(pointsOf(game), 'point')}</p>
+					<p class="muted">{hints ? `With ${plural(hints, 'hint')}.` : 'Without hints.'}</p>
+					<div class="buttons">
+						<button onclick={onexit}>Menu</button>
+						<button class="primary" disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New game'}</button>
+					</div>
+				</section>
+			{:else}
 			{#if hint}
 				<HintPanel
 					{hint}
 					{stage}
 					onmore={() => (stage = (stage + 1) as 2 | 3)}
 					onapply={() => hint && play(applyHint(puzzle, progress, hint, settings.notes))}
-					onlearn={() => hint?.technique && onlearn(hint.technique)}
+					onlearn={() => (learning = hint?.technique ?? null)}
 					onclose={() => (hint = null)}
 				/>
 			{/if}
 			<div class="tools">
-				<button disabled={!undoStack.length || finished} onclick={undo}>Undo</button>
-				<button disabled={!redoStack.length || finished} onclick={redo}>Redo</button>
-				<button disabled={finished} onclick={() => selected !== null && play(erase(puzzle, progress, selected))}>Erase</button>
-				<button class:on={pencil} aria-pressed={pencil} disabled={finished} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
+				<button disabled={!undoStack.length} onclick={undo}>Undo</button>
+				<button disabled={!redoStack.length} onclick={redo}>Redo</button>
+				<button onclick={() => selected !== null && play(erase(puzzle, progress, selected))}>Erase</button>
+				<button class:on={pencil} aria-pressed={pencil} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
 				{#if settings.notes !== 'automatic'}
-					<button disabled={finished} onclick={() => play(fillNotes(puzzle, progress))}>Fill notes</button>
+					<button onclick={() => play(fillNotes(puzzle, progress))}>Fill notes</button>
 				{/if}
-				<button class="primary" disabled={finished || hint !== null} onclick={requestHint}>Hint</button>
+				<button class="primary" disabled={hint !== null} onclick={requestHint}>Hint</button>
 			</div>
-			<Pad {counts} {pencil} {locked} disabled={finished} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
+			<Pad {counts} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
+			{/if}
 		</div>
 	</div>
 </div>
 
-{#if won}
-	<Modal title="Solved!" onclose={() => (won = false)}>
-		<p class="points">+{plural(info.points[game.level], 'point')}</p>
-		<p>{info.name}, {LEVEL_NAMES[game.level]}: solved {hints ? `with ${plural(hints, 'hint')}` : 'without hints'}.</p>
-		<div class="buttons">
-			<button onclick={onexit}>Menu</button>
-			<!-- svelte-ignore a11y_autofocus -->
-			<button class="primary" autofocus onclick={onnew}>New game</button>
-		</div>
+{#if learning}
+	<Modal title={techniqueById(learning).name} closeButton onclose={() => (learning = null)}>
+		<TechniqueCard id={learning} heading={false} />
 	</Modal>
 {/if}
 
@@ -269,18 +258,13 @@
 	.game {
 		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 1rem;
 	}
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
+	.top {
 		max-width: 60rem;
 		margin: 0 auto 0.5rem;
 	}
 	.icon {
 		border: none;
 		background: none;
-		font-size: 1.8rem;
-		line-height: 1;
 		padding: 0 0.4rem;
 		min-width: var(--tap);
 		min-height: var(--tap);
@@ -291,16 +275,6 @@
 	.icon :global(svg) {
 		width: 1.3rem;
 		height: 1.3rem;
-	}
-	.what {
-		flex: 1;
-		display: flex;
-		gap: 0.5rem;
-		align-items: baseline;
-		min-width: 0;
-	}
-	.muted {
-		color: var(--muted);
 	}
 	.play {
 		display: grid;
@@ -339,8 +313,19 @@
 		gap: 0.5rem;
 		margin-top: 1rem;
 	}
-	.points {
+	.solved {
+		border: 1px solid var(--positive);
+		border-radius: 0.75rem;
+		padding: 0.75rem 1rem;
+	}
+	.solved h3 {
 		margin: 0;
+		color: var(--positive);
+	}
+	.solved p {
+		margin: 0.25rem 0 0;
+	}
+	.points {
 		font-size: 1.6rem;
 		font-weight: 700;
 		color: var(--accent);

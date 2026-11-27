@@ -1,7 +1,8 @@
 /** The Sudoku engine: puzzles, the solvers, techniques, generating, progress and hints. */
 import { describe, expect, it } from 'vitest';
 import { combinations, fillOptions } from '../../src/games/sudoku/combinations';
-import { generateKiller, generateSudoku, LEVELS } from '../../src/games/sudoku/generator';
+import { generateKiller, generateSudoku } from '../../src/games/sudoku/generator';
+import { LEVELS } from '../../src/games/levels';
 import { bit, cellAt, setOf, type Digit } from '../../src/games/sudoku/geometry';
 import { Grid, rulesOf } from '../../src/games/sudoku/grid';
 import { applyHint, findHint } from '../../src/games/sudoku/hints';
@@ -21,7 +22,7 @@ import {
 	type SudokuProgress,
 } from '../../src/games/sudoku/progress';
 import { parsePuzzle, serializePuzzle, type SudokuPuzzle } from '../../src/games/sudoku/puzzle';
-import { Random } from '../../src/games/sudoku/random';
+import { Random } from '../../src/games/random';
 import { countSolutions } from '../../src/games/sudoku/solver';
 import { TECHNIQUES } from '../../src/games/sudoku/techniques';
 import { GUIDE } from '../../src/games/sudoku/guide';
@@ -105,7 +106,9 @@ describe('generating', () => {
 	}, 120_000);
 
 	it('makes the same puzzle from the same seed', () => {
-		expect(generateSudoku('medium', new Random(7)).puzzle).toEqual(generateSudoku('medium', new Random(7)).puzzle);
+		// (no time budget: wall-clock limits would make it depend on the machine's speed)
+		const options = { budgetMs: Infinity, attempts: 3 };
+		expect(generateSudoku('medium', new Random(7), options).puzzle).toEqual(generateSudoku('medium', new Random(7), options).puzzle);
 	});
 
 	it('has a guide entry for every technique', () => {

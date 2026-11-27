@@ -50,6 +50,7 @@ export function serializePuzzle(p: SudokuPuzzle): string {
 	const givens = p.givens.map((d) => (d === 0 ? '.' : String(d))).join('');
 	const solution = p.solution.join('');
 	if (!isKiller(p)) return `${givens}/${solution}`;
+	if (p.cages.length > CAGE_LETTERS.length) throw new Error(`A puzzle can have at most ${CAGE_LETTERS.length} cages`);
 	const map = cageIndexOf(p)
 		.map((i) => CAGE_LETTERS[i])
 		.join('');
@@ -93,6 +94,17 @@ export function isValidSolution(solution: readonly Digit[]): boolean {
  * solution, or whose sums don't match it. (Uniqueness isn't checked here: generated puzzles have it.)
  */
 export function parsePuzzle(text: string): SudokuPuzzle | null {
+	// (loading checks every game's puzzle, and its progress against it: each text is read once)
+	if (parsed.has(text)) return parsed.get(text)!;
+	const puzzle = readPuzzle(text);
+	if (parsed.size >= 2000) parsed.clear();
+	parsed.set(text, puzzle);
+	return puzzle;
+}
+
+const parsed = new Map<string, SudokuPuzzle | null>();
+
+function readPuzzle(text: string): SudokuPuzzle | null {
 	const parts = text.split('/');
 	if (parts.length !== 2 && parts.length !== 4) return null;
 	const [givenText, solutionText] = parts as [string, string];

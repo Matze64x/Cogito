@@ -35,6 +35,13 @@ describe('edits', () => {
 		expect(deleteGame(played, id).games).toEqual([]);
 	});
 
+	it('keeps only the record’s own fields, and refuses an invalid finishing time', () => {
+		const extra = { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: START, junk: 1 } as Parameters<typeof addGame>[1];
+		const { data, id } = addGame(EMPTY_DATA, extra, T);
+		expect(Object.keys(data.games[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'puzzle', 'started']);
+		expect(() => updateGame(data, id, { finished: 1.5 as UtcSeconds }, T)).toThrow();
+	});
+
 	it('refuses invalid games and progress', () => {
 		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: KILLER, progress: START }, T)).toThrow();
 		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: 'nonsense' }, T)).toThrow();
@@ -74,6 +81,18 @@ describe('file format', () => {
 	});
 
 
+
+	it('still loads data written for another catalog: unknown lessons and settings are dropped, new settings get defaults', () => {
+		const text = serializeCogito(completeLesson(setSetting(addNamed(EMPTY_DATA, 'x', T), 'killer', 'notes', 'manual', T), 'sudoku', 'x-wing', T))
+			.replace('"lesson": "x-wing"', '"lesson": "gone-technique"')
+			.replace('{"mistakes": "conflicts", "notes": "manual"}', '{"notes": "manual", "colour": "red"}');
+		const parsed = parseCogito(text);
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.data.lessons).toEqual([]);
+		expect(settingsOf(parsed.data, 'killer')).toEqual({ mistakes: 'conflicts', notes: 'manual' });
+		expect(parsed.warnings.map((w) => w.path).sort()).toEqual(['lessons[0].lesson', 'settings[0].values.colour']);
+	});
 
 	it('reports problems with their location', () => {
 		const data = addNamed(EMPTY_DATA, 'x', T);
@@ -138,6 +157,22 @@ describe('merge', () => {
 		expect(() => setPreferences(EMPTY_DATA, { dayStart: 45 }, T)).toThrow();
 	});
 
+	it('is commutative and its result always reads back, with or without a base', () => {
+		for (let seed = 1; seed <= 60; seed++) {
+			const base = randomData(seed);
+			let [ours, theirs] = [base, base];
+			for (let i = 0; i < 5; i++) {
+				ours = randomEdit(ours, seed * 20 + i);
+				theirs = randomEdit(theirs, seed * 20 + i + 10);
+			}
+			for (const b of [base, null]) {
+				const a = serializeCogito(merge(b, ours, theirs).data);
+				expect(serializeCogito(merge(b, theirs, ours).data), `seed ${seed}`).toBe(a);
+				expect(parseCogito(a).ok).toBe(true);
+			}
+		}
+	});
+
 	it('merges settings value by value, and combines completed lessons', () => {
 		const base = setSetting(EMPTY_DATA, 'sudoku', 'notes', 'automatic', T);
 		const ours = completeLesson(setSetting(base, 'sudoku', 'notes', 'manual', at(1)), 'sudoku', 'pointing', at(1));
@@ -151,6 +186,12 @@ describe('merge', () => {
 });
 
 describe('import', () => {
+	it('doesn’t count settings changed back to the defaults as a change', () => {
+		const back = setSetting(setSetting(EMPTY_DATA, 'sudoku', 'notes', 'manual', T), 'sudoku', 'notes', 'assisted', at(1));
+		expect(planImport(EMPTY_DATA, back).changes.settings).toBe(0);
+		expect(planImport(EMPTY_DATA, setSetting(EMPTY_DATA, 'sudoku', 'notes', 'manual', T)).changes.settings).toBe(1);
+	});
+
 	it('adds and updates games, never deletes', () => {
 		const mine = addNamed(addNamed(EMPTY_DATA, 'mine', T), 'shared', T);
 		const file = rename(deleteGame(mine, findNamed(mine, 'mine').id), findNamed(mine, 'shared').id, 'shared, played on', at(30));

@@ -80,6 +80,9 @@ export async function expectSelected(page: Page, row: number, column: number) {
 
 /** Selects a cell with a click (the board selects on pointerdown) */
 export async function selectCell(page: Page, row: number, column: number) {
+	// (the page at its top, where the board is: scrolled down, e.g. to a hint, the sticky header covers
+	// the board's top rows)
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await board(page).click({ position: await cellPosition(board(page), row, column) });
 	await expectSelected(page, row, column);
 }

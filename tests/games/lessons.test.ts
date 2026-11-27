@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isSound } from '../../src/games/sudoku/logic';
 import { checkLesson, findLessonPosition, lessonFor, type LessonPosition } from '../../src/games/sudoku/lessons';
-import { enterDigit, removeCandidates } from '../../src/games/sudoku/progress';
+import { enterDigit, erase, removeCandidates } from '../../src/games/sudoku/progress';
 import type { TechniqueId } from '../../src/games/sudoku/step';
 import { techniquesFor } from '../../src/games/sudoku/techniques';
 
@@ -59,3 +59,20 @@ ${entries(found.killer)}
 		}
 	});
 }
+
+describe('checking a lesson', () => {
+	it('doesn’t count erasing a cell’s notes as striking candidates out', () => {
+		const lesson = lessonFor('pointing', false)!;
+		const target = lesson.step.eliminations[0]!.cell;
+		const erased = erase(lesson.puzzle, lesson.start, target);
+		expect(checkLesson(lesson, erased).kind).not.toBe('done');
+	});
+
+	it('accepts any instance of the technique, not only the one the hint shows', () => {
+		const lesson = lessonFor('hidden-single', false)!;
+		expect(lesson.instances.length).toBeGreaterThan(1);
+		const other = lesson.instances[1]!.placements[0]!;
+		const p = enterDigit(lesson.puzzle, lesson.start, other.cell, other.digit, 'manual');
+		expect(checkLesson(lesson, p).kind).toBe('done');
+	});
+});

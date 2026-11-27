@@ -1,22 +1,18 @@
 <script lang="ts">
-	import { addGame, currentGame, deleteGame, type Game, type Id, type SyncReport } from './core';
-	import { gameInfo, isGameKind, type GameKind, type Level } from './games/catalog';
-	import type { TechniqueId } from './games/sudoku/step';
-	import { techniqueById } from './games/sudoku/techniques';
+	import { untrack } from 'svelte';
+	import { addGame, deleteGame, type Id, type SyncReport } from './core';
+	import { gameInfo, type GameKind, type Level } from './games/catalog';
 	import { errorMessage } from './lib/errors';
-	import Learn from './lib/guide/Learn.svelte';
-	import Lesson from './lib/guide/Lesson.svelte';
 	import Stats from './lib/stats/Stats.svelte';
+	import { router } from './lib/router.svelte';
+	import { VIEWS } from './lib/views';
 	import { clock } from './lib/clock.svelte';
-	import TechniqueCard from './lib/guide/TechniqueCard.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import { notices } from './lib/notices.svelte';
 	import { puzzles } from './lib/puzzles';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
-	import SudokuGame from './lib/sudoku/SudokuGame.svelte';
 	import GearIcon from './lib/ui/GearIcon.svelte';
-	import Modal from './lib/ui/Modal.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { DesktopSync } from './lib/sync/desktop-sync.svelte';
 	import SyncSwitch from './lib/sync/SyncSwitch.svelte';
@@ -25,39 +21,11 @@
 	import { settings } from './lib/settings.svelte';
 	import { updates } from './lib/updates.svelte';
 
-	// ---------------------------------------------------------------- pages (in the URL's hash, so
-	// the back button and reloading work: #/play/<game id>, #/learn/<kind>[/<lesson>], #/stats, else
-	// the menu)
+	// ---------------------------------------------------------------- pages (see router.svelte.ts)
 
-	type Route = { page: 'home' } | { page: 'stats' } | { page: 'play'; id: Id } | { page: 'learn'; kind: GameKind } | { page: 'lesson'; kind: GameKind; lesson: TechniqueId };
-
-	function parseRoute(hash: string): Route {
-		const [, page, arg, lesson] = hash.split('/');
-		if (page === 'stats') return { page: 'stats' };
-		if (page === 'play' && arg) return { page: 'play', id: arg as Id };
-		if (page === 'learn' && arg && isGameKind(arg)) {
-			if (lesson && gameInfo(arg).lessons.includes(lesson)) return { page: 'lesson', kind: arg, lesson: lesson as TechniqueId };
-			return { page: 'learn', kind: arg };
-		}
-		return { page: 'home' };
-	}
-	let route = $state<Route>(parseRoute(location.hash));
-	$effect(() => {
-		const onHash = () => {
-			route = parseRoute(location.hash);
-			window.scrollTo(0, 0);
-		};
-		window.addEventListener('hashchange', onHash);
-		return () => window.removeEventListener('hashchange', onHash);
-	});
-	/** Goes to a page; `replace`: instead of the current one in the history */
-	function go(hash: string, replace = false) {
-		if (replace) history.replaceState(null, '', hash || location.pathname + location.search);
-		else history.pushState(null, '', hash || location.pathname + location.search);
-		route = parseRoute(hash);
-		window.scrollTo(0, 0);
-	}
-	const home = () => go('');
+	const route = $derived(router.route);
+	$effect(() => router.start());
+	const go = (hash: string) => router.go(hash);
 
 	const workspace = new Workspace();
 
@@ -118,26 +86,35 @@
 	const playing = $derived(route.page === 'play' ? workspace.data.games.find((g) => g.id === (route as { id: Id }).id) : undefined);
 	// a game that isn't there (deleted, e.g. undone, or an old link): back to the menu
 	$effect(() => {
-		if (workspace.ready && route.page === 'play' && !playing) go('', true);
+		if (workspace.ready && route.page === 'play' && !playing) router.replace('');
 	});
 
 	let starting = $state<{ kind: GameKind; level: Level } | null>(null);
-	/** Starts a new game; an unfinished one of the same kind is replaced (undo brings it back) */
+	/**
+	 * Starts a new game; unfinished ones of the same kind are replaced (undo brings them back). Shown
+	 * when it's ready if the player is still where they asked for it (the menu, or the solved game).
+	 */
 	function newGame(kind: GameKind, level: Level) {
 		if (starting) return;
 		starting = { kind, level };
+		const from = route;
 		void run(async () => {
 			try {
 				const puzzle = await puzzles.take(kind, level);
 				let id: Id | null = null;
-				let replaced: Game | undefined;
+				let replaced = false;
 				await workspace.edit(`New ${gameInfo(kind).name}`, (d, now) => {
-					replaced = currentGame(d, kind);
-					const added = addGame(replaced ? deleteGame(d, replaced.id) : d, { kind, level, ...puzzle }, now);
+					// (all unfinished ones: a sync can bring an older one, which the menu wouldn't show)
+					const unfinished = d.games.filter((g) => g.kind === kind && g.finished === null);
+					replaced = unfinished.length > 0;
+					const added = addGame(unfinished.reduce((acc, g) => deleteGame(acc, g.id), d), { kind, level, puzzle: puzzle.puzzle, progress: puzzle.progress }, now);
 					id = added.id;
 					return added.data;
 				});
-				go(`#/play/${id}`, route.page === 'play');
+				if (route === from) {
+					if (from.page === 'play') router.replace(`#/play/${id}`);
+					else go(`#/play/${id}`);
+				}
 				if (replaced) notices.info('The unfinished game was discarded.', true);
 				return null;
 			} finally {
@@ -145,9 +122,6 @@
 			}
 		});
 	}
-
-	/** The technique shown from a hint ("How to find this yourself") */
-	let learning = $state<TechniqueId | null>(null);
 
 	// ---------------------------------------------------------------- import, export, settings
 
@@ -234,6 +208,12 @@
 		void run(async () => ((await workspace.exportFile()) ? 'Exported.' : null));
 	}
 
+	// a notice offering undo goes away once that undo isn't possible any more (e.g. after a move)
+	$effect(() => {
+		if (workspace.undoLabel !== null) return;
+		for (const n of untrack(() => notices.list)) if (n.undo) notices.dismiss(n.id);
+	});
+
 	const busy = $derived(!workspace.ready || loadError !== null);
 </script>
 
@@ -242,7 +222,7 @@
 
 <header>
 	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), home())}>Cogito</a></h1>
+		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}>Cogito</a></h1>
 	</div>
 	<div class="tools">
 		<SyncSwitch {sync} />
@@ -257,20 +237,23 @@
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}</p>
 	{:else if workspace.ready}
 		{#if route.page === 'play' && playing}
+			{@const Play = VIEWS[playing.kind].play}
 			{#key playing.id}
-				<SudokuGame {workspace} game={playing} onexit={home} onnew={() => newGame(playing.kind, playing.level)} onlearn={(t) => (learning = t)} />
+				<Play {workspace} game={playing} starting={starting !== null} onexit={() => router.back('')} onnew={() => newGame(playing.kind, playing.level)} />
 			{/key}
 		{:else if route.page === 'stats'}
-			<Stats data={workspace.data} onexit={home} />
+			<Stats data={workspace.data} onexit={() => router.back('')} />
 		{:else if route.page === 'learn'}
 			{@const kind = route.kind}
-			<Learn data={workspace.data} {kind} onexit={home} onlesson={(lesson) => go(`#/learn/${kind}/${lesson}`)} />
+			{@const Learn = VIEWS[kind].learn}
+			<Learn data={workspace.data} {kind} onexit={() => router.back('')} onlesson={(lesson) => go(`#/learn/${kind}/${lesson}`)} />
 		{:else if route.page === 'lesson'}
 			{@const { kind, lesson } = route}
 			{@const lessons = gameInfo(kind).lessons}
 			{@const next = lessons[lessons.indexOf(lesson) + 1]}
+			{@const Lesson = VIEWS[kind].lesson}
 			{#key lesson}
-				<Lesson {workspace} {kind} technique={lesson} onexit={() => go(`#/learn/${kind}`, true)} onnext={next ? () => go(`#/learn/${kind}/${next}`, true) : null} />
+				<Lesson {workspace} {kind} {lesson} onexit={() => router.back(`#/learn/${kind}`)} onnext={next ? () => router.replace(`#/learn/${kind}/${next}`) : null} />
 			{/key}
 		{:else}
 			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} onstats={() => go('#/stats')} />
@@ -324,11 +307,6 @@
 	/>
 {/if}
 
-{#if learning}
-	<Modal title={techniqueById(learning).name} closeButton onclose={() => (learning = null)}>
-		<TechniqueCard id={learning} heading={false} />
-	</Modal>
-{/if}
 
 {#if candidate}
 	<ImportDialog {candidate} onapply={applyImport} onclose={closeDialog} />

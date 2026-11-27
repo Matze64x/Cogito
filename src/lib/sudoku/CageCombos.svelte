@@ -20,9 +20,6 @@
 		margin: 0.4rem 0 0;
 		font-size: 0.9rem;
 	}
-	.muted {
-		color: var(--muted);
-	}
 	.combo.out {
 		color: var(--muted);
 		text-decoration: line-through;

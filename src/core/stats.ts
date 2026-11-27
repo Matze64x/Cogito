@@ -9,7 +9,7 @@ import type { CogitoData, Game } from './model';
 
 /** The points a game brought: its level's points once solved, else none */
 export function pointsOf(game: Game): number {
-	return game.finished === null ? 0 : gameInfo(game.kind).points[game.level];
+	return game.finished === null ? 0 : (gameInfo(game.kind).points[game.level] ?? 0);
 }
 
 export interface DayTotal {

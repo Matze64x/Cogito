@@ -74,3 +74,11 @@ describe('statistics', () => {
 		expect(statistics(late, '2026-11-27' as CivilDate).recent.at(-2)!.points).toBe(4);
 	});
 });
+
+describe('statistics with a clock running ahead', () => {
+	it('counts a puzzle finished "tomorrow" (another device’s clock) in the total only', () => {
+		const data = solved(EMPTY_DATA, 'expert', local(2026, 11, 28));
+		const s = statistics(data, '2026-11-27' as CivilDate);
+		expect([s.today, s.week, s.streak, s.total]).toEqual([0, 0, 0, 8]);
+	});
+});

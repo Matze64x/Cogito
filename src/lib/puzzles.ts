@@ -4,7 +4,7 @@
  * after one is taken. Generating runs in a Web Worker, one per puzzle.
  */
 import { GAMES, type GameKind, type Level } from '../games/catalog';
-import { Random } from '../games/sudoku/random';
+import { Random } from '../games/random';
 import type { GenerateRequest, GenerateResponse } from '../workers/generate.worker';
 
 const KEY = 'cogito-puzzle-stock-v1';
@@ -53,16 +53,21 @@ export function generate(kind: GameKind, level: Level): Promise<NewPuzzle> {
 }
 
 class PuzzleSupply {
-	/** Slots being refilled, so each is generated once at a time */
-	#filling = new Set<string>();
+	/** Slots queued for a refill (each once) */
+	#queued = new Set<string>();
+	/** The refill being generated right now, if any */
+	#running: { readonly key: string; readonly done: Promise<void> } | null = null;
 	#queue: Promise<void> = Promise.resolve();
 
 	/** A new puzzle: from stock if there is one (then refilled), else made now */
 	async take(kind: GameKind, level: Level): Promise<NewPuzzle> {
+		const key = slot(kind, level);
+		// this slot's puzzle being made in the background: wait for it rather than make another
+		if (this.#running?.key === key) await this.#running.done;
 		const stock = loadStock();
-		const stored = stock[slot(kind, level)];
+		const stored = stock[key];
 		if (stored) {
-			delete stock[slot(kind, level)];
+			delete stock[key];
 			saveStock(stock);
 		}
 		const result = stored && GAMES.find((g) => g.kind === kind)!.isValidPuzzle(stored.puzzle) ? stored : await generate(kind, level);
@@ -73,15 +78,19 @@ class PuzzleSupply {
 	/** Fills the slot in the background, one puzzle after another */
 	refill(kind: GameKind, level: Level): void {
 		const key = slot(kind, level);
-		if (this.#filling.has(key) || loadStock()[key]) return;
-		this.#filling.add(key);
-		this.#queue = this.#queue
-			.then(async () => {
-				const puzzle = await generate(kind, level);
-				saveStock({ ...loadStock(), [key]: puzzle });
-			})
-			.catch(() => undefined)
-			.finally(() => this.#filling.delete(key));
+		if (this.#queued.has(key) || loadStock()[key]) return;
+		this.#queued.add(key);
+		this.#queue = this.#queue.then(async () => {
+			this.#queued.delete(key);
+			// (taken and refilled meanwhile, or stocked by another tab)
+			if (loadStock()[key]) return;
+			const done = generate(kind, level)
+				.then((puzzle) => saveStock({ ...loadStock(), [key]: puzzle }))
+				.catch(() => undefined);
+			this.#running = { key, done };
+			await done;
+			this.#running = null;
+		});
 	}
 
 	/** Fills every empty slot in the background (after the app started) */

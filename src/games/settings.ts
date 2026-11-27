@@ -22,9 +22,3 @@ export type SettingValues = Readonly<Record<string, string>>;
 export function defaultValues(defs: readonly SettingDef[]): SettingValues {
 	return Object.fromEntries(defs.map((d) => [d.key, d.default]));
 }
-
-/** Whether values set exactly the declared keys to allowed options */
-export function isValidValues(defs: readonly SettingDef[], values: SettingValues): boolean {
-	const keys = Object.keys(values);
-	return keys.length === defs.length && defs.every((d) => d.options.some((o) => o.value === values[d.key]));
-}

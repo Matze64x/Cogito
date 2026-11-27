@@ -6,7 +6,7 @@ import { addGame, completeLesson, deleteGame, EMPTY_DATA, setPreferences, setSet
 import { generateKiller, generateSudoku } from '../../src/games/sudoku/generator';
 import { emptyProgress, enterDigit, parseProgress, serializeProgress, sudokuSettingDefs } from '../../src/games/sudoku/progress';
 import { parsePuzzle, serializePuzzle } from '../../src/games/sudoku/puzzle';
-import { Random } from '../../src/games/sudoku/random';
+import { Random } from '../../src/games/random';
 import type { Digit } from '../../src/games/sudoku/geometry';
 
 export const SUDOKU = serializePuzzle(generateSudoku('easy', new Random(1)).puzzle);

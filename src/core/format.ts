@@ -18,12 +18,13 @@
  *
  * One record per line, sorted, so the same data always gives the same text (also used to compare
  * data by hash when syncing) and files diff well. The parser accepts exactly what the edit
- * operations can produce, so loading never changes data by itself. A game's puzzle, progress,
- * settings and lessons are checked by its kind (`games/catalog.ts`).
+ * operations can produce, so loading never changes data by itself, with one exception: what the
+ * catalog (`games/catalog.ts`) declares may change between app versions, so a setting it no longer
+ * declares (or an option it no longer offers) and a lesson it no longer has are dropped with a
+ * warning, and a setting it newly declares gets its default. Stored data then still loads.
  * Older versions aren't read: while the app is being developed, the format changes freely.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
-import { isValidValues } from '../games/settings';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
 import {
@@ -142,10 +143,17 @@ class Parser {
 		if (kind === null || edited === null) return null;
 		if (seen.has(kind)) return this.error(join(path, 'kind'), `Second settings for ${kind}`);
 		seen.add(kind);
-		const defs = gameInfo(kind).settings;
-		const valid = isObject(values) && Object.values(values).every((v) => typeof v === 'string') && isValidValues(defs, values as Record<string, string>);
-		if (!valid) return this.error(join(path, 'values'), `Must set ${defs.map((d) => `${d.key} (${d.options.map((o) => o.value).join(', ')})`).join(' and ')}`);
-		return { kind, values: values as Record<string, string>, edited };
+		if (!isObject(values)) return this.error(join(path, 'values'), 'Must be an object');
+		// what the game declares now decides (see the header)
+		const result: Record<string, string> = {};
+		for (const def of gameInfo(kind).settings) {
+			const v = values[def.key];
+			const known = typeof v === 'string' && def.options.some((o) => o.value === v);
+			if (v !== undefined && !known) this.warnings.push({ path: join(join(path, 'values'), def.key), message: `Unknown option ${JSON.stringify(v)}, the default is used` });
+			result[def.key] = known ? v : def.default;
+		}
+		for (const key of Object.keys(values)) if (!(key in result)) this.warnings.push({ path: join(join(path, 'values'), key), message: 'Unknown setting, it will be dropped on save' });
+		return { kind, values: result, edited };
 	}
 
 	lesson(value: unknown, path: string, seen: Set<string>): Lesson | null {
@@ -155,7 +163,10 @@ class Parser {
 		const lesson = this.string(object, 'lesson', path);
 		const completed = this.timestamp(object, 'completed', path);
 		if (kind === null || lesson === null || completed === null) return null;
-		if (!gameInfo(kind).lessons.includes(lesson)) return this.error(join(path, 'lesson'), `Unknown lesson "${lesson}"`);
+		if (!gameInfo(kind).lessons.includes(lesson)) {
+			this.warnings.push({ path: join(path, 'lesson'), message: `Unknown lesson "${lesson}", it will be dropped on save` });
+			return null;
+		}
 		const key = lessonKey({ kind, lesson });
 		if (seen.has(key)) return this.error(path, `Second entry for lesson ${key}`);
 		seen.add(key);

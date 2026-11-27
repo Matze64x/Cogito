@@ -6,17 +6,8 @@
 	import { boxOf, CELLS, columnOf, digitsOf, has, HOUSES, rowOf, type Cell, type Digit, type DigitSet } from '../../games/sudoku/geometry';
 	import { labelCell, type SudokuPuzzle } from '../../games/sudoku/puzzle';
 	import { cageOutline } from './outline';
+	import type { BoardHighlight } from './view';
 
-	export interface BoardHighlight {
-		readonly cells: readonly Cell[];
-		readonly reasons: readonly Cell[];
-		readonly houses: readonly number[];
-		readonly cages: readonly number[];
-		/** Candidates to show struck out (the hint's result) */
-		readonly eliminations: readonly { cell: Cell; digits: DigitSet }[];
-		/** Digits to show as the hint's result */
-		readonly placements: readonly { cell: Cell; digit: Digit }[];
-	}
 
 	let {
 		puzzle,
@@ -71,7 +62,9 @@
 		return 'var(--cell)';
 	}
 
-	function select(event: PointerEvent) {
+	// (on click, not on pointer down: a touch that turns into scrolling the page must not select, and
+	// with a locked digit fill, a cell)
+	function select(event: MouseEvent) {
 		const svg = event.currentTarget as SVGSVGElement;
 		const box = svg.getBoundingClientRect();
 		// (the view box has a 4-unit margin for the outer line: -4 … 904)
@@ -85,7 +78,9 @@
 	const noteY = (d: number) => Math.floor((d - 1) / 3) * (killer ? 22 : 30) + (killer ? 32 : 23);
 </script>
 
-<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" onpointerdown={select}>
+<!-- (a touch app: no keyboard input on the board, by the user's choice) -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" onclick={select}>
 	{#each CELLS as c (c)}
 		<rect x={x(c)} y={y(c)} width={SIZE} height={SIZE} fill={fill(c)} />
 	{/each}
@@ -148,6 +143,7 @@
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-tap-highlight-color: transparent;
+		-webkit-touch-callout: none;
 		cursor: pointer;
 	}
 	.thin {

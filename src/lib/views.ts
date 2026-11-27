@@ -1,0 +1,45 @@
+/**
+ * Which screens show each game kind: playing, its tutorial path, a lesson. The catalog
+ * (`games/catalog.ts`) says what a game is; this says how it looks. Adding a game: its views here.
+ */
+import type { Component } from 'svelte';
+import type { CogitoData, Game } from '../core';
+import type { GameKind } from '../games/catalog';
+import Learn from './sudoku/Learn.svelte';
+import Lesson from './sudoku/Lesson.svelte';
+import SudokuGame from './sudoku/SudokuGame.svelte';
+import type { Workspace } from './workspace.svelte';
+
+export interface PlayProps {
+	workspace: Workspace;
+	game: Game;
+	/** A new game is being made: "New game" waits */
+	starting: boolean;
+	onexit: () => void;
+	onnew: () => void;
+}
+
+export interface LearnProps {
+	data: CogitoData;
+	kind: GameKind;
+	onexit: () => void;
+	onlesson: (lesson: string) => void;
+}
+
+export interface LessonProps {
+	workspace: Workspace;
+	kind: GameKind;
+	lesson: string;
+	onexit: () => void;
+	onnext: (() => void) | null;
+}
+
+export interface GameViews {
+	readonly play: Component<PlayProps>;
+	readonly learn: Component<LearnProps>;
+	readonly lesson: Component<LessonProps>;
+}
+
+const SUDOKU_FAMILY: GameViews = { play: SudokuGame, learn: Learn, lesson: Lesson };
+
+export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY };

@@ -4,7 +4,7 @@
  */
 import { bit, boxOf, CELLS, columnOf, digitsOf, rowOf, size, type Digit, type DigitSet } from './geometry';
 import { cageMap, type SudokuPuzzle } from './puzzle';
-import type { Random } from './random';
+import type { Random } from '../random';
 
 /** The smallest / largest sum of `count` different digits from a set */
 function sumBounds(available: DigitSet, count: number): [number, number] {

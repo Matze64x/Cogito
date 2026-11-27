@@ -6,13 +6,12 @@
 import { CELLS, columnOf, type Cell, type Digit } from './geometry';
 import { solveLogically, type SolveResult } from './logic';
 import { type Cage, type SudokuPuzzle } from './puzzle';
-import type { Random } from './random';
+import type { Level } from '../levels';
+import type { Random } from '../random';
 import { countSolutions, randomSolution } from './solver';
 import type { Tier } from './step';
 import { techniqueById } from './techniques';
 
-export type Level = 'easy' | 'medium' | 'hard' | 'expert';
-export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard', 'expert'];
 
 /**
  * What a level asks of a puzzle: the techniques the solver may use (`maxTier`), and that it needs

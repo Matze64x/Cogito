@@ -4,10 +4,11 @@
  * same for every game. Adding a game: a kind here, its engine under `src/games/<name>/`, its view
  * under `src/lib/<name>/`, a case in `App.svelte`.
  */
-import { generateKiller, generateSudoku, LEVELS, type Level } from './sudoku/generator';
+import { LEVELS, type Level } from './levels';
+import { generateKiller, generateSudoku } from './sudoku/generator';
 import { emptyProgress, parseProgress, serializeProgress, sudokuSettingDefs } from './sudoku/progress';
 import { isKiller, parsePuzzle, serializePuzzle } from './sudoku/puzzle';
-import { Random } from './sudoku/random';
+import { Random } from './random';
 import { techniquesFor } from './sudoku/techniques';
 import type { SettingDef } from './settings';
 
@@ -19,8 +20,8 @@ export interface GameInfo {
 	/** One line for the menu */
 	readonly tagline: string;
 	readonly levels: readonly Level[];
-	/** Points for solving a puzzle of each level: how much training it counts as (hints don't change it) */
-	readonly points: Readonly<Record<Level, number>>;
+	/** Points for solving a puzzle of each of its levels: how much training it counts as (hints don't change it) */
+	readonly points: Readonly<Partial<Record<Level, number>>>;
 	/** What the player can set for this game (on its screen) */
 	readonly settings: readonly SettingDef[];
 	/** The tutorial's lessons, in order (ids, e.g. a technique's) */
@@ -71,6 +72,5 @@ export function isGameKind(value: string): value is GameKind {
 	return (GAME_KINDS as readonly string[]).includes(value);
 }
 
-export const LEVEL_NAMES: Readonly<Record<Level, string>> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
 
-export type { Level };
+export { LEVEL_NAMES, LEVELS, type Level } from './levels';

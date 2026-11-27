@@ -153,9 +153,6 @@
 		gap: 0.5rem;
 	}
 	.muted {
-		color: var(--muted);
-	}
-	.muted {
 		font-size: 0.85rem;
 		margin: 0.5rem 0 0;
 	}

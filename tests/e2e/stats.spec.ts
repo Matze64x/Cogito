@@ -27,7 +27,11 @@ test('points from solved puzzles show on the menu and in the statistics', async 
 	await expect(tiles).toContainText('1 in total');
 	const table = page.getByRole('region', { name: 'Per game' });
 	await expect(table.getByRole('row', { name: /Sudoku Easy 1 1/ })).toBeVisible();
-	await expect(page.getByRole('img', { name: /Points per day/ })).toBeVisible();
+	// the chart: today is shown below it; tapping a day shows that one
+	const chart = page.getByRole('region', { name: 'Points per day' });
+	await expect(chart).toContainText('Today: 0 points, 0 puzzles');
+	await chart.getByRole('button').first().click();
+	await expect(chart).not.toContainText('Today:');
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(summary).toBeVisible();
 });

@@ -8,7 +8,8 @@
  */
 import { deepEqual } from './equal';
 import { byId, merge, type MergeResult } from './merge';
-import { EMPTY_DATA, lessonKey, type CogitoData } from './model';
+import { GAMES } from '../games/catalog';
+import { EMPTY_DATA, lessonKey, settingsOf, type CogitoData } from './model';
 
 export interface ChangeCounts {
 	readonly added: number;
@@ -37,7 +38,7 @@ export function summarizeChanges(before: CogitoData | null, after: CogitoData): 
 			changed: [...a].filter(([k, g]) => b.has(k) && !deepEqual(b.get(k), g)).length,
 			deleted: [...b.keys()].filter((k) => !a.has(k)).length,
 		},
-		settings: after.settings.filter((s) => !deepEqual(s.values, b0.settings.find((x) => x.kind === s.kind)?.values)).length,
+		settings: GAMES.filter((g) => !deepEqual(settingsOf(b0, g.kind), settingsOf(after, g.kind))).length,
 		lessons: after.lessons.filter((l) => !lessonKeys.has(lessonKey(l))).length,
 		preferences: b0.preferences.dayStart !== after.preferences.dayStart || b0.preferences.weekStart !== after.preferences.weekStart,
 	};

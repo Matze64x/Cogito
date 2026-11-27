@@ -20,7 +20,7 @@ class Clock {
 		const tick = () => this.#tick++;
 		setInterval(tick, 30_000);
 		// a phone resumes a paused app without running its timers first: check right away, so a
-		// check-off in the morning doesn't land on yesterday
+		// puzzle solved in the morning doesn't count for yesterday
 		if (typeof window !== 'undefined') {
 			document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && tick());
 			window.addEventListener('pageshow', tick);
