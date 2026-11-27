@@ -168,3 +168,80 @@ test('another tab sees the import', async ({ page, context }) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(other);
 });
+
+/** Stores a working copy directly, as if an earlier (or later) version of the app had saved it */
+async function storeWorking(page: Page, working: string) {
+	await page.evaluate(async (text) => {
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('keyval-store');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+		const transaction = db.transaction('keyval', 'readwrite');
+		transaction.objectStore('keyval').put({ current: { working: text, fileName: null }, beforeImport: null, revision: 5 }, 'cogito-workspace-v1');
+		await new Promise((resolve) => (transaction.oncomplete = resolve));
+	}, working);
+}
+
+test('clear data: asks first, deletes everything here, with no undo; not while syncing', async ({ page }) => {
+	await page.goto('/');
+	await importFile(page, FIXTURE);
+	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+
+	// cancelled: nothing happens
+	let settings = await openSettings(page);
+	await settings.getByRole('button', { name: 'Clear data…' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
+	await confirm.getByRole('button', { name: 'Cancel' }).click();
+	await expect(confirm).toBeHidden();
+	await expect(settings).toBeVisible();
+
+	// not while sync is on
+	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
+	await expect(settings).toContainText('To clear the data, turn off sync first.');
+	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
+
+	await settings.getByRole('button', { name: 'Clear data…' }).click();
+	await confirm.getByRole('button', { name: 'Clear data' }).click();
+	await expect(settings).toBeHidden();
+	await expect(page.getByRole('status')).toContainText('Cleared the data on this device.');
+	await expectEmpty(page);
+	// it stays cleared after a restart
+	await page.reload();
+	await expectEmpty(page);
+	settings = await openSettings(page);
+	await expect(settings).not.toContainText('Last file:');
+});
+
+test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await storeWorking(page, fixtureText().replace('"version": 3', '"version": 99'));
+	await page.reload();
+	await expect(page.getByRole('alert')).toContainText('newer version of Cogito');
+	await expect(page.getByRole('alert')).not.toContainText('clear it');
+	const settings = await openSettings(page);
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
+});
+
+test('stored data the app can no longer read (an old format) can be cleared to start over', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await storeWorking(page, fixtureText().replace('"version": 3', '"version": 2'));
+	await page.reload();
+	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
+	await expect(page.getByRole('alert')).toContainText('To start over, clear it in Settings.');
+
+	const settings = await openSettings(page);
+	await expect(settings.getByRole('button', { name: 'Import' })).toBeDisabled();
+	await settings.getByRole('button', { name: 'Clear data…' }).click();
+	await page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
+	await expectEmpty(page);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	// and it works again
+	await importFile(page, FIXTURE);
+	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+});

@@ -234,7 +234,7 @@
 
 <main>
 	{#if loadError}
-		<p class="notice error" role="alert">Your data can't be loaded: {loadError}</p>
+		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready}
 		{#if route.page === 'play' && playing}
 			{@const Play = VIEWS[playing.kind].play}
@@ -291,6 +291,7 @@
 		{workspace}
 		{sync}
 		{busy}
+		loadFailed={workspace.unreadable}
 		onimport={() => {
 			settingsOpen = false;
 			importFile();
@@ -302,6 +303,16 @@
 		onundoimport={() => {
 			settingsOpen = false;
 			undoImport();
+		}}
+		onclear={() => {
+			settingsOpen = false;
+			const failed = workspace.unreadable;
+			void run(async () => {
+				await workspace.clear();
+				// (nothing was started on data that couldn't be loaded: start again, on the cleared data)
+				if (failed) location.reload();
+				return 'Cleared the data on this device.';
+			});
 		}}
 		onclose={() => (settingsOpen = false)}
 	/>

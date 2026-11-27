@@ -6,7 +6,7 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openSettings, selectCell, waitForApp } from './app';
+import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openSettings, selectCell, waitForApp, startGame } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -294,4 +294,28 @@ test('a name typed without .json still asks before replacing that file', async (
 	await onFake(page, 'fake.replace = true');
 	await fileAction(page, 'Export');
 	await expect.poll(() => digitsIn(page, '/home/user/Sync/phone.json')).toBe(2);
+});
+
+test('clearing the data leaves the backup file as it was', async ({ page }) => {
+	// (waits on purpose: the backup is written seconds after a change)
+	test.slow();
+	await importFile(page);
+	await chooseBackup(page);
+	expect(await digitsIn(page, BACKUP)).toBe(2);
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Clear data…' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
+	await expect(confirm).toContainText('and so does the backup file');
+	await confirm.getByRole('button', { name: 'Clear data' }).click();
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
+	// not even after a while, or after a restart
+	await page.waitForTimeout(3500);
+	await page.reload();
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
+	await page.waitForTimeout(3500);
+	expect(await digitsIn(page, BACKUP)).toBe(2);
+	// the next change is backed up as usual: a new game, the only one there
+	await startGame(page, 'Sudoku');
+	const games = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { games: unknown[] }).games.length;
+	await expect.poll(games, { timeout: 8000 }).toBe(1);
 });
