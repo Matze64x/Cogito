@@ -1,0 +1,134 @@
+/** The data: edits, the file format, merging and importing. */
+import { describe, expect, it } from 'vitest';
+import {
+	addGame,
+	deleteGame,
+	EMPTY_DATA,
+	merge,
+	parseCogito,
+	planImport,
+	serializeCogito,
+	setPreferences,
+	updateGame,
+	type CogitoData,
+	type UtcSeconds,
+} from '../../src/core';
+import { addNamed, findNamed, KILLER, nameOf, randomData, randomEdit, rename, START, SUDOKU } from './random-data';
+
+const T = 1_800_000_000 as UtcSeconds;
+const at = (s: number) => (T + s) as UtcSeconds;
+const names = (d: CogitoData) => d.games.map(nameOf).sort();
+
+describe('edits', () => {
+	it('adds, updates and deletes games, stamping changes', () => {
+		const { data, id } = addGame(EMPTY_DATA, { kind: 'killer', level: 'hard', puzzle: KILLER, progress: START }, T);
+		expect(data.games).toHaveLength(1);
+		expect(data.games[0]).toMatchObject({ id, kind: 'killer', level: 'hard', elapsed: 0, hints: 0, started: T, finished: null, edited: T });
+		const played = updateGame(data, id, { elapsed: 30, hints: 1 }, at(5));
+		expect(played.games[0]).toMatchObject({ elapsed: 30, hints: 1, edited: at(5) });
+		expect(updateGame(played, id, { elapsed: 30 }, at(9))).toBe(played);
+		// a clock that is behind still stamps a change as later
+		expect(updateGame(played, id, { elapsed: 31 }, T).games[0]!.edited).toBe(at(6));
+		expect(deleteGame(played, id).games).toEqual([]);
+	});
+
+	it('refuses invalid games and progress', () => {
+		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: KILLER, progress: START }, T)).toThrow();
+		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: 'nonsense' }, T)).toThrow();
+		const { data, id } = addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: START }, T);
+		expect(() => updateGame(data, id, { elapsed: -1 }, T)).toThrow();
+	});
+
+	it('changes the preferences', () => {
+		const changed = setPreferences(EMPTY_DATA, { notes: 'automatic' }, T);
+		expect(changed.preferences).toEqual({ mistakes: 'conflicts', notes: 'automatic', edited: T });
+		expect(setPreferences(changed, { notes: 'automatic' }, at(1))).toBe(changed);
+	});
+});
+
+describe('file format', () => {
+	it('round-trips random data exactly', () => {
+		for (let seed = 1; seed <= 30; seed++) {
+			let data = randomData(seed);
+			for (let i = 0; i < 10; i++) data = randomEdit(data, seed * 50 + i);
+			const text = serializeCogito(data);
+			const parsed = parseCogito(text);
+			expect(parsed.ok, `seed ${seed}`).toBe(true);
+			if (parsed.ok) {
+				expect(parsed.data).toEqual(data);
+				expect(serializeCogito(parsed.data)).toBe(text);
+			}
+		}
+	});
+
+	it('reports problems with their location', () => {
+		const data = addNamed(EMPTY_DATA, 'x', T);
+		const text = serializeCogito(data);
+		const broken = (from: string, to: string) => {
+			const result = parseCogito(text.replace(from, to));
+			return result.ok ? [] : result.errors.map((e) => e.path);
+		};
+		expect(broken('"kind": "sudoku"', '"kind": "chess"')).toEqual(['games[0].kind']);
+		expect(broken('"level": "easy"', '"level": "insane"')).toEqual(['games[0].level']);
+		expect(broken(`"puzzle": "${SUDOKU}"`, `"puzzle": "${SUDOKU.replace(/\d/, '0')}"`)).toEqual(['games[0].puzzle']);
+		expect(broken('"hints": 0', '"hints": 0.5')).toEqual(['games[0].hints']);
+		expect(broken('"version": 1', '"version": 2')).toEqual(['version']);
+		expect(parseCogito('not json').ok).toBe(false);
+	});
+});
+
+describe('merge', () => {
+	it('carries over changes and deletions from both sides', () => {
+		let base = EMPTY_DATA;
+		for (const n of ['a', 'b', 'c']) base = addNamed(base, n, T);
+		const ours = rename(deleteGame(base, findNamed(base, 'a').id), findNamed(base, 'b').id, 'b ours', at(10));
+		const theirs = addNamed(rename(base, findNamed(base, 'c').id, 'c theirs', at(10)), 'd', at(11));
+		const result = merge(base, ours, theirs);
+		expect(names(result.data)).toEqual(['b ours', 'c theirs', 'd']);
+		expect(result.conflicts.games).toEqual([]);
+	});
+
+	it('takes the later version of a game changed on both sides, and keeps one deleted on one side but played on the other', () => {
+		let base = EMPTY_DATA;
+		for (const n of ['a', 'b']) base = addNamed(base, n, T);
+		const [a, b] = [findNamed(base, 'a').id, findNamed(base, 'b').id];
+		const ours = deleteGame(rename(base, a, 'a ours', at(20)), b);
+		const theirs = rename(rename(base, a, 'a theirs', at(10)), b, 'b theirs', at(10));
+		const result = merge(base, ours, theirs);
+		expect(names(result.data)).toEqual(['a ours', 'b theirs']);
+		expect(result.conflicts.games.map((c) => c.reason).sort()).toEqual(['changed-on-both-sides', 'deleted-and-changed']);
+		// the same result whichever side merges
+		expect(merge(base, theirs, ours).data).toEqual(result.data);
+	});
+
+	it('is stable: merging the result again with either side changes nothing', () => {
+		for (let seed = 1; seed <= 40; seed++) {
+			const base = randomData(seed);
+			let [ours, theirs] = [base, base];
+			for (let i = 0; i < 4; i++) {
+				ours = randomEdit(ours, seed * 10 + i);
+				theirs = randomEdit(theirs, seed * 10 + i + 5);
+			}
+			const result = merge(base, ours, theirs).data;
+			expect(merge(base, theirs, ours).data, `seed ${seed}`).toEqual(result);
+			expect(merge(ours, result, ours).data).toEqual(result);
+			expect(merge(result, result, result).data).toEqual(result);
+		}
+	});
+
+	it('merges the preferences field by field', () => {
+		const ours = setPreferences(EMPTY_DATA, { notes: 'manual' }, at(1));
+		const theirs = setPreferences(EMPTY_DATA, { mistakes: 'off' }, at(2));
+		expect(merge(EMPTY_DATA, ours, theirs).data.preferences).toEqual({ mistakes: 'off', notes: 'manual', edited: at(2) });
+	});
+});
+
+describe('import', () => {
+	it('adds and updates games, never deletes', () => {
+		const mine = addNamed(addNamed(EMPTY_DATA, 'mine', T), 'shared', T);
+		const file = rename(deleteGame(mine, findNamed(mine, 'mine').id), findNamed(mine, 'shared').id, 'shared, played on', at(30));
+		const plan = planImport(addNamed(mine, 'new here', at(1)), addNamed(file, 'from the file', at(2)));
+		expect(names(plan.next)).toEqual(['from the file', 'mine', 'new here', 'shared, played on']);
+		expect(plan.changes.games).toEqual({ added: 1, changed: 1, deleted: 0 });
+	});
+});

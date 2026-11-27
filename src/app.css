@@ -1,0 +1,236 @@
+:root {
+	/* light: white and cyan (the user's choice); dark below: black and neon */
+	--bg: #f4f7f9;
+	--surface: #ffffff;
+	--text: #0b1218;
+	--muted: #4f5b66;
+	--border: #dde3e8;
+	/* borders of controls need 3:1 contrast against the surface */
+	--control-border: #7d8a95;
+	--accent: #2563eb;
+	--accent-text: #ffffff;
+	--accent-soft: rgb(37 99 235 / 0.12);
+	/* keyboard focus outlines */
+	--focus: #2563eb;
+	/* the same on the surface, opaque: for drawing "holes" over something on a hovered row */
+	--accent-soft-on-surface: color-mix(in srgb, #2563eb 12%, var(--surface));
+	--positive: #15803d;
+	--negative: #c81e1e;
+	--warning: #a16207;
+	/* the smallest size of small controls (tabs, icon buttons, segment choices): larger on touch
+	   screens, where a finger needs about 44 px */
+	--tap: 2.25rem;
+
+	/* the board (lib/sudoku/Board.svelte) */
+	--cell: #ffffff;
+	--cell-peer: #eef3f8;
+	--cell-same: #cfe0fb;
+	--cell-selected: #b9d2fb;
+	--cell-house: #fff6d6;
+	--cell-hint: #ffe08a;
+	--cell-reason: #d8f0dd;
+	--grid-thin: #c3ccd5;
+	--grid-thick: #2b3640;
+	--cage: #5f6b76;
+	--entered: #1d4ed8;
+
+	color-scheme: light dark;
+	font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
+	color: var(--text);
+	background: var(--bg);
+	-webkit-text-size-adjust: 100%;
+}
+
+@media (pointer: coarse) {
+	:root {
+		--tap: 2.75rem;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #000000;
+		--surface: #0b0c0f;
+		--text: #ffffff;
+		--muted: #a1a8b3;
+		--border: #26282e;
+		--control-border: #60656f;
+		--accent: #4d8dff;
+		--accent-text: #000000;
+		--accent-soft: rgb(77 141 255 / 0.2);
+		--focus: #4d8dff;
+		--accent-soft-on-surface: color-mix(in srgb, var(--accent) 18%, var(--surface));
+		--positive: #b8f53b;
+		--negative: #ff4d4d;
+		--warning: #ffd23f;
+		--cell: #0b0c0f;
+		--cell-peer: #161a21;
+		--cell-same: #1f3358;
+		--cell-selected: #284a85;
+		--cell-house: #2a2614;
+		--cell-hint: #5c4a0c;
+		--cell-reason: #173322;
+		--grid-thin: #30353d;
+		--grid-thick: #9aa3ad;
+		--cage: #8d97a3;
+		--entered: #7fb0ff;
+	}
+}
+
+* {
+	box-sizing: border-box;
+	/* no scroll bars anywhere, like an app (user 2026-11-27); scrolling itself still works */
+	scrollbar-width: none;
+}
+/* (WebKitGTK, the desktop app's engine on Linux, and older WebKit: no scrollbar-width) */
+::-webkit-scrollbar {
+	display: none;
+}
+
+body {
+	margin: 0;
+	/* no pinch or double-tap zoom, like an app (see main.ts) */
+	touch-action: pan-x pan-y;
+	/* nothing may widen the page (e.g. the calendar following a swipe): the phone would shrink it
+	   all to fit. (clip, not hidden: the sticky header keeps working) */
+	overflow-x: clip;
+	min-height: 100dvh;
+}
+
+
+button {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.5rem;
+	padding: 0.45rem 0.9rem;
+	min-height: 2.5rem;
+	cursor: pointer;
+}
+
+/* (only where a pointer really hovers: a phone keeps a tapped button "hovered", lit up, until the
+   next tap elsewhere) */
+@media (hover: hover) {
+	button:hover:not(:disabled) {
+		border-color: var(--accent);
+	}
+}
+
+button.primary {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-text);
+}
+
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.5rem;
+	padding: 0.4rem 0.6rem;
+	min-height: 2.5rem;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
+}
+
+input[aria-invalid='true'] {
+	border-color: var(--negative);
+}
+
+/* an on/off switch: a checkbox with role="switch", drawn as a toggle */
+input[type='checkbox'][role='switch'] {
+	appearance: none;
+	flex: none;
+	position: relative;
+	width: 2.75rem;
+	height: 1.5rem;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--control-border);
+	border-radius: 999px;
+	background: var(--border);
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+input[type='checkbox'][role='switch']::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 0.15rem;
+	width: 1.1rem;
+	height: 1.1rem;
+	border-radius: 50%;
+	background: var(--muted);
+	transform: translateY(-50%);
+	transition: left 0.15s, background-color 0.15s;
+}
+input[type='checkbox'][role='switch']:checked {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+input[type='checkbox'][role='switch']:checked::before {
+	left: calc(100% - 1.25rem);
+	background: var(--accent-text);
+}
+input[type='checkbox'][role='switch']:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+	input[type='checkbox'][role='switch'],
+	input[type='checkbox'][role='switch']::before {
+		transition: none;
+	}
+}
+
+/* destructive actions (delete) */
+button.danger {
+	color: var(--negative);
+	border-color: var(--negative);
+}
+
+/*
+ * A dialog's buttons for the item itself (delete, copy, …), apart from Cancel and Save, which stay
+ * together as one group (on the right; on the next line if both don't fit on one)
+ */
+.buttons .item-actions,
+.buttons .main-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.buttons .item-actions {
+	margin-right: auto;
+}
+.buttons .main-actions {
+	margin-left: auto;
+	justify-content: flex-end;
+}
+
+kbd {
+	font: 0.85em ui-monospace, monospace;
+	border: 1px solid var(--control-border);
+	border-radius: 0.3rem;
+	padding: 0 0.3rem;
+}
