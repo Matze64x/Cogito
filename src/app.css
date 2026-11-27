@@ -228,9 +228,3 @@ button.danger {
 	justify-content: flex-end;
 }
 
-kbd {
-	font: 0.85em ui-monospace, monospace;
-	border: 1px solid var(--control-border);
-	border-radius: 0.3rem;
-	padding: 0 0.3rem;
-}

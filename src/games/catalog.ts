@@ -2,12 +2,14 @@
  * The games the app offers. Each kind says how its puzzles and progress are stored (as text; the
  * data file checks them through `isValidPuzzle` / `isValidProgress`), so the data model stays the
  * same for every game. Adding a game: a kind here, its engine under `src/games/<name>/`, its view
- * under `src/lib/<name>/` (see `GameView.svelte`).
+ * under `src/lib/<name>/`, a case in `App.svelte`.
  */
 import { generateKiller, generateSudoku, LEVELS, type Level } from './sudoku/generator';
-import { emptyProgress, parseProgress, serializeProgress } from './sudoku/progress';
+import { emptyProgress, parseProgress, serializeProgress, sudokuSettingDefs } from './sudoku/progress';
 import { isKiller, parsePuzzle, serializePuzzle } from './sudoku/puzzle';
 import { Random } from './sudoku/random';
+import { techniquesFor } from './sudoku/techniques';
+import type { SettingDef } from './settings';
 
 export type GameKind = 'sudoku' | 'killer';
 
@@ -17,6 +19,10 @@ export interface GameInfo {
 	/** One line for the menu */
 	readonly tagline: string;
 	readonly levels: readonly Level[];
+	/** What the player can set for this game (on its screen) */
+	readonly settings: readonly SettingDef[];
+	/** The tutorial's lessons, in order (ids, e.g. a technique's) */
+	readonly lessons: readonly string[];
 	isValidPuzzle(text: string): boolean;
 	isValidProgress(text: string, puzzle: string): boolean;
 	/** A new puzzle (text form) and its starting progress; slow (up to seconds): run it in a worker */
@@ -29,6 +35,8 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 		name,
 		tagline,
 		levels: LEVELS,
+		settings: sudokuSettingDefs(killer),
+		lessons: techniquesFor(killer).map((t) => t.id),
 		isValidPuzzle: (text) => {
 			const p = parsePuzzle(text);
 			return p !== null && isKiller(p) === killer;

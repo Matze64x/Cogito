@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, continueButton, enterDigit, fileAction, filled, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openGameSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -85,15 +85,20 @@ async function importFixture(page: Page) {
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
 }
 
-/** The device's games, as "kind/level/open|done", in the data's order */
-const games = (page: Page) =>
-	page.evaluate(() =>
-		(window as never as { __cogitoTest: { workspace: { data: { games: { kind: string; level: string; finished: number | null }[] } } } }).__cogitoTest.workspace.data.games.map(
-			(g) => `${g.kind}/${g.level}/${g.finished === null ? 'open' : 'done'}`,
-		),
-	);
+/**
+ * The device's games, as "kind/level/open|done", sorted (the data's order is by start second, then
+ * by random id: two games started within the same second come in either order)
+ */
+const games = async (page: Page) =>
+	(
+		await page.evaluate(() =>
+			(window as never as { __cogitoTest: { workspace: { data: { games: { kind: string; level: string; finished: number | null }[] } } } }).__cogitoTest.workspace.data.games.map(
+				(g) => `${g.kind}/${g.level}/${g.finished === null ? 'open' : 'done'}`,
+			),
+		)
+	).sort();
 
-test('two devices sync new games, moves, preferences and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
+test('two devices sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
@@ -104,7 +109,7 @@ test('two devices sync new games, moves, preferences and replaced games both way
 	await connect(pc, phone);
 
 	// first sync: both sides combined
-	const combined = ['sudoku/easy/done', 'killer/medium/open', 'sudoku/easy/open'];
+	const combined = ['sudoku/easy/done', 'killer/medium/open', 'sudoku/easy/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(combined);
 	await expect.poll(() => games(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
@@ -118,18 +123,23 @@ test('two devices sync new games, moves, preferences and replaced games both way
 	await backToMenu(pc.page);
 	await backToMenu(phone.page);
 
-	// the preferences are shared: changed on the phone, the PC plays alike
-	const phoneSettings = await openSettings(phone.page);
+	// a game's settings are shared: changed on the phone, the PC plays alike
+	const phoneSettings = await openGameSettings(phone.page, 'Killer Sudoku');
 	await phoneSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByText('Off', { exact: true }).click();
-	await phone.page.keyboard.press('Escape');
-	await expect((await openSettings(pc.page)).getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('Off', { exact: true })).toBeChecked();
-	await pc.page.keyboard.press('Escape');
+	await done(phoneSettings);
+	const pcSettings = await openGameSettings(pc.page, 'Killer Sudoku');
+	await expect(pcSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('Off', { exact: true })).toBeChecked();
+	await done(pcSettings);
+	// (the other game's stay as they were)
+	const sudokuSettings = await openGameSettings(pc.page, 'Sudoku');
+	await expect(sudokuSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('All', { exact: true })).toBeChecked();
+	await done(sudokuSettings);
 
 	// a new game on the PC replaces its unfinished one of that kind, on the phone too
 	await startGame(pc.page, 'Killer Sudoku');
 	await backToMenu(pc.page);
-	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText(/^Continue · Easy · /);
-	await expect.poll(() => games(phone.page)).toEqual(['sudoku/easy/done', 'sudoku/easy/open', 'killer/easy/open']);
+	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText('Continue · Easy');
+	await expect.poll(() => games(phone.page)).toEqual(['sudoku/easy/done', 'sudoku/easy/open', 'killer/easy/open'].sort());
 
 	// after a restart (offline meanwhile), a replaced game on the phone still carries over: the base
 	// was stored; and a move on the PC meanwhile arrives
@@ -143,10 +153,10 @@ test('two devices sync new games, moves, preferences and replaced games both way
 	const [r3, c3] = await enterDigit(pc.page, 7);
 	await backToMenu(pc.page);
 	await connect(pc, phone);
-	const after = ['sudoku/easy/done', 'killer/easy/open', 'sudoku/medium/open'];
+	const after = ['sudoku/easy/done', 'killer/easy/open', 'sudoku/medium/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(after);
 	await expect.poll(() => games(phone.page)).toEqual(after);
-	await expect(continueButton(pc.page, 'Sudoku')).toHaveText(/^Continue · Medium · /);
+	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · Medium');
 	await continueButton(phone.page, 'Killer Sudoku').click();
 	await expect(filled(phone.page, r3, c3, 7)).toBeVisible();
 

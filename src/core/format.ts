@@ -3,24 +3,32 @@
  * devices send each other when they sync.
  *
  * {
- * 	"version": 1,
- * 	"preferences": {"mistakes": "conflicts", "notes": "assisted", "edited": null},
+ * 	"version": 2,
+ * 	"settings": [
+ * 		{"kind": "killer", "values": {"mistakes": "off", "notes": "manual"}, "edited": "2026-11-27T10:00:00Z"}
+ * 	],
  * 	"games": [
- * 		{"id": "…", "kind": "sudoku", "level": "easy", "puzzle": "…", "progress": "…", "elapsed": 312, "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
+ * 		{"id": "…", "kind": "sudoku", "level": "easy", "puzzle": "…", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
+ * 	],
+ * 	"lessons": [
+ * 		{"kind": "sudoku", "lesson": "hidden-single", "completed": "2026-11-27T11:00:00Z"}
  * 	]
  * }
  *
  * One record per line, sorted, so the same data always gives the same text (also used to compare
  * data by hash when syncing) and files diff well. The parser accepts exactly what the edit
- * operations can produce, so loading never changes data by itself. A game's puzzle and progress are
- * checked by its kind (`games/catalog.ts`).
+ * operations can produce, so loading never changes data by itself. A game's puzzle, progress,
+ * settings and lessons are checked by its kind (`games/catalog.ts`).
+ * Version 1 (shared preferences for all games, time played per game) is still read: its preferences
+ * become every Sudoku-family game's settings, the time is dropped.
  */
-import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
+import { GAMES, gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
+import { isValidValues } from '../games/settings';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
-import { compareGames, DEFAULT_PREFERENCES, isCount, MAX_COUNT, MISTAKE_MODES, NOTES_MODES, type CogitoData, type Game, type MistakeMode, type NotesMode, type Preferences } from './model';
+import { compareGames, compareLessons, compareSettings, isCount, lessonKey, MAX_COUNT, type CogitoData, type Game, type GameSettings, type Lesson } from './model';
 
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export interface Issue {
 	/** Location in the file, e.g. `games[3].elapsed` */
@@ -32,8 +40,10 @@ export type ParseResult =
 	| { readonly ok: true; readonly data: CogitoData; readonly warnings: readonly Issue[] }
 	| { readonly ok: false; readonly errors: readonly Issue[]; readonly warnings: readonly Issue[] };
 
-const PREFERENCES_KEYS = ['mistakes', 'notes', 'edited'];
-const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'elapsed', 'hints', 'started', 'finished', 'edited'];
+const SETTINGS_KEYS = ['kind', 'values', 'edited'];
+const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'started', 'finished', 'edited'];
+const LESSON_KEYS = ['kind', 'lesson', 'completed'];
+const V1_PREFERENCES_KEYS = ['mistakes', 'notes', 'edited'];
 const TIMESTAMP_FORMAT = `timestamp (expected YYYY-MM-DDTHH:MM:SSZ, years ${MIN_YEAR}–${MAX_YEAR})`;
 
 type JsonObject = { readonly [key: string]: unknown };
@@ -81,43 +91,73 @@ class Parser {
 		return this.error(join(path, key), value === undefined ? 'Missing' : 'Must be an array');
 	}
 
-	oneOf<T extends string>(object: JsonObject, key: string, path: string, options: readonly T[]): T | null {
-		const text = this.string(object, key, path);
-		if (text === null) return null;
-		if ((options as readonly string[]).includes(text)) return text as T;
-		return this.error(join(path, key), `Must be one of ${options.map((o) => `"${o}"`).join(', ')}`);
-	}
-
 	timestamp(object: JsonObject, key: string, path: string): UtcSeconds | null {
 		const text = this.string(object, key, path);
 		if (text === null) return null;
 		return parseTimestamp(text) ?? this.error(join(path, key), `Invalid ${TIMESTAMP_FORMAT}: "${text}"`);
 	}
 
-	preferences(value: unknown, path: string): Preferences | null {
-		const object = this.object(value, path, PREFERENCES_KEYS);
-		if (!object) return null;
-		const mistakes = this.oneOf<MistakeMode>(object, 'mistakes', path, MISTAKE_MODES);
-		const notes = this.oneOf<NotesMode>(object, 'notes', path, NOTES_MODES);
-		const edited = object['edited'] === null ? null : this.timestamp(object, 'edited', path);
-		if (mistakes === null || notes === null || (edited === null && object['edited'] !== null)) return null;
-		if (edited === null && (mistakes !== DEFAULT_PREFERENCES.mistakes || notes !== DEFAULT_PREFERENCES.notes)) {
-			return this.error(join(path, 'edited'), 'Must be a timestamp: the values aren’t the defaults');
-		}
-		return { mistakes, notes, edited };
+	kind(object: JsonObject, path: string): GameKind | null {
+		const text = this.string(object, 'kind', path);
+		if (text === null) return null;
+		return isGameKind(text) ? text : this.error(join(path, 'kind'), `Unknown game "${text}" (written by a newer version of Cogito?)`);
 	}
 
-	game(value: unknown, path: string, seen: Set<Id>): Game | null {
-		const object = this.object(value, path, GAME_KEYS);
+	settings(value: unknown, path: string, seen: Set<GameKind>): GameSettings | null {
+		const object = this.object(value, path, SETTINGS_KEYS);
+		if (!object) return null;
+		const kind = this.kind(object, path);
+		const values = object['values'];
+		const edited = this.timestamp(object, 'edited', path);
+		if (kind === null || edited === null) return null;
+		if (seen.has(kind)) return this.error(join(path, 'kind'), `Second settings for ${kind}`);
+		seen.add(kind);
+		const defs = gameInfo(kind).settings;
+		const valid = isObject(values) && Object.values(values).every((v) => typeof v === 'string') && isValidValues(defs, values as Record<string, string>);
+		if (!valid) return this.error(join(path, 'values'), `Must set ${defs.map((d) => `${d.key} (${d.options.map((o) => o.value).join(', ')})`).join(' and ')}`);
+		return { kind, values: values as Record<string, string>, edited };
+	}
+
+	lesson(value: unknown, path: string, seen: Set<string>): Lesson | null {
+		const object = this.object(value, path, LESSON_KEYS);
+		if (!object) return null;
+		const kind = this.kind(object, path);
+		const lesson = this.string(object, 'lesson', path);
+		const completed = this.timestamp(object, 'completed', path);
+		if (kind === null || lesson === null || completed === null) return null;
+		if (!gameInfo(kind).lessons.includes(lesson)) return this.error(join(path, 'lesson'), `Unknown lesson "${lesson}"`);
+		const key = lessonKey({ kind, lesson });
+		if (seen.has(key)) return this.error(path, `Second entry for lesson ${key}`);
+		seen.add(key);
+		return { kind, lesson, completed };
+	}
+
+	/** Version 1's shared preferences, as settings for every game that has them */
+	v1Preferences(value: unknown, path: string): GameSettings[] {
+		const object = this.object(value, path, V1_PREFERENCES_KEYS);
+		if (!object || object['edited'] === null) return [];
+		const edited = this.timestamp(object, 'edited', path);
+		if (edited === null) return [];
+		const values = { mistakes: object['mistakes'], notes: object['notes'] };
+		const result: GameSettings[] = [];
+		for (const g of GAMES) {
+			if (!isValidValues(g.settings, values as Record<string, string>)) continue;
+			result.push({ kind: g.kind, values: values as Record<string, string>, edited });
+		}
+		if (!result.length) this.error(path, 'Invalid preferences');
+		return result;
+	}
+
+	/** `version` 1 games also had `elapsed` (dropped) */
+	game(value: unknown, path: string, seen: Set<Id>, version: number): Game | null {
+		const object = this.object(value, path, version === 1 ? [...GAME_KEYS, 'elapsed'] : GAME_KEYS);
 		if (!object) return null;
 		const idText = this.string(object, 'id', path);
 		const id = idText === null ? null : (parseId(idText) ?? this.error(join(path, 'id'), `Invalid id: "${idText}"`));
-		const kindText = this.string(object, 'kind', path);
-		const kind: GameKind | null = kindText === null ? null : isGameKind(kindText) ? kindText : this.error(join(path, 'kind'), `Unknown game "${kindText}" (written by a newer version of Cogito?)`);
+		const kind = this.kind(object, path);
 		const levelText = this.string(object, 'level', path);
 		const puzzle = this.string(object, 'puzzle', path);
 		const progress = this.string(object, 'progress', path);
-		const elapsed = this.count(object, 'elapsed', path);
 		const hints = this.count(object, 'hints', path);
 		const started = this.timestamp(object, 'started', path);
 		const finished = object['finished'] === null ? null : this.timestamp(object, 'finished', path);
@@ -134,9 +174,9 @@ class Parser {
 		if (puzzle !== null && !validPuzzle) this.error(join(path, 'puzzle'), `Not a valid ${info.name} puzzle`);
 		const validProgress = validPuzzle && progress !== null && info.isValidProgress(progress, puzzle);
 		if (validPuzzle && progress !== null && !validProgress) this.error(join(path, 'progress'), 'Not valid progress for this puzzle');
-		if (id === null || level === null || !validProgress || elapsed === null || hints === null || started === null || edited === null) return null;
+		if (id === null || level === null || !validProgress || hints === null || started === null || edited === null) return null;
 		if (finished === null && object['finished'] !== null) return null;
-		return { id, kind, level, puzzle, progress, elapsed, hints, started, finished, edited };
+		return { id, kind, level, puzzle: puzzle!, progress: progress!, hints, started, finished, edited };
 	}
 }
 
@@ -156,7 +196,7 @@ export function parseCogito(content: string): ParseResult {
 		return failed();
 	}
 	const version = root['version'];
-	if (version !== FORMAT_VERSION) {
+	if (version !== 1 && version !== FORMAT_VERSION) {
 		p.error(
 			'version',
 			typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION
@@ -165,12 +205,25 @@ export function parseCogito(content: string): ParseResult {
 		);
 		return failed();
 	}
-	p.object(root, '', ['version', 'preferences', 'games']);
-	const preferences = p.preferences(root['preferences'], 'preferences');
+	p.object(root, '', version === 1 ? ['version', 'preferences', 'games'] : ['version', 'settings', 'games', 'lessons']);
+	let settings: (GameSettings | null)[];
+	let lessons: (Lesson | null)[] = [];
+	if (version === 1) settings = p.v1Preferences(root['preferences'], 'preferences');
+	else {
+		const kinds = new Set<GameKind>();
+		settings = (p.array(root, 'settings', '') ?? []).map((value, i) => p.settings(value, `settings[${i}]`, kinds));
+		const keys = new Set<string>();
+		lessons = (p.array(root, 'lessons', '') ?? []).map((value, i) => p.lesson(value, `lessons[${i}]`, keys));
+	}
 	const seen = new Set<Id>();
-	const games = (p.array(root, 'games', '') ?? []).map((value, i) => p.game(value, `games[${i}]`, seen));
+	const games = (p.array(root, 'games', '') ?? []).map((value, i) => p.game(value, `games[${i}]`, seen, version));
 	if (p.errors.length > 0) return failed();
-	return { ok: true, data: { preferences: preferences!, games: games.filter((g) => g !== null).sort(compareGames) }, warnings: p.warnings };
+	const valid = <T>(items: (T | null)[]): T[] => items.filter((item) => item !== null);
+	return {
+		ok: true,
+		data: { settings: valid(settings).sort(compareSettings), games: valid(games).sort(compareGames), lessons: valid(lessons).sort(compareLessons) },
+		warnings: p.warnings,
+	};
 }
 
 // ------------------------------------------------------------------------------------- writing
@@ -195,7 +248,6 @@ function gameToJson(g: Game): string {
 			level: g.level,
 			puzzle: g.puzzle,
 			progress: g.progress,
-			elapsed: g.elapsed,
 			hints: g.hints,
 			started: formatTimestamp(g.started),
 			finished: g.finished === null ? null : formatTimestamp(g.finished),
@@ -212,8 +264,8 @@ function list(lines: readonly string[]): string {
 
 /** Serializes the data (sorted, so equal data gives equal text), with a final newline. */
 export function serializeCogito(data: CogitoData): string {
-	const p = data.preferences;
-	const preferences = line({ mistakes: p.mistakes, notes: p.notes, edited: p.edited === null ? null : formatTimestamp(p.edited) });
+	const settings = [...data.settings].sort(compareSettings).map((x) => line({ kind: x.kind, values: Object.fromEntries(Object.entries(x.values).sort()), edited: formatTimestamp(x.edited) }));
 	const games = [...data.games].sort(compareGames).map(gameToJson);
-	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"games": ${list(games)}\n}\n`;
+	const lessons = [...data.lessons].sort(compareLessons).map((l) => line({ kind: l.kind, lesson: l.lesson, completed: formatTimestamp(l.completed) }));
+	return `{\n\t"version": ${FORMAT_VERSION},\n\t"settings": ${list(settings)},\n\t"games": ${list(games)},\n\t"lessons": ${list(lessons)}\n}\n`;
 }

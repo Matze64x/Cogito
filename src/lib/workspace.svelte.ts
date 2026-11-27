@@ -120,13 +120,11 @@ export class Workspace implements SyncStore {
 	readonly canUndoImport = $derived(this.#beforeImport !== null);
 
 	/**
-	 * Edits that can be undone (Mod+Z) and redone. Only valid while the data hasn't changed otherwise
-	 * (import, another tab): then the labels are null and undo/redo clear the stacks.
+	 * Edits that can be undone (a notice's Undo). Only valid while the data hasn't changed otherwise
+	 * (import, another tab): then the label is null and undo clears the stack.
 	 */
 	#undo = $state.raw<readonly UndoEntry[]>([]);
-	#redo = $state.raw<readonly UndoEntry[]>([]);
 	readonly undoLabel = $derived(this.#undo.at(-1)?.after === this.#current.working ? this.#undo.at(-1)!.label : null);
-	readonly redoLabel = $derived(this.#redo.at(-1)?.before === this.#current.working ? this.#redo.at(-1)!.label : null);
 
 	/** Changes run one at a time, so they can't interleave */
 	#queue: Promise<unknown> = Promise.resolve();
@@ -300,7 +298,6 @@ export class Workspace implements SyncStore {
 			await this.#replaceWorking(after);
 			if (!undoable) return;
 			this.#undo = [...this.#undo.slice(-49), { before, after, label }];
-			this.#redo = [];
 		});
 	}
 
@@ -312,27 +309,11 @@ export class Workspace implements SyncStore {
 			// an import changed the data since: undoing would also revert that, so don't
 			if (this.#current.working !== last.after) {
 				this.#undo = [];
-				this.#redo = [];
 				return null;
 			}
 			await this.#replaceWorking(last.before);
 			this.#undo = this.#undo.slice(0, -1);
-			this.#redo = [...this.#redo, last];
 			return last.label;
-		});
-	}
-
-	redo(): Promise<string | null> {
-		return this.#serial(async () => {
-			const next = this.#redo.at(-1);
-			if (!next || this.#current.working !== next.before) {
-				this.#redo = [];
-				return null;
-			}
-			await this.#replaceWorking(next.after);
-			this.#redo = this.#redo.slice(0, -1);
-			this.#undo = [...this.#undo, next];
-			return next.label;
 		});
 	}
 

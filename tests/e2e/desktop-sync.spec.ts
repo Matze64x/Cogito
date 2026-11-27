@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { continueButton, enterDigit, fileAction, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { addGame, EMPTY_DATA, PeerSession, type CogitoData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
+import { addGame, completeLesson, EMPTY_DATA, PeerSession, setSetting, type CogitoData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
 import { START, SUDOKU } from '../core/random-data';
 
 /** A Sudoku started on another device (core edit, as that device would) */
@@ -115,7 +115,7 @@ async function turnOn(page: Page) {
 
 /** Opens Settings, which has the Devices section */
 async function openDevices(page: Page) {
-	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	return page.getByRole('dialog', { name: 'Settings' });
 }
 
@@ -199,7 +199,9 @@ test('a connected phone syncs with the PC both ways, in order, and the header sa
 	await importFixture(page);
 	await turnOn(page);
 	const phone = new Phone(page, 7);
-	phone.working = started(1_900_000_000);
+	// with its own Killer Sudoku settings and a lesson completed there
+	const t = 1_900_000_000 as UtcSeconds;
+	phone.working = completeLesson(setSetting(started(t), 'killer', 'mistakes', 'off', t), 'sudoku', 'hidden-single', t);
 	// messages from the PC go to the phone in the order they were sent
 	const received: SyncMessage[] = [];
 	await page.exposeBinding('__toPhone', async (_source, conn: number, text: string) => {
@@ -214,7 +216,7 @@ test('a connected phone syncs with the PC both ways, in order, and the header sa
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
 	await expect.poll(() => phone.working.games.length).toBe(3);
 	await expect(syncState(page)).toHaveText('1 connected');
-	await expect(page.getByRole('status')).toContainText('Synced with My iPhone. Games: 1 added.');
+	await expect(page.getByRole('status')).toContainText('Synced with My iPhone. Games: 1 added. Settings changed. Lessons completed: 1.');
 	expect(received[0]!.type).toBe('hello');
 
 	// a move on the PC reaches the phone

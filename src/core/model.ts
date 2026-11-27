@@ -1,9 +1,10 @@
 /**
- * The data: the games played (in progress and finished) and the preferences shared by all synced
- * devices. Plain immutable objects; changes go through `edit.ts`, which keeps the invariants.
+ * The data: the games played (in progress and finished), each game kind's settings, and the
+ * tutorial lessons completed. Plain immutable objects; changes go through `edit.ts`, which keeps the
+ * invariants.
  */
-import type { GameKind, Level } from '../games/catalog';
-import type { NotesMode } from '../games/sudoku/progress';
+import { gameInfo, type GameKind, type Level } from '../games/catalog';
+import { defaultValues, type SettingValues } from '../games/settings';
 import type { UtcSeconds } from './dates';
 import { compareIds, type Id } from './ids';
 
@@ -15,8 +16,6 @@ export interface Game {
 	readonly puzzle: string;
 	/** The player's progress in its game's text form */
 	readonly progress: string;
-	/** Seconds played (paused while the game isn't shown) */
-	readonly elapsed: number;
 	/** Hints asked for */
 	readonly hints: number;
 	readonly started: UtcSeconds;
@@ -25,35 +24,34 @@ export interface Game {
 	readonly edited: UtcSeconds;
 }
 
-/**
- * Which mistakes are shown while playing:
- * - `off`: none (a hint still points them out)
- * - `conflicts`: digits that break a rule (twice in a house or cage, a cage over its sum)
- * - `solution`: every digit that isn't the solution's
- */
-export type MistakeMode = 'off' | 'conflicts' | 'solution';
-export const MISTAKE_MODES: readonly MistakeMode[] = ['off', 'conflicts', 'solution'];
-export const NOTES_MODES: readonly NotesMode[] = ['manual', 'assisted', 'automatic'];
-
-/** How the games behave; part of the data, so every synced device plays alike */
-export interface Preferences {
-	readonly mistakes: MistakeMode;
-	readonly notes: NotesMode;
-	/** The last change; null while never changed (the defaults) */
-	readonly edited: UtcSeconds | null;
+/** A game kind's settings, once changed from the defaults (the same on every synced device) */
+export interface GameSettings {
+	readonly kind: GameKind;
+	/** Every setting the game declares (`GameInfo.settings`), each an allowed option */
+	readonly values: SettingValues;
+	readonly edited: UtcSeconds;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = Object.freeze({ mistakes: 'conflicts', notes: 'assisted', edited: null });
+/** A tutorial lesson the player completed */
+export interface Lesson {
+	readonly kind: GameKind;
+	/** One of the game's `GameInfo.lessons` */
+	readonly lesson: string;
+	readonly completed: UtcSeconds;
+}
 
 export interface CogitoData {
-	readonly preferences: Preferences;
+	/** At most one per kind, sorted by kind; a kind without one has the defaults */
+	readonly settings: readonly GameSettings[];
 	/** Sorted by `compareGames` */
 	readonly games: readonly Game[];
+	/** At most one per kind and lesson, sorted by `compareLessons` */
+	readonly lessons: readonly Lesson[];
 }
 
-export const EMPTY_DATA: CogitoData = Object.freeze({ preferences: DEFAULT_PREFERENCES, games: Object.freeze([]) });
+export const EMPTY_DATA: CogitoData = Object.freeze({ settings: Object.freeze([]), games: Object.freeze([]), lessons: Object.freeze([]) });
 
-/** Seconds and hints are counted up to this */
+/** Hints are counted up to this */
 export const MAX_COUNT = 1_000_000_000;
 
 export function isCount(value: number): boolean {
@@ -65,9 +63,29 @@ export function compareGames(a: Game, b: Game): number {
 	return a.started !== b.started ? a.started - b.started : compareIds(a.id, b.id);
 }
 
-/** The game of a kind being played (the latest unfinished one), if any */
+export function compareSettings(a: GameSettings, b: GameSettings): number {
+	return a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
+}
+
+export function lessonKey(l: Pick<Lesson, 'kind' | 'lesson'>): string {
+	return `${l.kind}/${l.lesson}`;
+}
+
+export function compareLessons(a: Lesson, b: Lesson): number {
+	const [x, y] = [lessonKey(a), lessonKey(b)];
+	return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/** The game being played of a kind (the latest unfinished one), if any */
 export function currentGame(data: CogitoData, kind: GameKind): Game | undefined {
 	return data.games.findLast((g) => g.kind === kind && g.finished === null);
 }
 
-export type { NotesMode };
+/** A game kind's settings: the stored ones, else the defaults */
+export function settingsOf(data: CogitoData, kind: GameKind): SettingValues {
+	return data.settings.find((s) => s.kind === kind)?.values ?? defaultValues(gameInfo(kind).settings);
+}
+
+export function isLessonDone(data: CogitoData, kind: GameKind, lesson: string): boolean {
+	return data.lessons.some((l) => l.kind === kind && l.lesson === lesson);
+}

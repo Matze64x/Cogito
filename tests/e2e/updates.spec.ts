@@ -4,7 +4,7 @@
  * would. One server per project; the tests here run one after the other (they switch it).
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { enterDigit, filled, openSettings, startGame, waitForApp } from './app';
+import { closeSettings, enterDigit, filled, openSettings, startGame, waitForApp } from './app';
 
 // (serial: they switch the server; slow: they wait for downloads and installs on purpose)
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
@@ -29,7 +29,7 @@ async function openPublished(page: Page) {
 	const settings = await openSettings(page);
 	await settings.getByRole('button', { name: 'Check for updates' }).click();
 	await expect(settings).toContainText('Up to date.');
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 }
 
 /** From now on the server offers the next version */
@@ -39,7 +39,7 @@ const publishNext = async (page: Page) => void (await page.request.get(`${server
 async function runningVersion(page: Page): Promise<string> {
 	const settings = await openSettings(page);
 	const text = (await settings.getByText(/^Version /).textContent()) ?? '';
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 	return text.endsWith(' next') ? 'next' : 'first';
 }
 
@@ -72,7 +72,7 @@ test('manual updates: a new version waits until Update, then takes over', async 
 		.click({ timeout: 5000 })
 		.catch(() => undefined);
 	await expect(settings).toContainText('New version available.');
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 	await expect(updateNotice(page)).toBeVisible();
 
 	// the browser looks for it too, several times (a restart would then use it), but the service
@@ -108,7 +108,7 @@ test('automatic: a new version installs in the background and takes over when th
 	await publishNext(page);
 	const settings = await openSettings(page);
 	await settings.getByRole('button', { name: 'Check for updates' }).click();
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 	// downloaded and waiting, while the app is in use; no notice
 	await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).waiting !== null), { timeout: 30_000 }).toBe(true);
 	await expect(updateNotice(page)).toHaveCount(0);
@@ -128,7 +128,7 @@ test('automatic: a new version installs in the background and takes over when th
 	await page.waitForTimeout(1500);
 	expect(await page.evaluate(() => 'beforeUpdate' in window)).toBe(true);
 	await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }));
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 
 	// the app goes to the background: it switches
 	await hide();

@@ -6,6 +6,7 @@
  * or given cell); `<notes>` and `<struck>` list 81 digit groups separated by commas (`,,129,,…`).
  */
 import { bit, CELLS, digitsOf, HOUSES, setOf, type Cell, type Digit, type DigitSet } from './geometry';
+import type { SettingDef, SettingValues } from '../settings';
 import { Grid, rulesOf } from './grid';
 import type { SudokuPuzzle } from './puzzle';
 
@@ -25,6 +26,50 @@ export interface SudokuProgress {
  * - `automatic`: the app shows every candidate the placed digits allow; the player strikes some out
  */
 export type NotesMode = 'manual' | 'assisted' | 'automatic';
+
+/**
+ * Which mistakes are shown while playing:
+ * - `off`: none (a hint still points them out)
+ * - `conflicts`: digits that break a rule (twice in a house or cage, a cage over its sum)
+ * - `solution`: every digit that isn't the solution's
+ */
+export type MistakeMode = 'off' | 'conflicts' | 'solution';
+
+export interface SudokuSettings {
+	readonly mistakes: MistakeMode;
+	readonly notes: NotesMode;
+}
+
+/** The settings a Sudoku-family game declares (see `games/settings.ts`) */
+export function sudokuSettingDefs(killer: boolean): readonly SettingDef[] {
+	return [
+		{
+			key: 'mistakes',
+			label: 'Show mistakes',
+			default: 'conflicts',
+			options: [
+				{ value: 'off', label: 'Off', note: 'No marks while playing. A hint still finds mistakes.' },
+				{ value: 'conflicts', label: 'Conflicts', note: killer ? 'Marks digits that break a rule: twice in a row, column, box or cage, or a cage over its sum.' : 'Marks digits that break a rule: twice in a row, column or box.' },
+				{ value: 'solution', label: 'All', note: 'Marks every digit that isn’t right, as soon as it’s entered.' },
+			],
+		},
+		{
+			key: 'notes',
+			label: 'Notes',
+			default: 'assisted',
+			options: [
+				{ value: 'manual', label: 'Manual', note: 'Notes are entirely yours. “Fill notes” writes all candidates.' },
+				{ value: 'assisted', label: 'Assisted', note: 'Your notes, but placing a digit removes it from the notes of the cells it sees. “Fill notes” writes all candidates.' },
+				{ value: 'automatic', label: 'Automatic', note: 'Every candidate is always shown; you strike out the ones you rule out.' },
+			],
+		},
+	];
+}
+
+/** Typed settings from stored values (checked against `sudokuSettingDefs` when the data was read) */
+export function sudokuSettings(values: SettingValues): SudokuSettings {
+	return { mistakes: values['mistakes'] as MistakeMode, notes: values['notes'] as NotesMode };
+}
 
 const EMPTY: readonly number[] = Object.freeze(new Array<number>(81).fill(0));
 

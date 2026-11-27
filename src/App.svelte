@@ -3,19 +3,18 @@
 	import { gameInfo, isGameKind, type GameKind, type Level } from './games/catalog';
 	import type { TechniqueId } from './games/sudoku/step';
 	import { techniqueById } from './games/sudoku/techniques';
-	import { touchFirst } from './lib/pointer';
 	import { errorMessage } from './lib/errors';
-	import Guide from './lib/guide/Guide.svelte';
+	import Learn from './lib/guide/Learn.svelte';
+	import Lesson from './lib/guide/Lesson.svelte';
 	import TechniqueCard from './lib/guide/TechniqueCard.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import { notices } from './lib/notices.svelte';
 	import { puzzles } from './lib/puzzles';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
-	import { displayKeys, shortcuts } from './lib/shortcuts.svelte';
 	import SudokuGame from './lib/sudoku/SudokuGame.svelte';
+	import GearIcon from './lib/ui/GearIcon.svelte';
 	import Modal from './lib/ui/Modal.svelte';
-	import ShortcutHelp from './lib/ui/ShortcutHelp.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { DesktopSync } from './lib/sync/desktop-sync.svelte';
 	import SyncSwitch from './lib/sync/SyncSwitch.svelte';
@@ -25,14 +24,17 @@
 	import { updates } from './lib/updates.svelte';
 
 	// ---------------------------------------------------------------- pages (in the URL's hash, so
-	// the back button and reloading work: #/play/<game id>, #/guide/<kind>, else the menu)
+	// the back button and reloading work: #/play/<game id>, #/learn/<kind>[/<lesson>], else the menu)
 
-	type Route = { page: 'home' } | { page: 'play'; id: Id } | { page: 'guide'; kind: GameKind };
+	type Route = { page: 'home' } | { page: 'play'; id: Id } | { page: 'learn'; kind: GameKind } | { page: 'lesson'; kind: GameKind; lesson: TechniqueId };
 
 	function parseRoute(hash: string): Route {
-		const [, page, arg] = hash.split('/');
+		const [, page, arg, lesson] = hash.split('/');
 		if (page === 'play' && arg) return { page: 'play', id: arg as Id };
-		if (page === 'guide' && arg && isGameKind(arg)) return { page: 'guide', kind: arg };
+		if (page === 'learn' && arg && isGameKind(arg)) {
+			if (lesson && gameInfo(arg).lessons.includes(lesson)) return { page: 'lesson', kind: arg, lesson: lesson as TechniqueId };
+			return { page: 'learn', kind: arg };
+		}
 		return { page: 'home' };
 	}
 	let route = $state<Route>(parseRoute(location.hash));
@@ -60,7 +62,8 @@
 		const c = report.changes.games;
 		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
 		const lines = counts.length ? [`Games: ${counts.join(', ')}.`] : [];
-		if (report.changes.preferences) lines.push('Preferences changed.');
+		if (report.changes.settings) lines.push('Settings changed.');
+		if (report.changes.lessons) lines.push(`Lessons completed: ${report.changes.lessons}.`);
 		notices.info(`Synced with ${report.peer.name}. ${lines.join(' ')}`);
 	}
 	const sync = workspace.isDesktop ? new DesktopSync(workspace, reportSync) : new PhoneSync(workspace, reportSync);
@@ -158,21 +161,6 @@
 		});
 	}
 
-	$effect(() => {
-		window.addEventListener('keydown', shortcuts.handle);
-		return () => window.removeEventListener('keydown', shortcuts.handle);
-	});
-
-	$effect(() =>
-		shortcuts.add([
-			// also in dialogs (outside text fields), so the help can show e.g. the editor's keys
-			{ keys: ['?'], description: 'Show the keyboard shortcuts', group: 'General', inDialog: true, when: () => !shortcuts.helpOpen, run: () => (shortcuts.helpOpen = true) },
-			{ keys: ['Mod+,'], description: 'Settings', group: 'General', inFields: true, run: () => (settingsOpen = true) },
-			{ keys: ['Mod+o'], description: 'Import a file', group: 'File', inFields: true, when: () => !busy, run: importFile },
-			{ keys: ['Mod+s'], description: 'Export the file', group: 'File', inFields: true, when: () => !busy, run: exportFile },
-		]),
-	);
-
 	let runs = 0;
 	/** The run whose message is shown (0: none of them) */
 	let shownBy = 0;
@@ -248,14 +236,8 @@
 	</div>
 	<div class="tools">
 		<SyncSwitch {sync} />
-		{#if !touchFirst}<button class="tab icon help" aria-label="Keyboard shortcuts" title="?" onclick={() => (shortcuts.helpOpen = true)}>?</button>{/if}
-		<button class="tab icon" aria-label="Settings" title={displayKeys('Mod+,')} onclick={() => (settingsOpen = true)}>
-			<svg viewBox="0 0 24 24" aria-hidden="true"
-				><path
-					fill="currentColor"
-					d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7"
-				/></svg
-			>
+		<button class="tab icon" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
+			<GearIcon />
 		</button>
 	</div>
 </header>
@@ -268,10 +250,18 @@
 			{#key playing.id}
 				<SudokuGame {workspace} game={playing} onexit={home} onnew={() => newGame(playing.kind, playing.level)} onlearn={(t) => (learning = t)} />
 			{/key}
-		{:else if route.page === 'guide'}
-			<Guide kind={route.kind} onexit={home} />
+		{:else if route.page === 'learn'}
+			{@const kind = route.kind}
+			<Learn data={workspace.data} {kind} onexit={home} onlesson={(lesson) => go(`#/learn/${kind}/${lesson}`)} />
+		{:else if route.page === 'lesson'}
+			{@const { kind, lesson } = route}
+			{@const lessons = gameInfo(kind).lessons}
+			{@const next = lessons[lessons.indexOf(lesson) + 1]}
+			{#key lesson}
+				<Lesson {workspace} {kind} technique={lesson} onexit={() => go(`#/learn/${kind}`, true)} onnext={next ? () => go(`#/learn/${kind}/${next}`, true) : null} />
+			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onguide={(kind) => go(`#/guide/${kind}`)} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} />
 		{/if}
 	{/if}
 </main>
@@ -294,15 +284,12 @@
 	{#each notices.list as n (n.id)}
 		<p class="notice" class:error={n.error} role={n.error ? 'alert' : 'status'}>
 			<span>{n.text}</span>
-			{#if n.undo && workspace.undoLabel}<button class="link" onclick={undo}>Undo{#if !touchFirst} <kbd>{displayKeys('Mod+z')}</kbd>{/if}</button>{/if}
+			{#if n.undo && workspace.undoLabel}<button class="link" onclick={undo}>Undo</button>{/if}
 			<button class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => notices.dismiss(n.id)}>×</button>
 		</p>
 	{/each}
 </div>
 
-{#if shortcuts.helpOpen}
-	<ShortcutHelp onclose={() => (shortcuts.helpOpen = false)} />
-{/if}
 
 {#if settingsOpen}
 	<SettingsDialog
@@ -383,17 +370,6 @@
 		color: var(--muted);
 		min-height: var(--tap);
 	}
-	/* phones: the tabs get a row of their own; the shortcut help is for keyboards (? still
-	   opens it) */
-	@media (max-width: 40rem) {
-		.tab {
-			padding: 0.45rem 0.45rem;
-			font-size: 0.9rem;
-		}
-		.tools .tab.help {
-			display: none;
-		}
-	}
 	.tab.icon {
 		min-width: var(--tap);
 		display: grid;
@@ -410,7 +386,7 @@
 			color: var(--text);
 		}
 	}
-	.tab svg {
+	.tab :global(svg) {
 		width: 1.15rem;
 		height: 1.15rem;
 	}

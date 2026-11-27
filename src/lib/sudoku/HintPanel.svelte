@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
 	import type { Hint } from '../../games/sudoku/hints';
-	import { touchFirst } from '../pointer';
 
 	let {
 		hint,
@@ -19,7 +18,8 @@
 		stage: 1 | 2 | 3;
 		onmore: () => void;
 		onapply: () => void;
-		onlearn: () => void;
+		/** Opens the technique in the guide (none: no link) */
+		onlearn?: () => void;
 		onclose: () => void;
 	} = $props();
 </script>
@@ -27,19 +27,19 @@
 <section class="hint" aria-label="Hint" aria-live="polite">
 	<header>
 		<h2>{hint.title}</h2>
-		<button class="close" aria-label="Close the hint" title="Close (Esc)" onclick={onclose}>×</button>
+		<button class="close" aria-label="Close the hint" title="Close" onclick={onclose}>×</button>
 	</header>
 	<p>{hint.nudge}</p>
 	{#if stage >= 2}<p>{hint.explanation}</p>{/if}
 	{#if stage >= 2 && hint.tip}<p class="tip">{hint.tip}</p>{/if}
 	{#if stage >= 3}<p class="result">{hint.result}</p>{/if}
 	<div class="buttons">
-		{#if hint.technique}<button class="link" onclick={onlearn}>How to find this yourself</button>{/if}
+		{#if hint.technique && onlearn}<button class="link" onclick={onlearn}>How to find this yourself</button>{/if}
 		<span class="spacer"></span>
 		{#if stage < 3}
-			<button onclick={onmore}>{stage === 1 ? 'Show me' : 'Show the result'}{#if !touchFirst}<kbd>H</kbd>{/if}</button>
+			<button onclick={onmore}>{stage === 1 ? 'Show me' : 'Show the result'}</button>
 		{:else}
-			<button class="primary" onclick={onapply}>Apply{#if !touchFirst}<kbd>H</kbd>{/if}</button>
+			<button class="primary" onclick={onapply}>Apply</button>
 		{/if}
 	</div>
 </section>
@@ -98,8 +98,5 @@
 		padding: 0;
 		min-height: var(--tap);
 		text-align: left;
-	}
-	kbd {
-		margin-left: 0.4rem;
 	}
 </style>

@@ -1,13 +1,11 @@
 <!--
-	How the games behave (part of the data: the same on every synced device), the devices this one
-	syncs with, importing and exporting the data file, and the app's version. Changes apply at once.
+	The app's settings: the devices this one syncs with, importing and exporting the data file, the
+	backup file and updates. Each game's own settings are on its screen.
 -->
 <script lang="ts">
-	import { setPreferences, type MistakeMode, type NotesMode, type Preferences } from '../core';
 	import { attempt } from './attempt';
 	import { chooseFileToSave, dataLocation, isDesktop, suggestedBackupPath } from './desktop';
 	import { settings } from './settings.svelte';
-	import { displayKeys } from './shortcuts.svelte';
 	import Segmented from './ui/Segmented.svelte';
 	import { APP_VERSION, updates } from './updates.svelte';
 	import type { DesktopSync } from './sync/desktop-sync.svelte';
@@ -40,27 +38,6 @@
 	/** Why choosing the backup file failed (shown here: a notice would be behind the dialog) */
 	let failure = $state<string | null>(null);
 
-	const MISTAKES: readonly { value: MistakeMode; label: string; note: string }[] = [
-		{ value: 'off', label: 'Off', note: 'No marks while playing. A hint still finds mistakes.' },
-		{ value: 'conflicts', label: 'Conflicts', note: 'Marks digits that break a rule: twice in a row, column, box or cage, or a cage over its sum.' },
-		{ value: 'solution', label: 'All', note: 'Marks every digit that isn’t right, as soon as it’s entered.' },
-	];
-	const NOTES: readonly { value: NotesMode; label: string; note: string }[] = [
-		{ value: 'manual', label: 'Manual', note: 'Notes are entirely yours. “Fill notes” writes all candidates.' },
-		{ value: 'assisted', label: 'Assisted', note: 'Your notes, but placing a digit removes it from the notes of the cells it sees. “Fill notes” writes all candidates.' },
-		{ value: 'automatic', label: 'Automatic', note: 'The app always shows every candidate; you strike out the ones you rule out.' },
-	];
-
-	let preferenceFailure = $state<string | null>(null);
-	function setPreference(changes: Partial<Pick<Preferences, 'mistakes' | 'notes'>>) {
-		preferenceFailure = null;
-		void attempt(
-			(text) => (preferenceFailure = text),
-			() => workspace.edit(changes.mistakes ? 'Change how mistakes show' : 'Change how notes work', (d, now) => setPreferences(d, changes, now)),
-		);
-	}
-	const prefs = $derived(workspace.data.preferences);
-
 	async function chooseBackup() {
 		failure = null;
 		await attempt(
@@ -75,25 +52,12 @@
 
 <Modal title="Settings" closeButton {onclose}>
 	<div class="settings">
-		<h3>Playing</h3>
-		<span class="label-text">Show mistakes</span>
-		<div class="row">
-			<Segmented label="Show mistakes" disabled={busy} options={MISTAKES} bind:value={() => prefs.mistakes, (v) => setPreference({ mistakes: v })} />
-		</div>
-		<p class="muted note">{MISTAKES.find((m) => m.value === prefs.mistakes)?.note}</p>
-		<span class="label-text">Notes</span>
-		<div class="row">
-			<Segmented label="Notes" disabled={busy} options={NOTES} bind:value={() => prefs.notes, (v) => setPreference({ notes: v })} />
-		</div>
-		<p class="muted note">{NOTES.find((n) => n.value === prefs.notes)?.note} For all synced devices.</p>
-		{#if preferenceFailure}<p class="error" role="alert">{preferenceFailure}</p>{/if}
-		<hr />
 		<Devices {sync} />
 		<hr />
 		<h3>Data</h3>
 		<div class="row">
-			<button type="button" disabled={busy} title={displayKeys('Mod+o')} onclick={onimport}>Import</button>
-			<button type="button" disabled={busy} title={displayKeys('Mod+s')} onclick={onexport}>Export</button>
+			<button type="button" disabled={busy} onclick={onimport}>Import</button>
+			<button type="button" disabled={busy} onclick={onexport}>Export</button>
 			{#if workspace.canUndoImport}<button type="button" disabled={busy} onclick={onundoimport}>Undo import</button>{/if}
 		</div>
 		{#if workspace.fileName}<p class="muted file">Last file: <span class="name">{workspace.fileName}</span></p>{/if}
@@ -167,9 +131,6 @@
 	.muted {
 		font-size: 0.85rem;
 		margin: 0.5rem 0 0;
-	}
-	.note {
-		margin: 0 0 0.5rem;
 	}
 	.version {
 		margin: 0;

@@ -100,3 +100,26 @@ function searchOptions(cells: readonly Cell[], candidates: readonly DigitSet[], 
 
 /** Digits 1–9 added up */
 export const FULL_HOUSE_SUM = DIGITS.reduce<number>((a, d) => a + d, 0);
+
+export interface CageSummary {
+	readonly sum: number;
+	readonly size: number;
+	/** The combinations of the cage's sum (with the digits already in it), and whether the candidates still allow each */
+	readonly combinations: readonly { readonly digits: DigitSet; readonly possible: boolean }[];
+}
+
+/** A cage's combinations, for the player to see what's still possible */
+export function summarizeCage(cells: readonly Cell[], sum: number, values: ArrayLike<number>, candidates: ArrayLike<DigitSet>): CageSummary {
+	const empty = cells.filter((c) => !values[c]);
+	const placed = cells.filter((c) => values[c]).map((c) => values[c]!);
+	const used = placed.reduce((m, d) => m | (1 << (d - 1)), 0);
+	const rest = sum - placed.reduce((s, d) => s + d, 0);
+	const possible = new Set(fillOptions(empty, empty.map((c) => candidates[c]!), rest, true).sets);
+	return {
+		sum,
+		size: cells.length,
+		combinations: combinations(cells.length, sum)
+			.filter((set) => (set & used) === used)
+			.map((digits) => ({ digits, possible: possible.has(digits & ~used) })),
+	};
+}

@@ -1,16 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, continueButton, enterDigit, fileAction, filled, openSettings, waitForApp, type GameName } from './app';
+import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, waitForApp, type GameName } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
+const FIXTURE_V1 = fileURLToPath(new URL('../fixtures/example-v1.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
-/** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku */
-async function expectImported(page: Page) {
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · Medium · 1:35');
+/** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
+async function expectImported(page: Page, lessons = 1) {
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · Medium');
 	await expect(card(page, 'Sudoku')).toContainText('1 solved');
-	await expect(card(page, 'Sudoku')).toContainText('Easy best 5:12');
+	await expect(card(page, 'Sudoku')).not.toContainText('without hints');
+	await expect(card(page, 'Sudoku').getByRole('button', { name: new RegExp(`^Learn · ${lessons} / \\d+ lessons$`) })).toBeVisible();
+}
+
+/** Expects a game's "Show mistakes" setting */
+async function expectMistakes(page: Page, game: GameName, label: 'Off' | 'Conflicts' | 'All') {
+	const dialog = await openGameSettings(page, game);
+	await expect(dialog.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel(label, { exact: true })).toBeChecked();
+	await done(dialog);
 }
 
 /** The menu without any games */
@@ -37,17 +46,19 @@ test('import, persist, export and undo', async ({ page }) => {
 	await importFile(page, FIXTURE);
 	const dialog = page.getByRole('dialog', { name: 'Import “example.json”' });
 	await expect(dialog).toContainText('Games: 2 added');
-	await expect(dialog).toContainText('Preferences: changed');
+	await expect(dialog).toContainText('Settings: 1 game changed');
+	await expect(dialog).toContainText('Lessons: 1 completed');
 	await dialog.getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
 
-	// the working copy survives a reload, with the file's preferences
+	// the working copy survives a reload, with the file's settings (Sudoku's; Killer's are the defaults)
 	await page.reload();
 	await expectImported(page);
-	await expect((await openSettings(page)).getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('All')).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(await openSettings(page)).toContainText('Last file: example.json');
-	await page.keyboard.press('Escape');
+	await expectMistakes(page, 'Sudoku', 'All');
+	await expectMistakes(page, 'Killer Sudoku', 'Conflicts');
+	const global = await openSettings(page);
+	await expect(global).toContainText('Last file: example.json');
+	await done(global);
 
 	// importing the same file again changes nothing
 	await importFile(page, FIXTURE);
@@ -72,6 +83,33 @@ test('import, persist, export and undo', async ({ page }) => {
 	const settings = await openSettings(page);
 	await expect(settings).not.toContainText('example.json');
 	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeHidden();
+});
+
+test('a version 1 file still imports: its preferences become every game’s settings', async ({ page }) => {
+	await page.goto('/');
+	await importFile(page, FIXTURE_V1);
+	const dialog = page.getByRole('dialog', { name: 'Import “example-v1.json”' });
+	await expect(dialog).toContainText('Games: 2 added');
+	await expect(dialog).toContainText('Settings: 2 games changed');
+	await expect(dialog).not.toContainText('Lessons');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expectImported(page, 0);
+	await expectMistakes(page, 'Sudoku', 'All');
+	await expectMistakes(page, 'Killer Sudoku', 'All');
+	// the game plays as it was left
+	await continueButton(page, 'Killer Sudoku').click();
+	await expect(filled(page, 1, 1, 3)).toBeVisible();
+	await expect(filled(page, 1, 2, 5)).toBeVisible();
+	// exports are written in version 2
+	if (!test.info().project.use.hasTouch) {
+		await backToMenu(page);
+		const download = page.waitForEvent('download');
+		await fileAction(page, 'Export');
+		const text = readFileSync(await (await download).path(), 'utf8');
+		expect(text).toContain('"version": 2');
+		expect(text).not.toContain('elapsed');
+		expect(text).toContain('{"kind": "killer", "values": {"mistakes": "solution", "notes": "assisted"}, "edited": "2026-11-19T12:00:00Z"}');
+	}
 });
 
 test('a move made after importing is in the export, and another device gets it from that file', async ({ page, browser }, testInfo) => {
@@ -140,11 +178,11 @@ test('if saving fails, nothing changes and the error is shown', async ({ page })
 test('a broken file is refused with the reason', async ({ page }, testInfo) => {
 	await page.goto('/');
 	const broken = testInfo.outputPath('broken.json');
-	writeFileSync(broken, fixtureText().replace('"elapsed": 95', '"elapsed": -1'));
+	writeFileSync(broken, fixtureText().replace('"hints": 0', '"hints": -1'));
 	await importFile(page, broken);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText("can't be imported");
-	await expect(dialog).toContainText('games[1].elapsed');
+	await expect(dialog).toContainText('games[1].hints');
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expectEmpty(page);
 });

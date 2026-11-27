@@ -1,5 +1,5 @@
 <!--
-	Playing a Sudoku or Killer Sudoku: the board, the digit pad and tools, the timer, and hints.
+	Playing a Sudoku or Killer Sudoku: the board, the digit pad and tools, and hints.
 
 	Moves change the progress here first (so input never waits for storage) and are then saved as
 	the game's progress. Undo/redo are per game and last while the game is open. If the stored
@@ -7,9 +7,10 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { updateGame, type Game, type GameChanges } from '../../core';
-	import { combinations, fillOptions, formatCombination } from '../../games/sudoku/combinations';
-	import { cellName, columnOf, DIGITS, rowOf, type Cell, type Digit } from '../../games/sudoku/geometry';
+	import { settingsOf, updateGame, type Game, type GameChanges } from '../../core';
+	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
+	import { summarizeCage } from '../../games/sudoku/combinations';
+	import type { Cell, Digit } from '../../games/sudoku/geometry';
 	import { applyHint, findHint, workingGrid, type Hint } from '../../games/sudoku/hints';
 	import {
 		cellValues,
@@ -22,23 +23,24 @@
 		parseProgress,
 		serializeProgress,
 		shownNotes,
+		sudokuSettings,
 		toggleNote,
 		wrongCells,
 		type SudokuProgress,
 	} from '../../games/sudoku/progress';
 	import { parsePuzzle } from '../../games/sudoku/puzzle';
-	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { attempt } from '../attempt';
-	import { PlayClock } from '../play-clock.svelte';
-	import { formatDuration, plural } from '../display';
+	import { plural } from '../display';
+	import GameSettingsDialog from '../GameSettingsDialog.svelte';
 	import { notices } from '../notices.svelte';
-	import { touchFirst } from '../pointer';
-	import { displayKeys, shortcuts } from '../shortcuts.svelte';
+	import GearIcon from '../ui/GearIcon.svelte';
 	import Modal from '../ui/Modal.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Board from './Board.svelte';
+	import CageCombos from './CageCombos.svelte';
 	import HintPanel from './HintPanel.svelte';
+	import Pad from './Pad.svelte';
 
 	let {
 		workspace,
@@ -61,7 +63,8 @@
 	const initial = untrack(() => game);
 	const puzzle = parsePuzzle(initial.puzzle)!;
 	const killer = puzzle.cages.length > 0;
-	const preferences = $derived(workspace.data.preferences);
+	const info = gameInfo(initial.kind);
+	const settings = $derived(sudokuSettings(settingsOf(workspace.data, initial.kind)));
 
 	let progress = $state.raw<SudokuProgress>(parseProgress(initial.progress, puzzle)!);
 	/** The progress text last saved or loaded: anything else in the data came from elsewhere */
@@ -70,9 +73,13 @@
 	let redoStack = $state.raw<readonly SudokuProgress[]>([]);
 	let selected = $state<Cell | null>(puzzle.givens.findIndex((d) => d === 0));
 	let pencil = $state(false);
+	/** A digit held on the pad: tapped cells get it right away */
+	let locked = $state<Digit | null>(null);
 	let hint = $state.raw<Hint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
+	let won = $state(false);
+	let settingsOpen = $state(false);
 	const finished = $derived(game.finished !== null);
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
@@ -96,43 +103,15 @@
 		});
 	});
 
-	// ---------------------------------------------------------------- the clock
+	// ---------------------------------------------------------------- saving and moves
 
-	const clock = new PlayClock(initial.elapsed);
-	const elapsed = $derived(clock.seconds);
-
-	/** Runs while the game is shown, the app is visible and the game isn't solved (here or elsewhere) */
-	$effect(() => {
-		if (finished) clock.stop();
-	});
-	$effect(() => {
-		const resume = () => {
-			if (!finished && document.visibilityState === 'visible') clock.start();
-		};
-		untrack(resume);
-		const onVisibility = () => {
-			if (document.visibilityState === 'visible') return untrack(resume);
-			clock.stop();
-			save({});
-		};
-		document.addEventListener('visibilitychange', onVisibility);
-		return () => {
-			document.removeEventListener('visibilitychange', onVisibility);
-			clock.stop();
-			save({});
-		};
-	});
-
-	// ---------------------------------------------------------------- saving
-
-	/** Saves the time played and `changes`; `finish`: the game is solved now */
+	/** Saves `changes`; `finish`: the game is solved now */
 	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
 		const id = game.id;
-		const all = { elapsed: clock.seconds, ...changes };
 		saving++;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Play', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...all, finished: t } : all, t) : d), { undoable: false }),
+			() => workspace.edit('Play', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
 		).finally(() => saving--);
 	}
 
@@ -148,11 +127,12 @@
 		progress = next;
 		hint = null;
 		saved = serializeProgress(next);
-		if (isComplete(puzzle, next)) {
-			clock.stop();
-			save({ progress: saved }, true);
+		const solved = isComplete(puzzle, next);
+		save({ progress: saved }, solved);
+		if (solved) {
 			won = true;
-		} else save({ progress: saved });
+			locked = null;
+		}
 	}
 
 	function undo() {
@@ -162,6 +142,7 @@
 		redoStack = [...redoStack, progress];
 		show(last);
 	}
+
 	function redo() {
 		const next = redoStack.at(-1);
 		if (!next || finished) return;
@@ -170,31 +151,20 @@
 		show(next);
 	}
 
-	// ---------------------------------------------------------------- input
-
-	function digit(d: Digit) {
-		if (selected === null) return;
-		if (pencil) play(toggleNote(puzzle, progress, selected, d, preferences.notes));
-		else play(enterDigit(puzzle, progress, selected, d, preferences.notes));
+	function digit(d: Digit, cell = selected) {
+		if (cell === null) return;
+		if (pencil) play(toggleNote(puzzle, progress, cell, d, settings.notes));
+		else play(enterDigit(puzzle, progress, cell, d, settings.notes));
 	}
 
-	function eraseCell() {
-		if (selected !== null) play(erase(puzzle, progress, selected));
-	}
-
-	function move(dr: number, dc: number) {
-		const cell = selected ?? 40;
-		selected = ((rowOf(cell) + dr + 9) % 9) * 9 + ((columnOf(cell) + dc + 9) % 9);
+	function tap(cell: Cell) {
+		selected = cell;
+		if (locked !== null) digit(locked, cell);
 	}
 
 	function requestHint() {
 		if (finished) return;
-		if (hint) {
-			if (stage < 3) stage = (stage + 1) as 2 | 3;
-			else play(applyHint(puzzle, progress, hint, preferences.notes));
-			return;
-		}
-		const found = findHint(puzzle, progress, preferences.notes);
+		const found = findHint(puzzle, progress, settings.notes);
 		if (!found) return;
 		hint = found;
 		stage = 1;
@@ -205,14 +175,14 @@
 	// ---------------------------------------------------------------- what's shown
 
 	const values = $derived(cellValues(puzzle, progress));
-	const notes = $derived(shownNotes(puzzle, progress, preferences.notes));
+	const notes = $derived(shownNotes(puzzle, progress, settings.notes));
 	const counts = $derived(digitCounts(puzzle, progress));
 	const wrong = $derived(
 		hint?.kind === 'mistake' && stage >= 2
 			? new Set(hint.step.cells)
-			: preferences.mistakes === 'solution'
+			: settings.mistakes === 'solution'
 				? wrongCells(puzzle, progress)
-				: preferences.mistakes === 'conflicts'
+				: settings.mistakes === 'conflicts'
 					? conflicts(puzzle, progress)
 					: new Set<Cell>(),
 	);
@@ -228,65 +198,29 @@
 			placements: stage >= 3 ? s.placements : [],
 		};
 	});
-
-	/** Killer: the selected cell's cage and its combinations (those the candidates still allow, and the rest) */
 	const cage = $derived.by(() => {
 		if (!killer || selected === null) return null;
 		const c = puzzle.cages.find((k) => k.cells.includes(selected!))!;
-		const grid = workingGrid(puzzle, progress, preferences.notes);
-		const empty = c.cells.filter((x) => !grid.values[x]);
-		const placed = c.cells.filter((x) => grid.values[x]).map((x) => grid.values[x]!);
-		const rest = c.sum - placed.reduce((s, d) => s + d, 0);
-		const used = placed.reduce((m, d) => m | (1 << (d - 1)), 0);
-		const possible = new Set(fillOptions(empty, empty.map((x) => grid.candidates[x]!), rest, true).sets);
-		const all = combinations(c.cells.length, c.sum).filter((set) => (set & used) === used);
-		return { sum: c.sum, size: c.cells.length, combos: all.map((set) => ({ text: formatCombination(set), possible: possible.has(set & ~used) })) };
+		const grid = workingGrid(puzzle, progress, settings.notes);
+		return summarizeCage(c.cells, c.sum, grid.values, grid.candidates);
 	});
-
-	let won = $state(false);
-
-	$effect(() =>
-		shortcuts.add([
-			...DIGITS.map((d) => ({ keys: [String(d)], keysLabel: '1–9', description: 'Enter the digit (a note in note mode)', group: 'Playing', visible: () => d === 1, run: () => digit(d) })),
-			{ keys: ['Backspace', 'Delete', '0'], description: 'Erase the cell', group: 'Playing', run: eraseCell },
-			{ keys: ['n'], description: 'Note mode on/off', group: 'Playing', run: () => (pencil = !pencil) },
-			{ keys: ['h'], description: 'Hint (again: more of it, then apply it)', group: 'Playing', run: requestHint },
-			{ keys: ['Escape'], description: 'Close the hint', group: 'Playing', when: () => hint !== null, run: () => (hint = null) },
-			{ keys: ['Mod+z'], description: 'Undo', group: 'Playing', run: undo },
-			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: 'Playing', run: redo },
-			{ keys: ['ArrowUp'], keysLabel: '←↑→↓', description: 'Move', group: 'Playing', repeat: true, run: () => move(-1, 0) },
-			{ keys: ['ArrowDown'], description: 'Move', group: 'Playing', visible: () => false, repeat: true, run: () => move(1, 0) },
-			{ keys: ['ArrowLeft'], description: 'Move', group: 'Playing', visible: () => false, repeat: true, run: () => move(0, -1) },
-			{ keys: ['ArrowRight'], description: 'Move', group: 'Playing', visible: () => false, repeat: true, run: () => move(0, 1) },
-		]),
-	);
-
-	const info = gameInfo(initial.kind);
-	const key = (k: string) => (touchFirst ? '' : ` (${displayKeys(k)})`);
 </script>
 
 <div class="game">
 	<div class="bar">
-		<button class="back" aria-label="Back to the menu" title="Back to the menu" onclick={onexit}>‹</button>
+		<button class="icon" aria-label="Back to the menu" title="Back to the menu" onclick={onexit}>‹</button>
 		<div class="what">
 			<strong>{info.name}</strong>
 			<span class="muted">{LEVEL_NAMES[game.level]}</span>
 		</div>
-		<span class="muted stat" title="Hints">💡 {hints}</span>
-		<span class="time" aria-label="Time played">{formatDuration(elapsed)}</span>
+		<span class="muted">{plural(hints, 'hint')}</span>
+		<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
 	</div>
 
 	<div class="play">
 		<div class="board">
-			<Board {puzzle} {values} {notes} {selected} {wrong} {highlight} onselect={(c) => (selected = c)} />
-			{#if cage}
-				<p class="cage" aria-label="Cage combinations">
-					<span class="muted">{cage.sum} in {cage.size}:</span>
-					{#each cage.combos as combo (combo.text)}
-						<span class="combo" class:out={!combo.possible}>{combo.text}</span>
-					{/each}
-				</p>
-			{/if}
+			<Board {puzzle} {values} {notes} {selected} focus={locked} {wrong} {highlight} onselect={tap} />
+			{#if cage}<CageCombos {cage} />{/if}
 		</div>
 
 		<div class="controls">
@@ -295,44 +229,39 @@
 					{hint}
 					{stage}
 					onmore={() => (stage = (stage + 1) as 2 | 3)}
-					onapply={() => hint && play(applyHint(puzzle, progress, hint, preferences.notes))}
+					onapply={() => hint && play(applyHint(puzzle, progress, hint, settings.notes))}
 					onlearn={() => hint?.technique && onlearn(hint.technique)}
 					onclose={() => (hint = null)}
 				/>
 			{/if}
 			<div class="tools">
-				<button disabled={!undoStack.length || finished} title={`Undo${key('Mod+z')}`} onclick={undo}>Undo</button>
-				<button disabled={finished} title={`Erase${key('Delete')}`} onclick={eraseCell}>Erase</button>
-				<button class:on={pencil} aria-pressed={pencil} disabled={finished} title={`Note mode${key('n')}`} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
-				{#if preferences.notes !== 'automatic'}
-					<button disabled={finished} title="Fill in every candidate as notes" onclick={() => play(fillNotes(puzzle, progress))}>Fill notes</button>
+				<button disabled={!undoStack.length || finished} onclick={undo}>Undo</button>
+				<button disabled={!redoStack.length || finished} onclick={redo}>Redo</button>
+				<button disabled={finished} onclick={() => selected !== null && play(erase(puzzle, progress, selected))}>Erase</button>
+				<button class:on={pencil} aria-pressed={pencil} disabled={finished} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
+				{#if settings.notes !== 'automatic'}
+					<button disabled={finished} onclick={() => play(fillNotes(puzzle, progress))}>Fill notes</button>
 				{/if}
-				<button class="primary" disabled={finished} title={`Hint${key('h')}`} onclick={requestHint}>Hint</button>
+				<button class="primary" disabled={finished || hint !== null} onclick={requestHint}>Hint</button>
 			</div>
-			<div class="pad" class:pencil>
-				{#each DIGITS as d (d)}
-					<button class="digit" disabled={finished} class:done={counts[d] === 9} aria-label={pencil ? `Note ${d}` : `Digit ${d}`} onclick={() => digit(d)}>
-						{d}
-						{#if !pencil}<small>{9 - counts[d]!}</small>{/if}
-					</button>
-				{/each}
-			</div>
-			{#if selected !== null}<p class="muted where">{cellName(selected)}</p>{/if}
+			<Pad {counts} {pencil} {locked} disabled={finished} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
 		</div>
 	</div>
 </div>
 
 {#if won}
 	<Modal title="Solved!" onclose={() => (won = false)}>
-		<p>
-			{info.name}, {LEVEL_NAMES[game.level]}: {formatDuration(elapsed)}{hints ? `, ${plural(hints, 'hint')}` : ', without hints'}.
-		</p>
+		<p>{info.name}, {LEVEL_NAMES[game.level]}: solved {hints ? `with ${plural(hints, 'hint')}` : 'without hints'}.</p>
 		<div class="buttons">
 			<button onclick={onexit}>Menu</button>
 			<!-- svelte-ignore a11y_autofocus -->
 			<button class="primary" autofocus onclick={onnew}>New game</button>
 		</div>
 	</Modal>
+{/if}
+
+{#if settingsOpen}
+	<GameSettingsDialog {workspace} kind={initial.kind} onclose={() => (settingsOpen = false)} />
 {/if}
 
 <style>
@@ -346,13 +275,21 @@
 		max-width: 60rem;
 		margin: 0 auto 0.5rem;
 	}
-	.back {
+	.icon {
 		border: none;
 		background: none;
 		font-size: 1.8rem;
 		line-height: 1;
 		padding: 0 0.4rem;
 		min-width: var(--tap);
+		min-height: var(--tap);
+		display: grid;
+		place-items: center;
+		color: var(--text);
+	}
+	.icon :global(svg) {
+		width: 1.3rem;
+		height: 1.3rem;
 	}
 	.what {
 		flex: 1;
@@ -363,10 +300,6 @@
 	}
 	.muted {
 		color: var(--muted);
-	}
-	.time {
-		font-variant-numeric: tabular-nums;
-		font-weight: 600;
 	}
 	.play {
 		display: grid;
@@ -380,18 +313,6 @@
 			grid-template-columns: minmax(0, min(38rem, calc(100dvh - 7rem))) 18rem;
 			align-items: start;
 		}
-	}
-	.cage {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.2rem 0.6rem;
-		margin: 0.4rem 0 0;
-		font-size: 0.9rem;
-	}
-	.combo.out {
-		color: var(--muted);
-		text-decoration: line-through;
-		opacity: 0.6;
 	}
 	.controls {
 		display: grid;
@@ -410,44 +331,6 @@
 	.tools .on {
 		background: var(--accent-soft);
 		border-color: var(--accent);
-	}
-	.pad {
-		display: grid;
-		grid-template-columns: repeat(9, 1fr);
-		gap: 0.3rem;
-	}
-	@media (min-width: 56rem) {
-		.pad {
-			grid-template-columns: repeat(3, 1fr);
-		}
-		.digit {
-			aspect-ratio: 1.3;
-		}
-	}
-	.digit {
-		position: relative;
-		font-size: 1.4rem;
-		padding: 0.3rem 0;
-		min-height: 3rem;
-		color: var(--entered);
-	}
-	.pencil .digit {
-		font-size: 1rem;
-		color: var(--muted);
-	}
-	.digit small {
-		position: absolute;
-		right: 0.25rem;
-		bottom: 0.1rem;
-		font-size: 0.65rem;
-		color: var(--muted);
-	}
-	.digit.done {
-		opacity: 0.35;
-	}
-	.where {
-		margin: 0;
-		font-size: 0.85rem;
 	}
 	.buttons {
 		display: flex;

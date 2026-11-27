@@ -6,7 +6,7 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { board, continueButton, emptyCells, enterDigit, fileAction, filled, openSettings, selectCell, waitForApp } from './app';
+import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openSettings, selectCell, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -133,10 +133,10 @@ async function importFile(page: Page) {
 
 async function chooseBackup(page: Page) {
 	await onFake(page, 'fake.dialogPath = arg', BACKUP);
-	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Choose…' }).click();
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 }
 
 /** A change: a move in the fixture's Killer Sudoku (opened from the menu if need be) */
@@ -156,7 +156,7 @@ test.beforeEach(async ({ page }) => {
 test('import with a preview, and export where the user chooses', async ({ page }) => {
 	await importFile(page);
 	await expect((await openSettings(page)).getByRole('button', { name: 'Undo import' })).toBeVisible();
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 
 	await move(page);
 	await onFake(page, 'fake.dialogPath = arg', '/home/user/export');
@@ -230,11 +230,11 @@ test('changes made before restarting are backed up after the restart', async ({ 
 test('the backup can be turned off', async ({ page }) => {
 	await importFile(page);
 	await chooseBackup(page);
-	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings.getByRole('button', { name: 'Turn off' }).click();
 	await expect(settings.getByRole('button', { name: 'Choose…' })).toBeVisible();
-	await page.keyboard.press('Escape');
+	await closeSettings(page);
 	const writes = (await fakeState(page)).writes.length;
 	await move(page);
 	// (the backup would be written 3 s after the change)
@@ -243,7 +243,7 @@ test('the backup can be turned off', async ({ page }) => {
 });
 
 test('the settings say where the app keeps its data', async ({ page }) => {
-	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	await expect(page.getByRole('dialog')).toContainText('Data folder (portable)');
 	await expect(page.getByRole('dialog')).toContainText('/home/me/Cogito-data');
 });

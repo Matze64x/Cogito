@@ -1,12 +1,11 @@
 <!--
 	A modal dialog: traps the focus, closes on Escape, and returns the focus where it was when it
-	closes. While it's open, only shortcuts marked `inDialog` apply. Enter in a dropdown submits the
+	closes. Enter in a dropdown submits the
 	dialog's form like in a text field (browsers don't do that by themselves). A held Enter doesn't
 	repeat: one press, one submit (else holding it submitted once per key repeat).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { shortcuts } from '../shortcuts.svelte';
 
 	let {
 		title,
@@ -39,14 +38,12 @@
 		if (focused instanceof HTMLElement && dialog.contains(focused)) focused.blur();
 	}
 	$effect(() => {
-		const closeScope = shortcuts.openDialog();
 		dialog.showModal();
 		// Without a field marked `autofocus` (where data is entered), the dialog itself takes the
 		// focus: browsers would focus its first control (e.g. a dropdown in Settings) on their own.
 		if (!dialog.querySelector('[autofocus]')) dialog.focus();
 		return () => {
 			unmounting = true;
-			closeScope();
 			releaseFocus();
 			dialog.close();
 		};
@@ -73,7 +70,7 @@
 	{#if closeButton}
 		<div class="title-bar">
 			<h2 {id}>{title}</h2>
-			<button type="button" class="close" aria-label="Close" title="Close (Esc)" onclick={onclose}>×</button>
+			<button type="button" class="close" aria-label="Close" title="Close" onclick={onclose}>×</button>
 		</div>
 	{:else}
 		<h2 {id}>{title}</h2>

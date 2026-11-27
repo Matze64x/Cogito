@@ -8,7 +8,9 @@ import {
 	parseCogito,
 	planImport,
 	serializeCogito,
-	setPreferences,
+	completeLesson,
+	setSetting,
+	settingsOf,
 	updateGame,
 	type CogitoData,
 	type UtcSeconds,
@@ -23,12 +25,12 @@ describe('edits', () => {
 	it('adds, updates and deletes games, stamping changes', () => {
 		const { data, id } = addGame(EMPTY_DATA, { kind: 'killer', level: 'hard', puzzle: KILLER, progress: START }, T);
 		expect(data.games).toHaveLength(1);
-		expect(data.games[0]).toMatchObject({ id, kind: 'killer', level: 'hard', elapsed: 0, hints: 0, started: T, finished: null, edited: T });
-		const played = updateGame(data, id, { elapsed: 30, hints: 1 }, at(5));
-		expect(played.games[0]).toMatchObject({ elapsed: 30, hints: 1, edited: at(5) });
-		expect(updateGame(played, id, { elapsed: 30 }, at(9))).toBe(played);
+		expect(data.games[0]).toMatchObject({ id, kind: 'killer', level: 'hard', hints: 0, started: T, finished: null, edited: T });
+		const played = updateGame(data, id, { hints: 1 }, at(5));
+		expect(played.games[0]).toMatchObject({ hints: 1, edited: at(5) });
+		expect(updateGame(played, id, { hints: 1 }, at(9))).toBe(played);
 		// a clock that is behind still stamps a change as later
-		expect(updateGame(played, id, { elapsed: 31 }, T).games[0]!.edited).toBe(at(6));
+		expect(updateGame(played, id, { hints: 2 }, T).games[0]!.edited).toBe(at(6));
 		expect(deleteGame(played, id).games).toEqual([]);
 	});
 
@@ -36,13 +38,22 @@ describe('edits', () => {
 		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: KILLER, progress: START }, T)).toThrow();
 		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: 'nonsense' }, T)).toThrow();
 		const { data, id } = addGame(EMPTY_DATA, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: START }, T);
-		expect(() => updateGame(data, id, { elapsed: -1 }, T)).toThrow();
+		expect(() => updateGame(data, id, { hints: -1 }, T)).toThrow();
 	});
 
-	it('changes the preferences', () => {
-		const changed = setPreferences(EMPTY_DATA, { notes: 'automatic' }, T);
-		expect(changed.preferences).toEqual({ mistakes: 'conflicts', notes: 'automatic', edited: T });
-		expect(setPreferences(changed, { notes: 'automatic' }, at(1))).toBe(changed);
+	it('changes one game kind’s settings', () => {
+		const changed = setSetting(EMPTY_DATA, 'killer', 'notes', 'automatic', T);
+		expect(settingsOf(changed, 'killer')).toEqual({ mistakes: 'conflicts', notes: 'automatic' });
+		expect(settingsOf(changed, 'sudoku')).toEqual({ mistakes: 'conflicts', notes: 'assisted' });
+		expect(setSetting(changed, 'killer', 'notes', 'automatic', at(1))).toBe(changed);
+		expect(() => setSetting(EMPTY_DATA, 'killer', 'notes', 'sometimes', T)).toThrow();
+	});
+
+	it('completes lessons once', () => {
+		const done = completeLesson(EMPTY_DATA, 'sudoku', 'x-wing', T);
+		expect(done.lessons).toEqual([{ kind: 'sudoku', lesson: 'x-wing', completed: T }]);
+		expect(completeLesson(done, 'sudoku', 'x-wing', at(1))).toBe(done);
+		expect(() => completeLesson(EMPTY_DATA, 'sudoku', 'rule-of-45', T)).toThrow();
 	});
 });
 
@@ -61,6 +72,19 @@ describe('file format', () => {
 		}
 	});
 
+	it('reads version 1: shared preferences become every game’s settings, time played is dropped', () => {
+		const game = serializeCogito(addNamed(EMPTY_DATA, 'x', T)).split('\n').find((l) => l.includes('"puzzle"'))!.trim().replace('"hints"', '"elapsed": 120, "hints"');
+		const v1 = `{"version": 1, "preferences": {"mistakes": "off", "notes": "manual", "edited": "2027-01-15T08:00:00Z"}, "games": [${game}]}`;
+		const parsed = parseCogito(v1);
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.warnings).toEqual([]);
+		expect(settingsOf(parsed.data, 'sudoku')).toEqual({ mistakes: 'off', notes: 'manual' });
+		expect(settingsOf(parsed.data, 'killer')).toEqual({ mistakes: 'off', notes: 'manual' });
+		expect(parsed.data.games).toHaveLength(1);
+		expect(parseCogito('{"version": 1, "preferences": {"mistakes": "conflicts", "notes": "assisted", "edited": null}, "games": []}')).toMatchObject({ ok: true, data: EMPTY_DATA });
+	});
+
 	it('reports problems with their location', () => {
 		const data = addNamed(EMPTY_DATA, 'x', T);
 		const text = serializeCogito(data);
@@ -71,8 +95,8 @@ describe('file format', () => {
 		expect(broken('"kind": "sudoku"', '"kind": "chess"')).toEqual(['games[0].kind']);
 		expect(broken('"level": "easy"', '"level": "insane"')).toEqual(['games[0].level']);
 		expect(broken(`"puzzle": "${SUDOKU}"`, `"puzzle": "${SUDOKU.replace(/\d/, '0')}"`)).toEqual(['games[0].puzzle']);
-		expect(broken('"hints": 0', '"hints": 0.5')).toEqual(['games[0].hints']);
-		expect(broken('"version": 1', '"version": 2')).toEqual(['version']);
+		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['games[0].hints']);
+		expect(broken('"version": 2', '"version": 3')).toEqual(['version']);
 		expect(parseCogito('not json').ok).toBe(false);
 	});
 });
@@ -116,10 +140,15 @@ describe('merge', () => {
 		}
 	});
 
-	it('merges the preferences field by field', () => {
-		const ours = setPreferences(EMPTY_DATA, { notes: 'manual' }, at(1));
-		const theirs = setPreferences(EMPTY_DATA, { mistakes: 'off' }, at(2));
-		expect(merge(EMPTY_DATA, ours, theirs).data.preferences).toEqual({ mistakes: 'off', notes: 'manual', edited: at(2) });
+	it('merges settings value by value, and combines completed lessons', () => {
+		const base = setSetting(EMPTY_DATA, 'sudoku', 'notes', 'automatic', T);
+		const ours = completeLesson(setSetting(base, 'sudoku', 'notes', 'manual', at(1)), 'sudoku', 'pointing', at(1));
+		const theirs = completeLesson(setSetting(setSetting(base, 'sudoku', 'mistakes', 'off', at(2)), 'killer', 'mistakes', 'solution', at(2)), 'sudoku', 'pointing', at(3));
+		const merged = merge(base, ours, theirs).data;
+		expect(settingsOf(merged, 'sudoku')).toEqual({ mistakes: 'off', notes: 'manual' });
+		expect(settingsOf(merged, 'killer')).toEqual({ mistakes: 'solution', notes: 'assisted' });
+		expect(merged.lessons).toEqual([{ kind: 'sudoku', lesson: 'pointing', completed: at(1) }]);
+		expect(merge(base, theirs, ours).data).toEqual(merged);
 	});
 });
 

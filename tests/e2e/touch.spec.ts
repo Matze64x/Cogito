@@ -1,6 +1,6 @@
 /** The phone: playing by taps, on a narrow screen that never zooms (iPhone project only). */
 import { expect, test } from '@playwright/test';
-import { board, card, cellPosition, continueButton, emptyCells, filled, startGame, waitForApp } from './app';
+import { board, card, cellPosition, continueButton, emptyCells, expectSelected, filled, startGame, waitForApp } from './app';
 
 test.skip(({ hasTouch }) => !hasTouch, 'touch only');
 
@@ -16,7 +16,7 @@ test('a game by taps: a cell, then a digit or a note from the pad, a hint, and b
 
 	const [[r1, c1], [r2, c2]] = (await emptyCells(page)) as [[number, number], [number, number]];
 	await board(page).tap({ position: await cellPosition(board(page), r1, c1) });
-	await expect(page.locator('.where')).toHaveText(`R${r1}C${c1}`);
+	await expectSelected(page, r1, c1);
 	await page.getByRole('button', { name: 'Digit 6', exact: true }).tap();
 	await expect(filled(page, r1, c1, 6)).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).tap();
@@ -24,7 +24,7 @@ test('a game by taps: a cell, then a digit or a note from the pad, a hint, and b
 
 	// notes
 	await board(page).tap({ position: await cellPosition(board(page), r2, c2) });
-	await expect(page.locator('.where')).toHaveText(`R${r2}C${c2}`);
+	await expectSelected(page, r2, c2);
 	await page.getByRole('button', { name: 'Notes off' }).tap();
 	await page.getByRole('button', { name: 'Note 3', exact: true }).tap();
 	await expect(board(page).locator('text.note')).toHaveText(['3']);

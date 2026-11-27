@@ -23,6 +23,7 @@
 		values,
 		notes,
 		selected,
+		focus = null,
 		wrong,
 		highlight = null,
 		onselect,
@@ -33,6 +34,8 @@
 		/** Per cell: the notes shown */
 		notes: readonly DigitSet[];
 		selected: Cell | null;
+		/** A digit to highlight everywhere (e.g. locked on the pad); else the selected cell's */
+		focus?: Digit | null;
 		/** Cells to mark as mistakes */
 		wrong: ReadonlySet<Cell>;
 		highlight?: BoardHighlight | null;
@@ -46,7 +49,7 @@
 	const x = (c: Cell) => columnOf(c) * SIZE;
 	const y = (c: Cell) => rowOf(c) * SIZE;
 
-	const selectedDigit = $derived(selected !== null ? values[selected] : 0);
+	const selectedDigit = $derived(focus ?? (selected !== null ? values[selected] : 0));
 	const peers = $derived(
 		new Set(selected === null ? [] : CELLS.filter((c) => c !== selected && (rowOf(c) === rowOf(selected) || columnOf(c) === columnOf(selected) || boxOf(c) === boxOf(selected)))),
 	);

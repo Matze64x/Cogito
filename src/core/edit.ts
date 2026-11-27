@@ -1,7 +1,7 @@
 /**
  * Changes to the data, as pure functions (old data in, new data out). They keep the invariants the
  * file format and the merge rely on:
- * - new games get fresh random ids; games stay sorted (`compareGames`)
+ * - new games get fresh random ids; lists stay sorted (`compareGames`, `compareSettings`, `compareLessons`)
  * - `edited` is set on every change of a record, and only then; it never goes back (a device whose
  *   clock is behind still stamps its change as later than the version it changed)
  * - an operation that changes nothing returns the same `data` object
@@ -11,7 +11,7 @@
 import { gameInfo, type GameKind, type Level } from '../games/catalog';
 import type { UtcSeconds } from './dates';
 import { newId, type Id } from './ids';
-import { compareGames, isCount, type CogitoData, type Game, type Preferences } from './model';
+import { compareGames, compareLessons, compareSettings, isCount, isLessonDone, settingsOf, type CogitoData, type Game } from './model';
 
 export class EditError extends Error {}
 
@@ -33,20 +33,20 @@ export function addGame(data: CogitoData, game: NewGame, now: UtcSeconds): { dat
 	if (!info.levels.includes(game.level)) throw new EditError(`Unknown level ${game.level}`);
 	if (!info.isValidPuzzle(game.puzzle) || !info.isValidProgress(game.progress, game.puzzle)) throw new EditError('Invalid puzzle');
 	const id = newId(new Set(data.games.map((g) => g.id)));
-	const added: Game = { id, ...game, elapsed: 0, hints: 0, started: now, finished: null, edited: now };
+	const added: Game = { id, ...game, hints: 0, started: now, finished: null, edited: now };
 	return { data: { ...data, games: [...data.games, added].sort(compareGames) }, id };
 }
 
-export type GameChanges = Partial<Pick<Game, 'progress' | 'elapsed' | 'hints' | 'finished'>>;
+export type GameChanges = Partial<Pick<Game, 'progress' | 'hints' | 'finished'>>;
 
-/** Changes a game's progress, time, hints or finish */
+/** Changes a game's progress, hints or finish */
 export function updateGame(data: CogitoData, id: Id, changes: GameChanges, now: UtcSeconds): CogitoData {
 	const index = data.games.findIndex((g) => g.id === id);
 	if (index === -1) throw new EditError('This game no longer exists.');
 	const game = data.games[index]!;
 	const next = { ...game, ...changes };
-	if (next.progress === game.progress && next.elapsed === game.elapsed && next.hints === game.hints && next.finished === game.finished) return data;
-	if (!isCount(next.elapsed) || !isCount(next.hints)) throw new EditError('Invalid count');
+	if (next.progress === game.progress && next.hints === game.hints && next.finished === game.finished) return data;
+	if (!isCount(next.hints)) throw new EditError('Invalid count');
 	if (!gameInfo(game.kind).isValidProgress(next.progress, game.puzzle)) throw new EditError('Invalid progress');
 	const games = data.games.slice();
 	games[index] = { ...next, edited: stamp(now, game.edited) };
@@ -58,9 +58,20 @@ export function deleteGame(data: CogitoData, id: Id): CogitoData {
 	return games.length === data.games.length ? data : { ...data, games };
 }
 
-export function setPreferences(data: CogitoData, changes: Partial<Pick<Preferences, 'mistakes' | 'notes'>>, now: UtcSeconds): CogitoData {
-	const p = data.preferences;
-	const next = { ...p, ...changes };
-	if (next.mistakes === p.mistakes && next.notes === p.notes) return data;
-	return { ...data, preferences: { ...next, edited: stamp(now, p.edited) } };
+/** Sets one of a game kind's settings */
+export function setSetting(data: CogitoData, kind: GameKind, key: string, value: string, now: UtcSeconds): CogitoData {
+	const def = gameInfo(kind).settings.find((d) => d.key === key);
+	if (!def || !def.options.some((o) => o.value === value)) throw new EditError(`Invalid setting ${key}: ${value}`);
+	const values = settingsOf(data, kind);
+	if (values[key] === value) return data;
+	const previous = data.settings.find((s) => s.kind === kind);
+	const changed = { kind, values: { ...values, [key]: value }, edited: stamp(now, previous?.edited ?? null) };
+	return { ...data, settings: [...data.settings.filter((s) => s.kind !== kind), changed].sort(compareSettings) };
+}
+
+/** Marks a tutorial lesson as completed (the first time counts) */
+export function completeLesson(data: CogitoData, kind: GameKind, lesson: string, now: UtcSeconds): CogitoData {
+	if (!gameInfo(kind).lessons.includes(lesson)) throw new EditError(`Unknown lesson ${lesson}`);
+	if (isLessonDone(data, kind, lesson)) return data;
+	return { ...data, lessons: [...data.lessons, { kind, lesson, completed: now }].sort(compareLessons) };
 }

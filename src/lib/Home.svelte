@@ -1,8 +1,9 @@
-<!-- The menu: each game with its current game to continue, new games by level, the guide, and stats. -->
+<!-- The menu: each game with its current game to continue, new games by level, its lessons, settings and stats. -->
 <script lang="ts">
-	import { currentGame, type Game } from '../core';
+	import { currentGame, isLessonDone, type Game } from '../core';
 	import { GAMES, LEVEL_NAMES, type GameKind, type Level } from '../games/catalog';
-	import { formatDuration } from './display';
+	import GameSettingsDialog from './GameSettingsDialog.svelte';
+	import GearIcon from './ui/GearIcon.svelte';
 	import type { Workspace } from './workspace.svelte';
 
 	let {
@@ -10,41 +11,40 @@
 		starting,
 		onplay,
 		onnew,
-		onguide,
+		onlearn,
 	}: {
 		workspace: Workspace;
 		/** The game being prepared (its puzzle is being made), if any */
 		starting: { kind: GameKind; level: Level } | null;
 		onplay: (game: Game) => void;
 		onnew: (kind: GameKind, level: Level) => void;
-		onguide: (kind: GameKind) => void;
+		onlearn: (kind: GameKind) => void;
 	} = $props();
 
-	/** "3 solved (1 without hints) · Easy best 5:12 · Hard best 21:40" */
-	function summary(levels: readonly Level[], s: ReturnType<typeof stats>): string {
-		const best = levels.filter((l) => s.best.has(l)).map((l) => `${LEVEL_NAMES[l]} best ${formatDuration(s.best.get(l)!)}`);
-		return [`${s.solved} solved${s.clean ? ` (${s.clean} without hints)` : ''}`, ...best].join(' · ');
-	}
+	let settingsFor = $state<GameKind | null>(null);
 
-	function stats(kind: GameKind) {
+	/** "12 solved, 5 without hints" */
+	function solvedText(kind: GameKind): string | null {
 		const solved = workspace.data.games.filter((g) => g.kind === kind && g.finished !== null);
-		const best = new Map<Level, number>();
-		for (const g of solved) best.set(g.level, Math.min(best.get(g.level) ?? Infinity, g.elapsed));
-		return { solved: solved.length, clean: solved.filter((g) => g.hints === 0).length, best };
+		if (!solved.length) return null;
+		const clean = solved.filter((g) => g.hints === 0).length;
+		return `${solved.length} solved${clean ? `, ${clean} without hints` : ''}`;
 	}
 </script>
 
 <div class="home">
 	{#each GAMES as info (info.kind)}
 		{@const current = currentGame(workspace.data, info.kind)}
-		{@const s = stats(info.kind)}
+		{@const learned = info.lessons.filter((l) => isLessonDone(workspace.data, info.kind, l)).length}
+		{@const solved = solvedText(info.kind)}
 		<section class="card" aria-label={info.name}>
-			<h2>{info.name}</h2>
+			<div class="head">
+				<h2>{info.name}</h2>
+				<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
+			</div>
 			<p class="muted">{info.tagline}</p>
 			{#if current}
-				<button class="primary continue" onclick={() => onplay(current)}>
-					Continue · {LEVEL_NAMES[current.level]} · {formatDuration(current.elapsed)}
-				</button>
+				<button class="primary continue" onclick={() => onplay(current)}>Continue · {LEVEL_NAMES[current.level]}</button>
 			{/if}
 			<div class="levels" role="group" aria-label={`New ${info.name}`}>
 				<span class="muted label">New game</span>
@@ -55,14 +55,16 @@
 				{/each}
 			</div>
 			<div class="foot">
-				<button class="link" onclick={() => onguide(info.kind)}>How to play & techniques</button>
-				{#if s.solved}
-					<span class="muted stats">{summary(info.levels, s)}</span>
-				{/if}
+				<button class="link" onclick={() => onlearn(info.kind)}>Learn · {learned} / {info.lessons.length} lessons</button>
+				{#if solved}<span class="muted stats">{solved}</span>{/if}
 			</div>
 		</section>
 	{/each}
 </div>
+
+{#if settingsFor}
+	<GameSettingsDialog {workspace} kind={settingsFor} onclose={() => (settingsFor = null)} />
+{/if}
 
 <style>
 	.home {
@@ -80,9 +82,28 @@
 		display: grid;
 		gap: 0.6rem;
 	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
 	h2 {
 		margin: 0;
 		font-size: 1.3rem;
+	}
+	.icon {
+		border: none;
+		background: none;
+		color: var(--muted);
+		min-width: var(--tap);
+		min-height: var(--tap);
+		padding: 0;
+		display: grid;
+		place-items: center;
+	}
+	.icon :global(svg) {
+		width: 1.2rem;
+		height: 1.2rem;
 	}
 	p {
 		margin: 0;

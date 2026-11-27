@@ -2,8 +2,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Waits until the data is loaded: only then do shortcuts and the file actions work. The pages
- * (menu, game, guide) are only shown once it is; each has a button.
+ * Waits until the data is loaded: only then do the file actions work. The pages (menu, game,
+ * lessons) are only shown once it is; each has a button.
  */
 export async function waitForApp(page: Page) {
 	await expect(page.locator('main').getByRole('button').first()).toBeVisible();
@@ -11,10 +11,17 @@ export async function waitForApp(page: Page) {
 
 /** Opens the settings */
 export async function openSettings(page: Page) {
-	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	await expect(dialog).toBeVisible();
 	return dialog;
+}
+
+/** Closes the settings with Done */
+export async function closeSettings(page: Page) {
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
+	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(dialog).toBeHidden();
 }
 
 /** Clicks one of the file actions, which are in the settings (the dialog closes) */
@@ -30,7 +37,7 @@ export type GameName = 'Sudoku' | 'Killer Sudoku';
 /** A game's card in the menu */
 export const card = (page: Page, game: GameName) => page.getByRole('region', { name: game, exact: true });
 
-/** The card's "Continue · <level> · <time>" button (there while a game is unfinished) */
+/** The card's "Continue · <level>" button (there while a game is unfinished) */
 export const continueButton = (page: Page, game: GameName) => card(page, game).getByRole('button', { name: /^Continue · / });
 
 /** Starts a new game from the menu and waits for its board */
@@ -62,10 +69,19 @@ export async function cellPosition(boardLocator: Locator, row: number, column: n
 	return { x: at(column) * box.width, y: at(row) * box.height };
 }
 
+/** The selected cell's frame on the board */
+export const cursor = (page: Page) => board(page).locator('rect.cursor');
+
+/** Expects the cell at the 1-based row and column to be selected */
+export async function expectSelected(page: Page, row: number, column: number) {
+	await expect(cursor(page)).toHaveAttribute('x', String((column - 1) * 100 + 3));
+	await expect(cursor(page)).toHaveAttribute('y', String((row - 1) * 100 + 3));
+}
+
 /** Selects a cell with a click (the board selects on pointerdown) */
 export async function selectCell(page: Page, row: number, column: number) {
 	await board(page).click({ position: await cellPosition(board(page), row, column) });
-	await expect(page.locator('.where')).toHaveText(`R${row}C${column}`);
+	await expectSelected(page, row, column);
 }
 
 /** A move: the first empty cell gets `digit` from the pad. Returns the cell. */
@@ -77,7 +93,21 @@ export async function enterDigit(page: Page, digit = 1): Promise<[number, number
 	return [row, column];
 }
 
-/** Back from a game (or the guide) to the menu */
+/** Opens a game's own settings with its gear button (on its menu card, or in the game) */
+export async function openGameSettings(page: Page, game: GameName) {
+	await page.getByRole('button', { name: `${game} settings`, exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `${game} settings` });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/** Closes a dialog with its Done button */
+export async function done(dialog: Locator) {
+	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
+
+/** Back from a game (or the lessons) to the menu */
 export async function backToMenu(page: Page) {
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(card(page, 'Sudoku')).toBeVisible();

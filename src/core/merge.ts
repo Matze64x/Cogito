@@ -12,14 +12,15 @@
  * Timestamps can tie: then a fixed order of the contents decides. So the merged data doesn't
  * depend on which device merges, and merging the result again with either side changes nothing.
  *
- * The preferences merge field by field: changed on one side only -> that change; changed
+ * A game kind's settings merge value by value: changed on one side only -> that change; changed
  * differently on both -> the side edited later. Their `edited` is the later of both sides'.
+ * Completed lessons are only ever added: both sides' are combined (the earlier completion stays).
  *
  * Without a common base nothing counts as deleted: both versions are combined.
  * Inputs must be valid on their own (as produced by `parseCogito` or `edit.ts`).
  */
 import { canonicalString, deepEqual } from './equal';
-import { compareGames, EMPTY_DATA, type CogitoData, type Game, type Preferences } from './model';
+import { compareGames, compareLessons, compareSettings, EMPTY_DATA, lessonKey, type CogitoData, type Game, type GameSettings, type Lesson } from './model';
 
 export type ConflictReason = 'changed-on-both-sides' | 'deleted-and-changed';
 
@@ -75,24 +76,47 @@ function mergeGames(base: readonly Game[], ours: readonly Game[], theirs: readon
 	return { merged, conflicts };
 }
 
-function mergePreferences(base: Preferences | null, ours: Preferences, theirs: Preferences): Preferences {
-	// (never edited counts as the earliest)
-	const byTime = (ours.edited ?? -Infinity) - (theirs.edited ?? -Infinity);
-	const field = <T>(o: T, t: T, b: T | undefined): T => {
-		if (o === t) return o;
-		if (base && o === b) return t;
-		if (base && t === b) return o;
-		return compareVersions(Number.isNaN(byTime) ? 0 : byTime, o, t) > 0 ? o : t;
-	};
-	const edited = ours.edited === null ? theirs.edited : theirs.edited === null ? ours.edited : (Math.max(ours.edited, theirs.edited) as Preferences['edited']);
-	return { mistakes: field(ours.mistakes, theirs.mistakes, base?.mistakes), notes: field(ours.notes, theirs.notes, base?.notes), edited };
+/** One kind's settings merged value by value (see the header); either side may have none (the defaults) */
+function mergeSettingsOf(base: GameSettings | undefined, ours: GameSettings | undefined, theirs: GameSettings | undefined): GameSettings | undefined {
+	if (!ours || !theirs) return ours ?? theirs;
+	if (deepEqual(ours, theirs)) return ours;
+	const byTime = ours.edited - theirs.edited;
+	const keys = [...new Set([...Object.keys(ours.values), ...Object.keys(theirs.values)])].sort();
+	const values = Object.fromEntries(
+		keys.map((key) => {
+			const [o, t, b] = [ours.values[key]!, theirs.values[key]!, base?.values[key]];
+			if (o === t || t === b) return [key, o];
+			if (o === b) return [key, t];
+			return [key, compareVersions(byTime, o, t) > 0 ? o : t];
+		}),
+	);
+	return { kind: ours.kind, values, edited: Math.max(ours.edited, theirs.edited) as GameSettings['edited'] };
+}
+
+function mergeSettings(base: readonly GameSettings[], ours: readonly GameSettings[], theirs: readonly GameSettings[]): GameSettings[] {
+	const find = (list: readonly GameSettings[], kind: string) => list.find((s) => s.kind === kind);
+	const kinds = new Set([...ours, ...theirs].map((s) => s.kind));
+	return [...kinds].map((k) => mergeSettingsOf(find(base, k), find(ours, k), find(theirs, k))!).sort(compareSettings);
+}
+
+function mergeLessons(ours: readonly Lesson[], theirs: readonly Lesson[]): Lesson[] {
+	const result = new Map<string, Lesson>();
+	for (const l of [...ours, ...theirs]) {
+		const known = result.get(lessonKey(l));
+		if (!known || l.completed < known.completed) result.set(lessonKey(l), l);
+	}
+	return [...result.values()].sort(compareLessons);
 }
 
 /** Merges `ours` and `theirs`, which both derive from `base` (null if there is no common version yet). */
 export function merge(base: CogitoData | null, ours: CogitoData, theirs: CogitoData): MergeResult {
 	const games = mergeGames((base ?? EMPTY_DATA).games, ours.games, theirs.games);
 	return {
-		data: { preferences: mergePreferences(base?.preferences ?? null, ours.preferences, theirs.preferences), games: games.merged.sort(compareGames) },
+		data: {
+			settings: mergeSettings((base ?? EMPTY_DATA).settings, ours.settings, theirs.settings),
+			games: games.merged.sort(compareGames),
+			lessons: mergeLessons(ours.lessons, theirs.lessons),
+		},
 		conflicts: { games: games.conflicts },
 	};
 }

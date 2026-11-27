@@ -2,9 +2,9 @@
  * Test data: fixed puzzles, games that carry a readable name (for sync and merge scenarios), and
  * seeded random data and edits (for property tests).
  */
-import { addGame, deleteGame, EMPTY_DATA, setPreferences, updateGame, type CogitoData, type Game, type Id, type UtcSeconds } from '../../src/core';
+import { addGame, completeLesson, deleteGame, EMPTY_DATA, setSetting, updateGame, type CogitoData, type Game, type Id, type UtcSeconds } from '../../src/core';
 import { generateKiller, generateSudoku } from '../../src/games/sudoku/generator';
-import { emptyProgress, enterDigit, parseProgress, serializeProgress } from '../../src/games/sudoku/progress';
+import { emptyProgress, enterDigit, parseProgress, serializeProgress, sudokuSettingDefs } from '../../src/games/sudoku/progress';
 import { parsePuzzle, serializePuzzle } from '../../src/games/sudoku/puzzle';
 import { Random } from '../../src/games/sudoku/random';
 import type { Digit } from '../../src/games/sudoku/geometry';
@@ -13,7 +13,7 @@ export const SUDOKU = serializePuzzle(generateSudoku('easy', new Random(1)).puzz
 export const KILLER = serializePuzzle(generateKiller('easy', new Random(2)).puzzle);
 export const START = serializeProgress(emptyProgress());
 
-// A game's "name" (for readable scenarios) is kept in its `elapsed` seconds: each name gets a number
+// A game's "name" (for readable scenarios) is kept in its hint count: each name gets a number
 const names: string[] = [];
 function code(name: string): number {
 	let i = names.indexOf(name);
@@ -22,16 +22,16 @@ function code(name: string): number {
 }
 
 export function nameOf(game: Game): string {
-	return names[game.elapsed - 1] ?? `#${game.elapsed}`;
+	return names[game.hints - 1] ?? `#${game.hints}`;
 }
 
 export function addNamed(data: CogitoData, name: string, now: UtcSeconds): CogitoData {
 	const added = addGame(data, { kind: 'sudoku', level: 'easy', puzzle: SUDOKU, progress: START }, now);
-	return updateGame(added.data, added.id, { elapsed: code(name) }, now);
+	return updateGame(added.data, added.id, { hints: code(name) }, now);
 }
 
 export function rename(data: CogitoData, id: Id, name: string, now: UtcSeconds): CogitoData {
-	return updateGame(data, id, { elapsed: code(name) }, now);
+	return updateGame(data, id, { hints: code(name) }, now);
 }
 
 export function findNamed(data: CogitoData, name: string): Game {
@@ -55,17 +55,22 @@ export function randomData(seed: number): CogitoData {
 	return data;
 }
 
-/** A seeded random change: add, play, finish or delete a game, or change a preference */
+/** A seeded random change: add, play, finish or delete a game, change a setting, complete a lesson */
 export function randomEdit(data: CogitoData, seed: number): CogitoData {
 	const random = new Random(seed);
 	const now = (1_800_000_000 + random.int(1000)) as UtcSeconds;
 	const r = random.next();
 	const game = data.games.length ? random.pick(data.games) : null;
 	if (!game || r < 0.25) return addGame(data, randomNew(random), now).data;
-	if (r < 0.65) return updateGame(data, game.id, { progress: randomMove(game, random), elapsed: game.elapsed + random.int(60) }, now);
-	if (r < 0.75) return updateGame(data, game.id, { finished: now, hints: game.hints + random.int(2) }, now);
-	if (r < 0.9) return deleteGame(data, game.id);
-	return setPreferences(data, { mistakes: random.pick(['off', 'conflicts', 'solution'] as const), notes: random.pick(['manual', 'assisted', 'automatic'] as const) }, now);
+	if (r < 0.6) return updateGame(data, game.id, { progress: randomMove(game, random) }, now);
+	if (r < 0.7) return updateGame(data, game.id, { finished: now, hints: game.hints + random.int(2) }, now);
+	if (r < 0.82) return deleteGame(data, game.id);
+	const kind = random.pick(['sudoku', 'killer'] as const);
+	if (r < 0.92) {
+		const def = random.pick(sudokuSettingDefs(kind === 'killer'));
+		return setSetting(data, kind, def.key, random.pick(def.options).value, now);
+	}
+	return completeLesson(data, kind, random.pick(['hidden-single', 'naked-single', 'pointing', 'x-wing']), now);
 }
 
 function randomNew(random: Random) {

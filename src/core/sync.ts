@@ -8,7 +8,7 @@
  */
 import { deepEqual } from './equal';
 import { byId, merge, type MergeResult } from './merge';
-import { EMPTY_DATA, type CogitoData } from './model';
+import { EMPTY_DATA, lessonKey, type CogitoData } from './model';
 
 export interface ChangeCounts {
 	readonly added: number;
@@ -18,27 +18,31 @@ export interface ChangeCounts {
 
 export interface ChangeSummary {
 	readonly games: ChangeCounts;
-	/** Whether the preferences changed */
-	readonly preferences: boolean;
+	/** The game kinds whose settings changed */
+	readonly settings: number;
+	/** Lessons newly completed */
+	readonly lessons: number;
 }
 
 /** What changed from `before` to `after` */
 export function summarizeChanges(before: CogitoData | null, after: CogitoData): ChangeSummary {
-	const [b, a] = [byId((before ?? EMPTY_DATA).games), byId(after.games)];
-	const [bp, ap] = [(before ?? EMPTY_DATA).preferences, after.preferences];
+	const b0 = before ?? EMPTY_DATA;
+	const [b, a] = [byId(b0.games), byId(after.games)];
+	const lessonKeys = new Set(b0.lessons.map(lessonKey));
 	return {
 		games: {
 			added: [...a.keys()].filter((k) => !b.has(k)).length,
 			changed: [...a].filter(([k, g]) => b.has(k) && !deepEqual(b.get(k), g)).length,
 			deleted: [...b.keys()].filter((k) => !a.has(k)).length,
 		},
-		preferences: bp.mistakes !== ap.mistakes || bp.notes !== ap.notes,
+		settings: after.settings.filter((s) => !deepEqual(s.values, b0.settings.find((x) => x.kind === s.kind)?.values)).length,
+		lessons: after.lessons.filter((l) => !lessonKeys.has(lessonKey(l))).length,
 	};
 }
 
 export function totalChanges(summary: ChangeSummary): number {
 	const g = summary.games;
-	return g.added + g.changed + g.deleted + (summary.preferences ? 1 : 0);
+	return g.added + g.changed + g.deleted + summary.settings + summary.lessons;
 }
 
 export interface ImportPlan {

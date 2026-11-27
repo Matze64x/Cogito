@@ -81,18 +81,8 @@ export function findHint(puzzle: SudokuPuzzle, p: SudokuProgress, mode: NotesMod
 	const grid = workingGrid(puzzle, p, mode);
 	const step = findStep(grid);
 	if (step) {
-		const placing = step.placements.length > 0;
 		const unnoted = mode !== 'automatic' && step.eliminations.some((e) => p.notes[e.cell] === 0);
-		return {
-			kind: 'step',
-			title: techniqueById(step.technique).name,
-			technique: step.technique,
-			nudge: step.nudge,
-			explanation: step.explanation,
-			result: placing ? step.placements.map((x) => `${cellName(x.cell)} is ${x.digit}.`).join(' ') : capital(`${describeEliminations(step.eliminations)}.`),
-			step,
-			tip: unnoted ? 'Tip: write the candidates as notes (Fill notes) to keep track of eliminations like this one.' : null,
-		};
+		return stepHint(step, unnoted ? 'Tip: write the candidates as notes (Fill notes) to keep track of eliminations like this one.' : null);
 	}
 	// nothing found (only with techniques beyond the guide): give the cell with the fewest candidates
 	const open = CELLS.filter((c) => !values[c]).sort((a, b) => size(grid.candidates[a]!) - size(grid.candidates[b]!));
@@ -107,6 +97,20 @@ export function findHint(puzzle: SudokuPuzzle, p: SudokuProgress, mode: NotesMod
 		result: `${cellName(cell)} is ${digit}.`,
 		step: { ...NO_STEP, cells: [cell], placements: [{ cell, digit }], digits: bit(digit) },
 		tip: null,
+	};
+}
+
+/** A technique's step as a hint */
+export function stepHint(step: Step, tip: string | null = null): Hint {
+	return {
+		kind: 'step',
+		title: techniqueById(step.technique).name,
+		technique: step.technique,
+		nudge: step.nudge,
+		explanation: step.explanation,
+		result: step.placements.length ? step.placements.map((x) => `${cellName(x.cell)} is ${x.digit}.`).join(' ') : capital(`${describeEliminations(step.eliminations)}.`),
+		step,
+		tip,
 	};
 }
 
