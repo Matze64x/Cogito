@@ -163,7 +163,7 @@ test('holding a digit locks it: every tapped cell gets it until it is released',
 	await expect(filled(page, fourth![0], fourth![1], 5)).toBeVisible();
 });
 
-test('with Notes on and a digit locked, dragging across cells notes it in each; one undo takes the drag back', async ({ page }) => {
+test('with Notes on and a digit locked, dragging across cells notes it in each, or clears it', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Sudoku');
@@ -199,11 +199,9 @@ test('with Notes on and a digit locked, dragging across cells notes it in each; 
 	await page.mouse.move(box.x + end.x, box.y + end.y, { steps: 12 });
 	await page.mouse.up();
 	await expect(board(page).locator('text.note')).toHaveCount(0);
-	// undo takes back a whole drag at a time
+	// undo takes it back cell by cell
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(board(page).locator('text.note')).toHaveCount(inRow.length);
-	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(board(page).locator('text.note')).toHaveCount(0);
+	await expect(board(page).locator('text.note')).toHaveCount(1);
 });
 
 test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {

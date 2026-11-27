@@ -125,31 +125,23 @@
 	}
 
 	/** Makes a move: the new progress is shown at once, saved, and can be undone */
-	/** A drag's notes are one undo step: set when its first change was recorded */
-	let dragRecorded = false;
-
-	/** Makes a move: the new progress is shown at once, saved, and can be undone (`dragging`: with the drag's other changes) */
-	function play(next: SudokuProgress, dragging = false) {
+	/** Makes a move: the new progress is shown at once, saved, and can be undone */
+	function play(next: SudokuProgress) {
 		if (next === progress || finished) return;
-		if (!(dragging && dragRecorded)) {
-			undoStack = [...undoStack.slice(-199), progress];
-			redoStack = [];
-		}
-		if (dragging) dragRecorded = true;
+		undoStack = [...undoStack.slice(-199), progress];
+		redoStack = [];
 		show(next);
 	}
 
 	/** The note a drag sets (true) or clears in every cell it crosses: the opposite of the first cell's */
 	let dragOn = true;
 
+	/** (each cell is its own move: undo takes a drag back cell by cell) */
 	function dragNote(cell: Cell, start: boolean) {
 		if (locked === null) return;
-		if (start) {
-			dragRecorded = false;
-			dragOn = !has(notes[cell]!, locked);
-		}
+		if (start) dragOn = !has(notes[cell]!, locked);
 		selected = cell;
-		play(setNote(puzzle, progress, cell, locked, dragOn, settings.notes), true);
+		play(setNote(puzzle, progress, cell, locked, dragOn, settings.notes));
 		flash++;
 	}
 
