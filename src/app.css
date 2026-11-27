@@ -22,7 +22,6 @@
 
 	/* the board (lib/sudoku/Board.svelte) */
 	--cell: #ffffff;
-	--cell-peer: #f1eff8;
 	--cell-same: #e6dafd;
 	--cell-selected: #d8c4fb;
 	--cell-house: #fff6d6;
@@ -62,7 +61,6 @@
 		--positive: #b8f53b;
 		--negative: #ff5c5c;
 			--cell: #11121a;
-		--cell-peer: #1a1a26;
 		--cell-same: #2e2448;
 		--cell-selected: #42306e;
 		--cell-house: #2a2614;

@@ -80,6 +80,8 @@
 	let pencil = $state(false);
 	/** A digit held on the pad: tapped cells get it right away */
 	let locked = $state<Digit | null>(null);
+	/** Bumped when the selected cell gets a digit: it then only flashes (see `Board`) */
+	let flash = $state(0);
 	let hint = $state.raw<Hint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
@@ -158,10 +160,12 @@
 		if (cell === null) return;
 		if (pencil) play(toggleNote(puzzle, progress, cell, d, settings.notes));
 		else play(enterDigit(puzzle, progress, cell, d, settings.notes));
+		if (!pencil || locked !== null) flash++;
 	}
 
 	function tap(cell: Cell) {
 		selected = cell;
+		flash = 0;
 		if (locked !== null) digit(locked, cell);
 	}
 
@@ -203,7 +207,7 @@
 
 	<div class="play">
 		<div class="board">
-			<Board {puzzle} {values} {notes} {selected} focus={locked} {wrong} {highlight} onselect={tap} />
+			<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} />
 			{#if killer && cage}<CageCombos {cage} />{/if}
 		</div>
 

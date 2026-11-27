@@ -18,7 +18,8 @@ class Clock {
 
 	constructor() {
 		const tick = () => this.#tick++;
-		setInterval(tick, 30_000);
+		// (only while the app is seen: it catches up when shown again, below)
+		setInterval(() => (typeof document === 'undefined' || document.visibilityState === 'visible') && tick(), 30_000);
 		// a phone resumes a paused app without running its timers first: check right away, so a
 		// puzzle solved in the morning doesn't count for yesterday
 		if (typeof window !== 'undefined') {

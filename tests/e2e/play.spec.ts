@@ -55,6 +55,9 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 	await selectCell(page, r1, c1);
 	await digitButton(page, 4).click();
 	await expect(filled(page, r1, c1, 4)).toBeVisible();
+	// the filled cell only flashes: no lasting highlight, no outline
+	await expect(board(page).locator('rect.flash')).toHaveCount(1);
+	await expect(board(page).locator('rect[fill="var(--cell-selected)"]')).toHaveCount(0);
 	await selectCell(page, r2, c2);
 	await digitButton(page, 7).click();
 	await expect(filled(page, r2, c2, 7)).toBeVisible();

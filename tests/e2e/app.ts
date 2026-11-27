@@ -69,13 +69,9 @@ export async function cellPosition(boardLocator: Locator, row: number, column: n
 	return { x: at(column) * box.width, y: at(row) * box.height };
 }
 
-/** The selected cell's frame on the board */
-export const cursor = (page: Page) => board(page).locator('rect.cursor');
-
 /** Expects the cell at the 1-based row and column to be selected */
 export async function expectSelected(page: Page, row: number, column: number) {
-	await expect(cursor(page)).toHaveAttribute('x', String((column - 1) * 100 + 3));
-	await expect(cursor(page)).toHaveAttribute('y', String((row - 1) * 100 + 3));
+	await expect(board(page)).toHaveAttribute('data-selected', String((row - 1) * 9 + column - 1));
 }
 
 /** Selects a cell with a click (the board selects on pointerdown) */

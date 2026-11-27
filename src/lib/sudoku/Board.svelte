@@ -1,9 +1,11 @@
 <!--
-	The 9×9 board as one SVG: cells (selection, peers, same digits, hint highlights), digits, notes,
-	and for Killer Sudoku the dashed cages with their sums. Taps and clicks select a cell.
+	The 9×9 board as one SVG: cells (selection, same digits, hint highlights), digits, notes, and for
+	Killer Sudoku the dashed cages with their sums. Taps and clicks select a cell. Kept plain for the
+	battery: no outlines or row/column/box shading, and the only animation is the short flash of a
+	cell that just got a digit (one rect's opacity, then nothing runs).
 -->
 <script lang="ts">
-	import { boxOf, CELLS, columnOf, digitsOf, has, HOUSES, rowOf, type Cell, type Digit, type DigitSet } from '../../games/sudoku/geometry';
+	import { CELLS, columnOf, digitsOf, has, HOUSES, rowOf, type Cell, type Digit, type DigitSet } from '../../games/sudoku/geometry';
 	import { labelCell, type SudokuPuzzle } from '../../games/sudoku/puzzle';
 	import { cageOutline } from './outline';
 	import type { BoardHighlight } from './view';
@@ -14,6 +16,7 @@
 		values,
 		notes,
 		selected,
+		flash = 0,
 		focus = null,
 		wrong,
 		highlight = null,
@@ -25,6 +28,11 @@
 		/** Per cell: the notes shown */
 		notes: readonly DigitSet[];
 		selected: Cell | null;
+		/**
+		 * 0: the selected cell is shown as selected (waiting for a digit). Else it was just filled:
+		 * it only flashes briefly, again whenever this number changes.
+		 */
+		flash?: number;
 		/** A digit to highlight everywhere (e.g. locked on the pad); else the selected cell's */
 		focus?: Digit | null;
 		/** Cells to mark as mistakes */
@@ -41,9 +49,6 @@
 	const y = (c: Cell) => rowOf(c) * SIZE;
 
 	const selectedDigit = $derived(focus ?? (selected !== null ? values[selected] : 0));
-	const peers = $derived(
-		new Set(selected === null ? [] : CELLS.filter((c) => c !== selected && (rowOf(c) === rowOf(selected) || columnOf(c) === columnOf(selected) || boxOf(c) === boxOf(selected)))),
-	);
 	const houseCells = $derived(new Set((highlight?.houses ?? []).flatMap((h) => HOUSES[h]!.cells)));
 	const patternCells = $derived(new Set(highlight?.cells ?? []));
 	const reasonCells = $derived(new Set(highlight?.reasons ?? []));
@@ -52,13 +57,12 @@
 	const outlines = $derived(puzzle.cages.map((cage, i) => ({ path: cageOutline(cage.cells), hinted: highlight?.cages.includes(i) ?? false, label: labelCell(cage), sum: cage.sum })));
 
 	function fill(c: Cell): string {
-		if (c === selected) return 'var(--cell-selected)';
+		if (c === selected && !flash) return 'var(--cell-selected)';
 		if (patternCells.has(c)) return 'var(--cell-hint)';
 		if (reasonCells.has(c)) return 'var(--cell-reason)';
 		if (houseCells.has(c)) return 'var(--cell-house)';
 		if (highlight) return 'var(--cell)';
 		if (selectedDigit && values[c] === selectedDigit) return 'var(--cell-same)';
-		if (peers.has(c)) return 'var(--cell-peer)';
 		return 'var(--cell)';
 	}
 
@@ -80,10 +84,15 @@
 
 <!-- (a touch app: no keyboard input on the board, by the user's choice) -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" onclick={select}>
+<svg class="board" viewBox={`${-MARGIN} ${-MARGIN} ${VIEW} ${VIEW}`} role="grid" tabindex="-1" aria-label="Sudoku board" data-selected={selected ?? undefined} onclick={select}>
 	{#each CELLS as c (c)}
 		<rect x={x(c)} y={y(c)} width={SIZE} height={SIZE} fill={fill(c)} />
 	{/each}
+	{#if selected !== null && flash}
+		{#key flash}
+			<rect class="flash" x={x(selected)} y={y(selected)} width={SIZE} height={SIZE} />
+		{/key}
+	{/if}
 	<!-- thin lines between cells, thick ones between boxes -->
 	{#each [1, 2, 4, 5, 7, 8] as i (i)}
 		<line class="thin" x1={i * SIZE} y1="0" x2={i * SIZE} y2="900" />
@@ -129,9 +138,6 @@
 			{/each}
 		{/if}
 	{/each}
-	{#if selected !== null}
-		<rect class="cursor" x={x(selected) + 3} y={y(selected) + 3} width={SIZE - 6} height={SIZE - 6} />
-	{/if}
 </svg>
 
 <style>
@@ -145,6 +151,7 @@
 		-webkit-tap-highlight-color: transparent;
 		-webkit-touch-callout: none;
 		cursor: pointer;
+		outline: none;
 	}
 	.thin {
 		stroke: var(--grid-thin);
@@ -207,10 +214,14 @@
 		text-decoration: line-through;
 		font-weight: 700;
 	}
-	.cursor {
-		fill: none;
-		stroke: var(--accent);
-		stroke-width: 5;
-		rx: 6;
+	/* (ends at opacity 0 and stays: nothing keeps running) */
+	.flash {
+		fill: var(--cell-selected);
+		animation: flash 0.4s ease-out forwards;
+	}
+	@keyframes flash {
+		to {
+			opacity: 0;
+		}
 	}
 </style>

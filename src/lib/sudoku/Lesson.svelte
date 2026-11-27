@@ -56,6 +56,8 @@
 	let selected = $state<Cell | null>(null);
 	let pencil = $state(eliminating);
 	let locked = $state<Digit | null>(null);
+	/** Bumped when the selected cell gets a digit: it then only flashes (see `Board`) */
+	let flash = $state(0);
 	let stage = $state<0 | Stage>(0);
 	let feedback = $state<string | null>(null);
 	/** Solved: by the player (`found`), or by applying the hint (`shown`, not counted) */
@@ -88,10 +90,12 @@
 	function digit(d: Digit, cell = selected) {
 		if (cell === null || !lesson || !progress) return;
 		play(pencil ? toggleNote(lesson.puzzle, progress, cell, d, 'manual') : enterDigit(lesson.puzzle, progress, cell, d, 'assisted'));
+		if (!pencil || locked !== null) flash++;
 	}
 
 	function tap(cell: Cell) {
 		selected = cell;
+		flash = 0;
 		if (locked !== null) digit(locked, cell);
 	}
 
@@ -139,6 +143,7 @@
 					values={cellValues(lesson.puzzle, progress)}
 					notes={progress.notes}
 					{selected}
+					{flash}
 					focus={locked}
 					wrong={new Set()}
 					{highlight}
