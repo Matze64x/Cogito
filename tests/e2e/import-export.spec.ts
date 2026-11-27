@@ -4,7 +4,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
-const FIXTURE_V1 = fileURLToPath(new URL('../fixtures/example-v1.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
 /** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
@@ -83,33 +82,6 @@ test('import, persist, export and undo', async ({ page }) => {
 	const settings = await openSettings(page);
 	await expect(settings).not.toContainText('example.json');
 	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeHidden();
-});
-
-test('a version 1 file still imports: its preferences become every game’s settings', async ({ page }) => {
-	await page.goto('/');
-	await importFile(page, FIXTURE_V1);
-	const dialog = page.getByRole('dialog', { name: 'Import “example-v1.json”' });
-	await expect(dialog).toContainText('Games: 2 added');
-	await expect(dialog).toContainText('Settings: 2 games changed');
-	await expect(dialog).not.toContainText('Lessons');
-	await dialog.getByRole('button', { name: 'Import' }).click();
-	await expectImported(page, 0);
-	await expectMistakes(page, 'Sudoku', 'All');
-	await expectMistakes(page, 'Killer Sudoku', 'All');
-	// the game plays as it was left
-	await continueButton(page, 'Killer Sudoku').click();
-	await expect(filled(page, 1, 1, 3)).toBeVisible();
-	await expect(filled(page, 1, 2, 5)).toBeVisible();
-	// exports are written in the current version
-	if (!test.info().project.use.hasTouch) {
-		await backToMenu(page);
-		const download = page.waitForEvent('download');
-		await fileAction(page, 'Export');
-		const text = readFileSync(await (await download).path(), 'utf8');
-		expect(text).toContain('"version": 3');
-		expect(text).not.toContain('elapsed');
-		expect(text).toContain('{"kind": "killer", "values": {"mistakes": "solution", "notes": "assisted"}, "edited": "2026-11-19T12:00:00Z"}');
-	}
 });
 
 test('a move made after importing is in the export, and another device gets it from that file', async ({ page, browser }, testInfo) => {

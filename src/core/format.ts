@@ -20,10 +20,9 @@
  * data by hash when syncing) and files diff well. The parser accepts exactly what the edit
  * operations can produce, so loading never changes data by itself. A game's puzzle, progress,
  * settings and lessons are checked by its kind (`games/catalog.ts`).
- * Older versions are still read: 2 (no app preferences: the defaults) and 1 (also shared game
- * preferences, which become every Sudoku-family game's settings, and time played, dropped).
+ * Older versions aren't read: while the app is being developed, the format changes freely.
  */
-import { GAMES, gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
+import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
 import { isValidValues } from '../games/settings';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
@@ -61,7 +60,6 @@ const PREFERENCES_KEYS = ['dayStart', 'weekStart', 'edited'];
 const SETTINGS_KEYS = ['kind', 'values', 'edited'];
 const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'started', 'finished', 'edited'];
 const LESSON_KEYS = ['kind', 'lesson', 'completed'];
-const V1_PREFERENCES_KEYS = ['mistakes', 'notes', 'edited'];
 const TIMESTAMP_FORMAT = `timestamp (expected YYYY-MM-DDTHH:MM:SSZ, years ${MIN_YEAR}–${MAX_YEAR})`;
 
 type JsonObject = { readonly [key: string]: unknown };
@@ -164,25 +162,8 @@ class Parser {
 		return { kind, lesson, completed };
 	}
 
-	/** Version 1's shared preferences, as settings for every game that has them */
-	v1Preferences(value: unknown, path: string): GameSettings[] {
-		const object = this.object(value, path, V1_PREFERENCES_KEYS);
-		if (!object || object['edited'] === null) return [];
-		const edited = this.timestamp(object, 'edited', path);
-		if (edited === null) return [];
-		const values = { mistakes: object['mistakes'], notes: object['notes'] };
-		const result: GameSettings[] = [];
-		for (const g of GAMES) {
-			if (!isValidValues(g.settings, values as Record<string, string>)) continue;
-			result.push({ kind: g.kind, values: values as Record<string, string>, edited });
-		}
-		if (!result.length) this.error(path, 'Invalid preferences');
-		return result;
-	}
-
-	/** `version` 1 games also had `elapsed` (dropped) */
-	game(value: unknown, path: string, seen: Set<Id>, version: number): Game | null {
-		const object = this.object(value, path, version === 1 ? [...GAME_KEYS, 'elapsed'] : GAME_KEYS);
+	game(value: unknown, path: string, seen: Set<Id>): Game | null {
+		const object = this.object(value, path, GAME_KEYS);
 		if (!object) return null;
 		const idText = this.string(object, 'id', path);
 		const id = idText === null ? null : (parseId(idText) ?? this.error(join(path, 'id'), `Invalid id: "${idText}"`));
@@ -228,7 +209,7 @@ export function parseCogito(content: string): ParseResult {
 		return failed();
 	}
 	const version = root['version'];
-	if (version !== 1 && version !== 2 && version !== FORMAT_VERSION) {
+	if (version !== FORMAT_VERSION) {
 		p.error(
 			'version',
 			typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION
@@ -237,19 +218,14 @@ export function parseCogito(content: string): ParseResult {
 		);
 		return failed();
 	}
-	p.object(root, '', version === 1 ? ['version', 'preferences', 'games'] : version === 2 ? ['version', 'settings', 'games', 'lessons'] : ['version', 'preferences', 'settings', 'games', 'lessons']);
-	const preferences = version === FORMAT_VERSION ? p.preferences(root['preferences'], 'preferences') : DEFAULT_PREFERENCES;
-	let settings: (GameSettings | null)[];
-	let lessons: (Lesson | null)[] = [];
-	if (version === 1) settings = p.v1Preferences(root['preferences'], 'preferences');
-	else {
-		const kinds = new Set<GameKind>();
-		settings = (p.array(root, 'settings', '') ?? []).map((value, i) => p.settings(value, `settings[${i}]`, kinds));
-		const keys = new Set<string>();
-		lessons = (p.array(root, 'lessons', '') ?? []).map((value, i) => p.lesson(value, `lessons[${i}]`, keys));
-	}
-	const seen = new Set<Id>();
-	const games = (p.array(root, 'games', '') ?? []).map((value, i) => p.game(value, `games[${i}]`, seen, version));
+	p.object(root, '', ['version', 'preferences', 'settings', 'games', 'lessons']);
+	const preferences = p.preferences(root['preferences'], 'preferences');
+	const kinds = new Set<GameKind>();
+	const settings = (p.array(root, 'settings', '') ?? []).map((value, i) => p.settings(value, `settings[${i}]`, kinds));
+	const ids = new Set<Id>();
+	const games = (p.array(root, 'games', '') ?? []).map((value, i) => p.game(value, `games[${i}]`, ids));
+	const keys = new Set<string>();
+	const lessons = (p.array(root, 'lessons', '') ?? []).map((value, i) => p.lesson(value, `lessons[${i}]`, keys));
 	if (p.errors.length > 0) return failed();
 	const valid = <T>(items: (T | null)[]): T[] => items.filter((item) => item !== null);
 	return {

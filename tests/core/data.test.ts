@@ -73,26 +73,7 @@ describe('file format', () => {
 		}
 	});
 
-	it('reads version 1: shared preferences become every game’s settings, time played is dropped', () => {
-		const game = serializeCogito(addNamed(EMPTY_DATA, 'x', T)).split('\n').find((l) => l.includes('"puzzle"'))!.trim().replace('"hints"', '"elapsed": 120, "hints"');
-		const v1 = `{"version": 1, "preferences": {"mistakes": "off", "notes": "manual", "edited": "2027-01-15T08:00:00Z"}, "games": [${game}]}`;
-		const parsed = parseCogito(v1);
-		expect(parsed.ok).toBe(true);
-		if (!parsed.ok) return;
-		expect(parsed.warnings).toEqual([]);
-		expect(settingsOf(parsed.data, 'sudoku')).toEqual({ mistakes: 'off', notes: 'manual' });
-		expect(settingsOf(parsed.data, 'killer')).toEqual({ mistakes: 'off', notes: 'manual' });
-		expect(parsed.data.games).toHaveLength(1);
-		expect(parseCogito('{"version": 1, "preferences": {"mistakes": "conflicts", "notes": "assisted", "edited": null}, "games": []}')).toMatchObject({ ok: true, data: EMPTY_DATA });
-	});
 
-	it('reads version 2: the app preferences are the defaults', () => {
-		const v3 = serializeCogito(setSetting(addNamed(EMPTY_DATA, 'x', T), 'killer', 'notes', 'manual', T));
-		const v2 = v3.replace('"version": 3', '"version": 2').replace(/\t"preferences": [^\n]*\n/, '');
-		const parsed = parseCogito(v2);
-		expect(parsed).toMatchObject({ ok: true, warnings: [] });
-		if (parsed.ok) expect(serializeCogito(parsed.data)).toBe(v3);
-	});
 
 	it('reports problems with their location', () => {
 		const data = addNamed(EMPTY_DATA, 'x', T);
