@@ -217,6 +217,20 @@ test('a game fits the screen: the page never scrolls, also with a hint open', as
 	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeInViewport();
 });
 
+test('a lesson fits the screen too, also with its hint open', async ({ page }) => {
+	await page.goto('/#/learn/sudoku/pointing');
+	await expect(board(page)).toBeVisible();
+	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	await page.getByRole('button', { name: 'Hint', exact: true }).click();
+	await page.getByRole('region', { name: 'Hint' }).getByRole('button', { name: 'Show me' }).click();
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeInViewport();
+	// what the technique is: in a dialog
+	await page.getByRole('button', { name: 'How it works' }).click();
+	await expect(page.getByRole('dialog', { name: 'Pointing' })).toBeVisible();
+});
+
 test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
@@ -334,7 +348,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved by the player, and
 
 	await openLesson(page, 'Hidden Single');
 	await expect(page).toHaveURL(/#\/learn\/sudoku\/hidden-single$/);
-	await expect(page.getByText(/^Find the digit the Hidden Single places/)).toBeVisible();
+	await expect(page.getByText(/^Enter the digit the Hidden Single places/)).toBeVisible();
 	// a digit that is already in a cell's row is refused, with a word why
 	const [row, column] = (await emptyCells(page))[0]!;
 	await selectCell(page, row, column);
@@ -365,7 +379,7 @@ test('an elimination lesson: the hint’s result doesn’t count; Again starts o
 	await page.goto('/#/learn/sudoku/pointing');
 	await expect(page.getByRole('heading', { name: 'Pointing', exact: true })).toBeVisible();
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
-	await expect(page.getByText(/^Find what the Pointing rules out/)).toBeVisible();
+	await expect(page.getByText(/^Strike out what the Pointing rules out/)).toBeVisible();
 	// note mode is on from the start
 	await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	const notesBefore = await board(page).locator('text.note').count();

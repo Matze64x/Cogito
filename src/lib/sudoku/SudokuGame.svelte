@@ -39,6 +39,7 @@
 	import GearIcon from '../ui/GearIcon.svelte';
 	import Modal from '../ui/Modal.svelte';
 	import PageBar from '../ui/PageBar.svelte';
+	import PlayLayout from '../ui/PlayLayout.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Board from './Board.svelte';
@@ -211,20 +212,17 @@
 	const cage = $derived(cageAt(puzzle, progress, settings.notes, selected));
 </script>
 
-<div class="game">
-	<div class="top">
+<PlayLayout>
+	{#snippet top()}
 		<PageBar backLabel="Back to the menu" onback={onexit}>
 			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.level)}</span>{/snippet}
 			<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
 		</PageBar>
-	</div>
-
-	<div class="play">
-		<div class="board-area">
-			<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null && pencil ? dragNote : undefined} />
-		</div>
-
-		<div class="controls">
+	{/snippet}
+	{#snippet board()}
+		<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null && pencil ? dragNote : undefined} />
+	{/snippet}
+	{#snippet controls()}
 			<!-- (always there in a Killer, one line: the board doesn't change size with the selection) -->
 			{#if killer}<CageCombos {cage} />{/if}
 			{#if finished}
@@ -260,9 +258,8 @@
 			<!-- (while a hint is open, it takes the pad's place: the board keeps its size) -->
 			{#if !hint}<Pad {counts} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />{/if}
 			{/if}
-		</div>
-	</div>
-</div>
+	{/snippet}
+</PlayLayout>
 
 {#if learning}
 	<Modal title={techniqueById(learning).name} closeButton onclose={() => (learning = null)}>
@@ -275,24 +272,6 @@
 {/if}
 
 <style>
-	/*
-	 * The game fits the screen, never scrolls: the board takes the height the bar and the controls
-	 * leave (a swipe on it can't scroll the page; nothing jumps). Below a minimum height (a phone
-	 * held sideways) the page scrolls after all.
-	 */
-	.game {
-		display: flex;
-		flex-direction: column;
-		height: calc(100dvh - var(--header-height, 4rem) - max(1rem, env(safe-area-inset-bottom)));
-		min-height: 30rem;
-		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 0;
-	}
-	.top {
-		flex: none;
-		width: 100%;
-		max-width: 60rem;
-		margin: 0 auto 0.5rem;
-	}
 	.icon {
 		border: none;
 		background: none;
@@ -306,84 +285,6 @@
 	.icon :global(svg) {
 		width: 1.3rem;
 		height: 1.3rem;
-	}
-	.play {
-		flex: 1;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		width: 100%;
-		max-width: 36rem;
-		margin: 0 auto;
-	}
-	/* the largest square that fits, at the top (it stays put when a hint opens) */
-	.board-area {
-		flex: 1;
-		/* (an open hint scrolls in the controls rather than shrinking the board further) */
-		min-height: 60%;
-		container-type: size;
-		display: grid;
-		place-items: start center;
-	}
-	.board-area :global(svg.board) {
-		width: min(100cqw, 100cqh);
-	}
-	/* (a long hint scrolls inside its panel; the tools stay in view) */
-	.controls {
-		flex: 0 1 auto;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-	.controls > :global(*) {
-		flex: none;
-	}
-	.controls > :global(.hint) {
-		flex: 0 1 auto;
-		min-height: 0;
-		overflow-y: auto;
-	}
-	/* side by side when there's room */
-	@media (min-width: 56rem) {
-		.play {
-			flex-direction: row;
-			max-width: 60rem;
-			gap: 1.25rem;
-		}
-		.board-area {
-			min-height: 0;
-		}
-		.controls {
-			width: 18rem;
-			justify-content: center;
-		}
-	}
-	/* one row of icons, also on a narrow phone */
-	.tools {
-		display: flex;
-		gap: 0.4rem;
-	}
-	.tools button {
-		flex: 1.6 1 0;
-		padding: 0.45rem 0.6rem;
-	}
-	.tools .tool {
-		flex: 1 1 0;
-		min-width: 0;
-		padding-inline: 0;
-		display: grid;
-		place-items: center;
-	}
-	.tools .tool :global(svg) {
-		width: 1.3rem;
-		height: 1.3rem;
-	}
-	.tools .on {
-		background: var(--accent-soft);
-		border-color: var(--accent);
-		color: var(--accent);
 	}
 	.buttons {
 		display: flex;

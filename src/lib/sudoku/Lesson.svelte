@@ -9,7 +9,6 @@
 	import { completeLesson } from '../../core';
 	import type { GameKind } from '../../games/catalog';
 	import { has, type Cell, type Digit } from '../../games/sudoku/geometry';
-	import { GUIDE } from '../../games/sudoku/guide';
 	import { applyHint, stepHint } from '../../games/sudoku/hints';
 	import { checkLesson, lessonFor } from '../../games/sudoku/lessons';
 	import { cellValues, digitCounts, enterDigit, erase, setNote, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
@@ -24,6 +23,8 @@
 	import type { Workspace } from '../workspace.svelte';
 	import TechniqueCard from './TechniqueCard.svelte';
 	import PageBar from '../ui/PageBar.svelte';
+	import PlayLayout from '../ui/PlayLayout.svelte';
+	import Modal from '../ui/Modal.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';
 	import { cageAt, highlightFor, type Stage } from './view';
 
@@ -57,6 +58,8 @@
 	let pencil = $state(eliminating);
 	let locked = $state<Digit | null>(null);
 	/** Bumped when the selected cell gets a digit: it then only flashes (see `Board`) */
+	/** "How it works" is open (in a dialog: the lesson's screen fits without scrolling) */
+	let explaining = $state(false);
 	let flash = $state(0);
 	let stage = $state<0 | Stage>(0);
 	let feedback = $state<string | null>(null);
@@ -134,76 +137,80 @@
 	const classicBoard = $derived(kind === 'killer' && lesson !== null && lesson.puzzle.cages.length === 0);
 </script>
 
-<div class="lesson">
-	<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
-
-	{#if !lesson || !progress}
+{#if !lesson || !progress}
+	<div class="lesson">
+		<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
 		<p>This lesson isn’t available yet.</p>
-	{:else}
-		<p class="summary">{GUIDE[id].summary}</p>
-		<details>
-			<summary>How it works</summary>
-			<TechniqueCard {id} heading={false} />
-		</details>
-		{#if classicBoard}<p class="muted">Shown on a classic Sudoku: it works the same in Killer Sudoku.</p>{/if}
-
-		<div class="play">
-			<div>
-				<Board
-					puzzle={lesson.puzzle}
-					values={cellValues(lesson.puzzle, progress)}
-					notes={progress.notes}
-					{selected}
-					{flash}
-					focus={locked}
-					wrong={new Set()}
-					{highlight}
-					onselect={tap}
-					ondrag={locked !== null && pencil ? dragNote : undefined}
-				/>
-				{#if cage}<CageCombos {cage} />{/if}
-			</div>
-			<div class="controls">
-				{#if done}
-					<section class="success" class:shown={done === 'shown'} aria-live="polite">
-						<h3>{done === 'found' ? 'Well done!' : 'That’s the step'}</h3>
-						<p>{lesson.step.explanation}</p>
-						{#if done === 'shown'}<p class="muted">Found with the hint’s help, so the lesson isn’t ticked yet: try it again yourself.</p>{/if}
-						<div class="buttons">
-							<button class:primary={done === 'shown'} onclick={restart}>Again</button>
-							{#if done === 'found'}
-								{#if onnext}<button class="primary" onclick={onnext}>Next lesson</button>{:else}<button class="primary" onclick={onexit}>Back to the lessons</button>{/if}
-							{/if}
-						</div>
-					</section>
-				{:else}
-					<p class="task">
-						{eliminating
-							? `Find what the ${name} rules out, and strike those candidates out: select a cell and tap the digit (with Notes on: the pencil).`
-							: `Find the digit the ${name} places, and enter it.`}
-					</p>
-					{#if feedback}<p class="feedback" role="alert">{feedback}</p>{/if}
-					{#if stage > 0 && hint}
-						<HintPanel
-							{hint}
-							stage={stage as Stage}
-							onmore={() => (stage = Math.min(3, stage + 1) as Stage)}
-							onapply={() => play(applyHint(lesson.puzzle, progress!, hint, 'manual'), true)}
-							onclose={() => (stage = 0)}
-						/>
-					{/if}
-					<div class="tools">
-						<button class="tool" aria-label="Undo" title="Undo" disabled={!history.length} onclick={undo}><ToolIcon name="undo" /></button>
-						<button class="tool" aria-label="Erase" title="Erase" disabled={selected === null} onclick={() => selected !== null && play(erase(lesson.puzzle, progress!, selected))}><ToolIcon name="erase" /></button>
-						<button class="tool" class:on={pencil} aria-label="Notes" title="Notes" aria-pressed={pencil} onclick={() => (pencil = !pencil)}><ToolIcon name="notes" /></button>
-						<button class="primary tool" aria-label="Hint" title="Hint" disabled={stage > 0} onclick={() => (stage = 1)}><ToolIcon name="hint" /></button>
+	</div>
+{:else}
+	<PlayLayout>
+		{#snippet top()}
+			<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
+			<!-- (short, so the board gets the room; what the technique is: "How it works") -->
+			<p class="task">
+				{eliminating ? `Strike out what the ${name} rules out.` : `Enter the digit the ${name} places.`}
+				<button class="link" onclick={() => (explaining = true)}>How it works</button>
+			</p>
+			{#if classicBoard}<p class="muted">Shown on a classic Sudoku: it works the same in Killer Sudoku.</p>{/if}
+		{/snippet}
+		{#snippet board()}
+			<Board
+				puzzle={lesson.puzzle}
+				values={cellValues(lesson.puzzle, progress!)}
+				notes={progress!.notes}
+				{selected}
+				{flash}
+				focus={locked}
+				wrong={new Set()}
+				{highlight}
+				onselect={tap}
+				ondrag={locked !== null && pencil ? dragNote : undefined}
+			/>
+		{/snippet}
+		{#snippet controls()}
+			<!-- (always there in a Killer, one line: the board doesn't change size with the selection) -->
+			{#if lesson.puzzle.cages.length}<CageCombos {cage} />{/if}
+			{#if done}
+				<section class="success scroll" class:shown={done === 'shown'} aria-live="polite">
+					<h3>{done === 'found' ? 'Well done!' : 'That’s the step'}</h3>
+					<p>{lesson.step.explanation}</p>
+					{#if done === 'shown'}<p class="muted">Found with the hint’s help, so the lesson isn’t ticked yet: try it again yourself.</p>{/if}
+					<div class="buttons">
+						<button class:primary={done === 'shown'} onclick={restart}>Again</button>
+						{#if done === 'found'}
+							{#if onnext}<button class="primary" onclick={onnext}>Next lesson</button>{:else}<button class="primary" onclick={onexit}>Back to the lessons</button>{/if}
+						{/if}
 					</div>
-					<Pad counts={digitCounts(lesson.puzzle, progress)} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
+				</section>
+			{:else}
+				{#if feedback}<p class="feedback" role="alert">{feedback}</p>{/if}
+				{#if stage > 0 && hint}
+					<HintPanel
+						{hint}
+						stage={stage as Stage}
+						onmore={() => (stage = Math.min(3, stage + 1) as Stage)}
+						onapply={() => play(applyHint(lesson.puzzle, progress!, hint, 'manual'), true)}
+						onclose={() => (stage = 0)}
+					/>
 				{/if}
-			</div>
-		</div>
-	{/if}
-</div>
+				<div class="tools">
+					<button class="tool" aria-label="Undo" title="Undo" disabled={!history.length} onclick={undo}><ToolIcon name="undo" /></button>
+					<button class="tool" aria-label="Erase" title="Erase" disabled={selected === null} onclick={() => selected !== null && play(erase(lesson.puzzle, progress!, selected))}><ToolIcon name="erase" /></button>
+					<button class="tool" class:on={pencil} aria-label="Notes" title="Notes" aria-pressed={pencil} onclick={() => (pencil = !pencil)}><ToolIcon name="notes" /></button>
+					<button class="primary tool" aria-label="Hint" title="Hint" disabled={stage > 0} onclick={() => (stage = 1)}><ToolIcon name="hint" /></button>
+				</div>
+				<!-- (while the hint is open, it takes the pad's place: the board keeps its size) -->
+				{#if stage === 0}<Pad counts={digitCounts(lesson.puzzle, progress!)} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />{/if}
+			{/if}
+		{/snippet}
+	</PlayLayout>
+{/if}
+
+{#if explaining}
+	<Modal title={name} closeButton onclose={() => (explaining = false)}>
+		<TechniqueCard {id} heading={false} />
+	</Modal>
+{/if}
 
 <style>
 	.lesson {
@@ -211,44 +218,26 @@
 		margin: 0 auto;
 		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 1.5rem;
 	}
-	.summary {
-		margin: 0.25rem 0 0.5rem;
+	.task {
+		margin: 0.25rem 0 0;
 		font-weight: 600;
 	}
-	details {
-		margin-bottom: 0.75rem;
+	.task .link {
+		font-weight: 400;
+		margin-left: 0.25rem;
 	}
-	summary {
+	.link {
+		border: none;
+		background: none;
+		padding: 0;
+		min-height: 0;
 		color: var(--accent);
-		cursor: pointer;
-		min-height: var(--tap);
-		display: flex;
-		align-items: center;
+		font: inherit;
 	}
 	.muted {
+		margin: 0.25rem 0 0;
 		color: var(--muted);
 		font-size: 0.9rem;
-	}
-	.play {
-		display: grid;
-		gap: 1rem;
-		justify-content: center;
-		grid-template-columns: minmax(0, min(36rem, 100%));
-	}
-	@media (min-width: 56rem) {
-		.play {
-			grid-template-columns: minmax(0, min(36rem, calc(100dvh - 9rem))) 18rem;
-			align-items: start;
-		}
-	}
-	.controls {
-		display: grid;
-		gap: 0.75rem;
-		align-content: start;
-	}
-	.task {
-		margin: 0;
-		font-weight: 600;
 	}
 	.feedback {
 		margin: 0;
@@ -274,30 +263,6 @@
 	}
 	.success p {
 		margin: 0.4rem 0 0;
-	}
-	/* one row of icons, also on a narrow phone */
-	.tools {
-		display: flex;
-		gap: 0.4rem;
-	}
-	.tools button {
-		flex: 1.6 1 0;
-	}
-	.tools .tool {
-		flex: 1 1 0;
-		min-width: 0;
-		padding-inline: 0;
-		display: grid;
-		place-items: center;
-	}
-	.tools .tool :global(svg) {
-		width: 1.3rem;
-		height: 1.3rem;
-	}
-	.tools .on {
-		background: var(--accent-soft);
-		border-color: var(--accent);
-		color: var(--accent);
 	}
 	.buttons {
 		display: flex;
