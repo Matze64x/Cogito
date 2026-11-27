@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, waitForApp, type GameName } from './app';
+import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, startGame, waitForApp, type GameName } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -169,18 +169,26 @@ test('another tab sees the import', async ({ page, context }) => {
 	await expectImported(other);
 });
 
-/** Stores a working copy directly, as if an earlier (or later) version of the app had saved it */
-async function storeWorking(page: Page, working: string) {
-	await page.evaluate(async (text) => {
+/** Writes values straight into the app's storage (IndexedDB), by key */
+async function store(page: Page, values: Record<string, unknown>) {
+	await page.evaluate(async (values) => {
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
 			const request = indexedDB.open('keyval-store');
 			request.onsuccess = () => resolve(request.result);
 			request.onerror = () => reject(request.error);
 		});
 		const transaction = db.transaction('keyval', 'readwrite');
-		transaction.objectStore('keyval').put({ current: { working: text, fileName: null }, beforeImport: null, revision: 5 }, 'cogito-workspace-v1');
+		for (const [key, value] of Object.entries(values)) transaction.objectStore('keyval').put(value, key);
 		await new Promise((resolve) => (transaction.oncomplete = resolve));
-	}, working);
+	}, values);
+}
+
+/**
+ * Stores a working copy directly, as if an earlier (or later) version of the app had saved it
+ * (whole, with a stray game under its own key, which clearing must remove too)
+ */
+async function storeWorking(page: Page, working: string) {
+	await store(page, { 'cogito-workspace-v2': { withoutGames: working, fileName: null, revision: 5 }, 'cogito-game-v2:999': '{"id": "999"}' });
 }
 
 test('clear data: asks first, deletes everything here, with no undo; not while syncing', async ({ page }) => {
@@ -240,8 +248,33 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
 	await expectEmpty(page);
 	await expect(page.getByRole('alert')).toHaveCount(0);
+	await page.reload();
+	await expectEmpty(page);
+	await expect(page.getByRole('alert')).toHaveCount(0);
 	// and it works again
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
+});
+
+test('data stored by the app before games had their own keys is taken over, and stored the new way', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await store(page, { 'cogito-workspace-v1': { current: { working: fixtureText(), fileName: 'old.json' }, beforeImport: null, revision: 7 } });
+	await page.reload();
+	await expectImported(page);
+	// the first change stores everything the new way (and drops the old value)
+	await startGame(page, 'Sudoku');
+	await backToMenu(page);
+	await page.reload();
+	await expect(continueButton(page, 'Sudoku')).toBeVisible();
+	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
+	const keys = await page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const request = db.transaction('keyval').objectStore('keyval').getAllKeys();
+		return new Promise<string[]>((resolve) => (request.onsuccess = () => resolve((request.result as string[]).filter((k) => k.startsWith('cogito-') && !k.includes('stock')))));
+	});
+	expect(keys.filter((k) => k.startsWith('cogito-game-v2:')).length).toBe(3);
+	expect(keys).toContain('cogito-workspace-v2');
+	expect(keys).not.toContain('cogito-workspace-v1');
 });

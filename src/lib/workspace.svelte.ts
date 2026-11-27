@@ -13,11 +13,14 @@
  */
 import {
 	EMPTY_DATA,
+	gameToJson,
 	hashText,
 	nowUtcSeconds,
 	parseCogito,
 	planImport,
 	serializeCogito,
+	serializeWithoutGames,
+	withGames,
 	type CogitoData,
 	type ImportPlan,
 	type Issue,
@@ -29,7 +32,7 @@ import * as desktop from './desktop';
 import { errorMessage } from './errors';
 import { saveFile } from './files';
 import { settings } from './settings.svelte';
-import { deleteBase, loadBase, loadWorkspace, requestPersistentStorage, saveWorkspace, StaleWorkspaceError, watchWorkspace, type StoredBaseText, type StoredSnapshot } from './storage';
+import { deleteBase, loadBase, loadWorkspace, requestPersistentStorage, saveWorkspace, StaleWorkspaceError, watchWorkspace, type StoredBaseText, type StoredSnapshot, type WorkspaceChanges } from './storage';
 
 const DEFAULT_FILE_NAME = 'cogito.json';
 /** How long the backup waits after a change, so a burst of edits writes it once */
@@ -150,11 +153,17 @@ export class Workspace implements SyncStore {
 	#listeners = new Set<ChangeListener>();
 	/** The stored revision this tab loaded or saved last (see `saveWorkspace`) */
 	#savedRevision = 0;
+	/** The working copy as stored (a save writes only the games that differ); null: not known */
+	#storedWorking: CogitoData | null = null;
+	/** The undo-import snapshot as stored; undefined: not known */
+	#storedBeforeImport: Snapshot | null | undefined = undefined;
 
 	/** Loads the stored data. Throws if storage is unavailable or the data is damaged. */
 	async load(): Promise<void> {
-		const stored = await loadWorkspace();
+		const stored = await loadWorkspace(withGames);
 		this.#savedRevision = stored?.revision ?? 0;
+		this.#storedWorking = null;
+		this.#storedBeforeImport = undefined;
 		if (stored) {
 			try {
 				this.#current = fromStored(stored.current);
@@ -163,11 +172,17 @@ export class Workspace implements SyncStore {
 				throw e;
 			}
 			this.unreadable = false;
+			let damaged = false;
 			try {
 				this.#beforeImport = stored.beforeImport && fromStored(stored.beforeImport);
 			} catch {
 				// a damaged undo snapshot must not prevent loading the data itself
 				this.#beforeImport = null;
+				damaged = true;
+			}
+			if (!stored.old) {
+				this.#storedWorking = this.#current.working;
+				if (!damaged) this.#storedBeforeImport = this.#beforeImport;
 			}
 			prepareSaving(this.#current.working, this.#beforeImport?.working);
 		}
@@ -347,7 +362,11 @@ export class Workspace implements SyncStore {
 	clear(): Promise<void> {
 		return this.#serial(async () => {
 			const next: Snapshot = { working: EMPTY_DATA, fileName: null };
-			this.#savedRevision = await saveWorkspace({ current: toStored(next), beforeImport: null }, this.#savedRevision, 'forget all');
+			// (everything goes: what's stored may not even be readable)
+			this.#storedWorking = null;
+			this.#savedRevision = await saveWorkspace(this.#changes(next, null), this.#savedRevision, 'forget all');
+			this.#storedWorking = next.working;
+			this.#storedBeforeImport = null;
 			this.#bases.clear();
 			this.#undo = [];
 			const changed = next.working !== this.#current.working;
@@ -465,8 +484,29 @@ export class Workspace implements SyncStore {
 	 * Saves and then shows a new state. `beforeImport` is what "Undo import" restores; any change
 	 * other than an import or export (e.g. editing) must pass null, so undo can't discard it.
 	 */
+	/** What a save of `next` has to write: the games that differ from the stored ones, and the rest */
+	#changes(next: Snapshot, beforeImport: Snapshot | null): WorkspaceChanges {
+		const stored = this.#storedWorking;
+		const left = new Map((stored?.games ?? []).map((g) => [g.id, g]));
+		const games = new Map<string, string>();
+		for (const g of next.working.games) {
+			if (left.get(g.id) !== g) games.set(g.id, gameToJson(g));
+			left.delete(g.id);
+		}
+		return {
+			withoutGames: serializeWithoutGames(next.working),
+			fileName: next.fileName,
+			games,
+			deleted: [...left.keys()],
+			replaceAll: stored === null,
+			beforeImport: beforeImport === this.#storedBeforeImport ? undefined : beforeImport && toStored(beforeImport),
+		};
+	}
+
 	async #commit(next: Snapshot, beforeImport: Snapshot | null, base?: { peer: string; value: StoredBaseText | null }, cause: string | null = null): Promise<void> {
-		this.#savedRevision = await saveWorkspace({ current: toStored(next), beforeImport: beforeImport && toStored(beforeImport) }, this.#savedRevision, base);
+		this.#savedRevision = await saveWorkspace(this.#changes(next, beforeImport), this.#savedRevision, base);
+		this.#storedWorking = next.working;
+		this.#storedBeforeImport = beforeImport;
 		const changed = next.working !== this.#current.working;
 		this.#current = next;
 		this.#beforeImport = beforeImport;

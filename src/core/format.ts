@@ -259,7 +259,8 @@ function line(value: unknown): string {
 // writing the data again only formats the game that changed
 const gameLines = new WeakMap<Game, string>();
 
-function gameToJson(g: Game): string {
+/** A game's line in the file (cached per record): storage keeps each game under its own key in this form */
+export function gameToJson(g: Game): string {
 	let text = gameLines.get(g);
 	if (text === undefined) {
 		text = line({
@@ -284,10 +285,25 @@ function list(lines: readonly string[]): string {
 
 /** Serializes the data (sorted, so equal data gives equal text), with a final newline. */
 export function serializeCogito(data: CogitoData): string {
+	return withGames(serializeWithoutGames(data), [...data.games].sort(compareGames).map(gameToJson));
+}
+
+const NO_GAMES = '\n\t"games": [],\n';
+
+/** The file text without the games (`"games": []`): what storage keeps apart from the games' lines */
+export function serializeWithoutGames(data: CogitoData): string {
 	const pr = data.preferences;
 	const preferences = line({ dayStart: pr.dayStart, weekStart: pr.weekStart, edited: pr.edited === null ? null : formatTimestamp(pr.edited) });
 	const settings = [...data.settings].sort(compareSettings).map((x) => line({ kind: x.kind, values: Object.fromEntries(Object.entries(x.values).sort()), edited: formatTimestamp(x.edited) }));
-	const games = [...data.games].sort(compareGames).map(gameToJson);
 	const lessons = [...data.lessons].sort(compareLessons).map((l) => line({ kind: l.kind, lesson: l.lesson, completed: formatTimestamp(l.completed) }));
-	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"settings": ${list(settings)},\n\t"games": ${list(games)},\n\t"lessons": ${list(lessons)}\n}\n`;
+	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"settings": ${list(settings)},${NO_GAMES}\t"lessons": ${list(lessons)}\n}\n`;
+}
+
+/**
+ * Puts games' lines (`gameToJson`) into text from `serializeWithoutGames`. (Records are written on
+ * one line, so the top-level empty games list is the only match.) Other text is returned as it is,
+ * to be reported by the parser.
+ */
+export function withGames(withoutGames: string, gameLines: readonly string[]): string {
+	return withoutGames.replace(NO_GAMES, `\n\t"games": ${list(gameLines)},\n`);
 }
