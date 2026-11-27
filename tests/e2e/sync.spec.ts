@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openGameSettings, startGame, waitForApp } from './app';
+import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -159,6 +159,34 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · Medium');
 	await continueButton(phone.page, 'Killer Sudoku').click();
 	await expect(filled(phone.page, r3, c3, 7)).toBeVisible();
+
+	await pcContext.close();
+	await phoneContext.close();
+});
+
+test('clearing the data on one device deletes nothing elsewhere: the next sync brings it back', async ({ browser }) => {
+	const pcContext = await browser.newContext();
+	const phoneContext = await browser.newContext();
+	const pc = await openDevice(pcContext, 'pc-1', 'pc');
+	const phone = await openDevice(phoneContext, 'phone-1', 'phone');
+	await importFixture(pc.page);
+	await connect(pc, phone);
+	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
+	const all = await games(pc.page);
+
+	// apart (restarted), the phone clears its data; its base for the PC goes with it
+	await phone.page.reload();
+	await pc.page.reload();
+	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
+	const settings = await openSettings(phone.page);
+	await settings.getByRole('button', { name: 'Clear data…' }).click();
+	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
+	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveCount(0);
+	expect(await games(phone.page)).toEqual([]);
+
+	await connect(pc, phone);
+	await expect.poll(() => games(phone.page)).toEqual(all);
+	expect(await games(pc.page)).toEqual(all);
 
 	await pcContext.close();
 	await phoneContext.close();
