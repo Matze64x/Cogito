@@ -130,7 +130,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 		await dialog.getByRole('button', { name: 'Done' }).click();
 
 		// the PC's data arrives
-		await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · Medium');
+		await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
 		await expect(syncState).toHaveText('1 connected');
 		expect(pc.paired).toHaveLength(1);
 

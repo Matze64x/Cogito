@@ -19,14 +19,14 @@ test('points from solved puzzles show on the menu and in the statistics', async 
 	const summary = page.getByRole('button', { name: /Statistics/ });
 	await expect(summary).toContainText('0 points today');
 	await importFixture(page);
-	// the fixture's solved Easy Sudoku is from an earlier day: 1 point in total, none today
+	// the fixture's solved 1-point Sudoku is from an earlier day: 1 point in total, none today
 	await summary.click();
 	await expect(page).toHaveURL(/#\/stats$/);
 	const tiles = page.getByRole('region', { name: 'Points', exact: true });
 	await expect(tiles).toContainText('0 today');
 	await expect(tiles).toContainText('1 in total');
 	const table = page.getByRole('region', { name: 'Per game' });
-	await expect(table.getByRole('row', { name: /Sudoku Easy 1 1/ })).toBeVisible();
+	await expect(table.getByRole('row', { name: /Sudoku 1 point 1 1/ })).toBeVisible();
 	// the chart: today is shown below it; tapping a day shows that one
 	const chart = page.getByRole('region', { name: 'Points per day' });
 	await expect(chart).toContainText('Today: 0 points, 0 puzzles');

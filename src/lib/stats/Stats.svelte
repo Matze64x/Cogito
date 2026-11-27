@@ -5,9 +5,9 @@
 -->
 <script lang="ts">
 	import { dateParts, statistics, weekday, type CivilDate, type CogitoData } from '../../core';
-	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
+	import { gameInfo } from '../../games/catalog';
 	import { clock } from '../clock.svelte';
-	import { plural } from '../display';
+	import { levelText, plural } from '../display';
 	import PageBar from '../ui/PageBar.svelte';
 
 	let { data, onexit }: { data: CogitoData; onexit: () => void } = $props();
@@ -70,10 +70,10 @@
 		<h3>Per game</h3>
 		{#if stats.levels.length}
 			<table>
-				<thead><tr><th>Game</th><th>Level</th><th class="num">Solved</th><th class="num">Points</th></tr></thead>
+				<thead><tr><th>Game</th><th>Worth</th><th class="num">Solved</th><th class="num">Points</th></tr></thead>
 				<tbody>
 					{#each stats.levels as l (`${l.kind}/${l.level}`)}
-						<tr><td>{gameInfo(l.kind).name}</td><td>{LEVEL_NAMES[l.level]}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
+						<tr><td>{gameInfo(l.kind).name}</td><td>{levelText(l.kind, l.level)}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
 					{/each}
 				</tbody>
 			</table>

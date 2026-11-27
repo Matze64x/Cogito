@@ -21,7 +21,7 @@ export const SUDOKU_RULES: readonly string[] = [
 
 export const KILLER_RULES: readonly string[] = [
 	'The Sudoku rules apply: every row, column and 3×3 box holds 1 to 9 once.',
-	'There are no given digits. Instead, dashed cages cover the grid. The digits in a cage add up to the small number in its corner, and a cage never repeats a digit.',
+	'Dashed cages cover the grid (easier puzzles also start with a few digits). The digits in a cage add up to the small number in its corner, and a cage never repeats a digit.',
 	'The key is arithmetic: a small cage with an extreme sum allows few digits (3 in two cells can only be 1+2), and every house adds up to 45 (the rule of 45).',
 ];
 

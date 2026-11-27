@@ -8,7 +8,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
-	import { gameInfo, LEVEL_NAMES } from '../../games/catalog';
+	import { gameInfo } from '../../games/catalog';
+	import { levelText } from '../display';
 	import type { Cell, Digit } from '../../games/sudoku/geometry';
 	import { applyHint, findHint, type Hint } from '../../games/sudoku/hints';
 	import {
@@ -194,7 +195,7 @@
 <div class="game">
 	<div class="top">
 		<PageBar backLabel="Back to the menu" onback={onexit}>
-			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{LEVEL_NAMES[game.level]}</span>{/snippet}
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.kind, game.level)}</span>{/snippet}
 			<span class="muted">{plural(hints, 'hint')}</span>
 			<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
 		</PageBar>

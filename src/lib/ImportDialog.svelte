@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ChangeCounts, ConflictReason, MergeResult } from '../core';
-	import { gameInfo, LEVEL_NAMES } from '../games/catalog';
-	import { formatDay, plural } from './display';
+	import { gameInfo } from '../games/catalog';
+	import { formatDay, levelText, plural } from './display';
 	import Modal from './ui/Modal.svelte';
 	import type { ImportCandidate } from './workspace.svelte';
 
@@ -18,7 +18,7 @@
 	}
 
 	function conflictLines(conflicts: MergeResult['conflicts']) {
-		return conflicts.games.map((c) => `${gameInfo(c.kept.kind).name} (${LEVEL_NAMES[c.kept.level]}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
+		return conflicts.games.map((c) => `${gameInfo(c.kept.kind).name} (${levelText(c.kept.kind, c.kept.level)}, started ${formatDay(c.kept.started)}) ${REASONS[c.reason]}`);
 	}
 
 	const changes = $derived.by(() => {

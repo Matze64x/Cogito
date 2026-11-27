@@ -138,7 +138,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	// a new game on the PC replaces its unfinished one of that kind, on the phone too
 	await startGame(pc.page, 'Killer Sudoku');
 	await backToMenu(pc.page);
-	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText('Continue · Easy');
+	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText('Continue · 1 point');
 	await expect.poll(() => games(phone.page)).toEqual(['sudoku/easy/done', 'sudoku/easy/open', 'killer/easy/open'].sort());
 
 	// after a restart (offline meanwhile), a replaced game on the phone still carries over: the base
@@ -147,7 +147,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await pc.page.reload();
 	await waitForApp(phone.page);
 	await waitForApp(pc.page);
-	await startGame(phone.page, 'Sudoku', 'Medium');
+	await startGame(phone.page, 'Sudoku', 2);
 	await backToMenu(phone.page);
 	await continueButton(pc.page, 'Killer Sudoku').click();
 	const [r3, c3] = await enterDigit(pc.page, 7);
@@ -156,7 +156,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	const after = ['sudoku/easy/done', 'killer/easy/open', 'sudoku/medium/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(after);
 	await expect.poll(() => games(phone.page)).toEqual(after);
-	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · Medium');
+	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · 2 points');
 	await continueButton(phone.page, 'Killer Sudoku').click();
 	await expect(filled(phone.page, r3, c3, 7)).toBeVisible();
 

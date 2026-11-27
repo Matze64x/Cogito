@@ -8,7 +8,7 @@ const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
 /** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
 async function expectImported(page: Page, lessons = 1) {
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · Medium');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
 	await expect(card(page, 'Sudoku')).toContainText('1 solved');
 	await expect(card(page, 'Sudoku')).not.toContainText('without hints');
 	await expect(card(page, 'Sudoku').getByRole('button', { name: new RegExp(`^Learn · ${lessons} / \\d+ lessons$`) })).toBeVisible();

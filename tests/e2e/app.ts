@@ -37,12 +37,12 @@ export type GameName = 'Sudoku' | 'Killer Sudoku';
 /** A game's card in the menu */
 export const card = (page: Page, game: GameName) => page.getByRole('region', { name: game, exact: true });
 
-/** The card's "Continue · <level>" button (there while a game is unfinished) */
+/** The card's "Continue · <n> points" button (there while a game is unfinished) */
 export const continueButton = (page: Page, game: GameName) => card(page, game).getByRole('button', { name: /^Continue · / });
 
 /** Starts a new game from the menu and waits for its board */
-export async function startGame(page: Page, game: GameName, level: 'Easy' | 'Medium' | 'Hard' | 'Expert' = 'Easy', tap = false) {
-	const button = page.getByRole('button', { name: `New ${game}, ${level}` });
+export async function startGame(page: Page, game: GameName, points: 1 | 2 | 4 | 8 = 1, tap = false) {
+	const button = page.getByRole('button', { name: `New ${game}, ${points} ${points === 1 ? 'point' : 'points'}` });
 	await (tap ? button.tap() : button.click());
 	// (made in a worker, unless one is in stock)
 	await expect(board(page)).toBeVisible({ timeout: 30_000 });

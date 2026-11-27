@@ -7,7 +7,7 @@ test.skip(({ hasTouch }) => !hasTouch, 'touch only');
 test('a game by taps: a cell, then a digit or a note from the pad, a hint, and back to the menu', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await startGame(page, 'Sudoku', 'Easy', true);
+	await startGame(page, 'Sudoku', 1, true);
 
 	// the board and the pad fit the screen: nothing to scroll sideways
 	const width = await page.evaluate(() => window.innerWidth);
@@ -54,7 +54,7 @@ test('the app never zooms, like an app', async ({ page }) => {
 	// no double-tap zoom: on the page, and on the board (tapped quickly, cell after cell)
 	expect(await page.evaluate(() => getComputedStyle(document.body).touchAction)).toBe('pan-x pan-y');
 	await expect(card(page, 'Sudoku')).toBeVisible();
-	await startGame(page, 'Sudoku', 'Easy', true);
+	await startGame(page, 'Sudoku', 1, true);
 	expect(await board(page).evaluate((b) => getComputedStyle(b).touchAction)).toBe('manipulation');
 	// a pinch (iOS: a gesture event) is refused
 	const prevented = await page.evaluate(() => {

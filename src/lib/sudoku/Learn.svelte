@@ -1,10 +1,10 @@
 <!--
 	A game's tutorial path: how to play, then one lesson per technique, easiest first, grouped by
-	level. Completed lessons are ticked; the next one to do is highlighted.
+	the level (shown by its points) whose puzzles need them. Completed lessons are ticked; the next one to do is highlighted.
 -->
 <script lang="ts">
 	import { isLessonDone, type CogitoData } from '../../core';
-	import { gameInfo, LEVEL_NAMES, type GameKind } from '../../games/catalog';
+	import { gameInfo, levelPoints, type GameKind } from '../../games/catalog';
 	import { LEVELS } from '../../games/levels';
 	import { GUIDE, KILLER_RULES, SUDOKU_RULES } from '../../games/sudoku/guide';
 	import type { TechniqueId } from '../../games/sudoku/step';
@@ -30,7 +30,7 @@
 		<p class="muted">Each lesson below shows one technique on a real position: find the step yourself. Stuck in a game? A hint names the technique and where to look, and links back here.</p>
 	</section>
 	{#each groups as group (group.level)}
-		<h3 class="level">{LEVEL_NAMES[group.level]}</h3>
+		<h3 class="level">For {levelPoints(kind, group.level)}-point puzzles</h3>
 		<ol class="lessons">
 			{#each group.list as id (id)}
 				{@const isDone = isLessonDone(data, kind, id)}

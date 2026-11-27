@@ -59,7 +59,7 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
-	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku without givens: cages must add up to their sums.', true),
+	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);
@@ -68,9 +68,30 @@ export function gameInfo(kind: GameKind): GameInfo {
 	return GAMES.find((g) => g.kind === kind)!;
 }
 
+/** What solving a puzzle of this game and level is worth (also how levels are shown: by their points) */
+export function levelPoints(kind: GameKind, level: Level): number {
+	return gameInfo(kind).points[level] ?? 0;
+}
+
+export interface Choice {
+	readonly kind: GameKind;
+	readonly level: Level;
+}
+
+/** Every game and level on offer */
+export const CHOICES: readonly Choice[] = GAMES.flatMap((g) => g.levels.map((level) => ({ kind: g.kind, level })));
+
+/** The different point values on offer, smallest first (what a random game can be asked to be worth) */
+export const POINT_VALUES: readonly number[] = [...new Set(CHOICES.map((c) => levelPoints(c.kind, c.level)))].sort((a, b) => a - b);
+
+/** A game and level, picked at random among those worth one of `points` (null if none is) */
+export function randomChoice(points: readonly number[], random: () => number = Math.random): Choice | null {
+	const fitting = CHOICES.filter((c) => points.includes(levelPoints(c.kind, c.level)));
+	return fitting.length ? fitting[Math.floor(random() * fitting.length)]! : null;
+}
+
 export function isGameKind(value: string): value is GameKind {
 	return (GAME_KINDS as readonly string[]).includes(value);
 }
 
-
-export { LEVEL_NAMES, LEVELS, type Level } from './levels';
+export { LEVELS, type Level } from './levels';

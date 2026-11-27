@@ -34,6 +34,8 @@ const KILLER_TARGETS: Readonly<Record<Level, Target>> = { ...SUDOKU_TARGETS, exp
 
 /** Sudoku: at least this many givens, so easy puzzles don't feel bare */
 const MIN_GIVENS: Readonly<Record<Level, number>> = { easy: 34, medium: 28, hard: 0, expert: 0 };
+/** Killer: how many givens to start with (the easier levels get some, as a foothold) */
+const KILLER_GIVENS: Readonly<Record<Level, number>> = { easy: 16, medium: 8, hard: 0, expert: 0 };
 /** Killer: the cage sizes to aim for (picked at random) */
 const CAGE_SIZES: Readonly<Record<Level, readonly number[]>> = {
 	easy: [1, 2, 2, 2, 3, 3],
@@ -196,18 +198,31 @@ function toCages(cells: readonly (readonly Cell[])[], solution: readonly Digit[]
 		.sort((a, b) => a.cells[0]! - b.cells[0]!);
 }
 
+/** Some of the solution's digits as givens, in symmetric pairs (none if `count` is 0) */
+function someGivens(solution: readonly Digit[], count: number, random: Random): (Digit | 0)[] {
+	const givens: (Digit | 0)[] = new Array<0>(81).fill(0);
+	let placed = 0;
+	for (const c of random.shuffle(CELLS.filter((x) => x <= 40))) {
+		if (placed >= count) break;
+		givens[c] = solution[c]!;
+		givens[80 - c] = solution[80 - c]!;
+		placed += c === 40 ? 1 : 2;
+	}
+	return givens;
+}
+
 /**
- * A Killer Sudoku without givens: cut the solution into cages; while the logic gets stuck, split a
- * cage where it got stuck (smaller cages tell more).
+ * A Killer Sudoku: cut the solution into cages (easier levels also get a few givens); while the
+ * logic gets stuck, split a cage where it got stuck (smaller cages tell more).
  */
 export function generateKiller(level: Level, random: Random, { budgetMs = 4000, attempts = 200 }: GenerateOptions = {}): Generated {
 	const target = KILLER_TARGETS[level];
 	const tier = target.maxTier;
 	const best = new Best(target);
 	const deadline = Date.now() + budgetMs;
-	const givens = new Array<0>(81).fill(0);
 	for (let attempt = 0; attempt < attempts && (!best.value || Date.now() < deadline); attempt++) {
 		const solution = randomSolution(random);
+		const givens = someGivens(solution, KILLER_GIVENS[level], random);
 		let cells = partition(solution, level, random);
 		for (let round = 0; round < 40; round++) {
 			const puzzle: SudokuPuzzle = { givens, solution, cages: toCages(cells, solution) };

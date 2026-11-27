@@ -3,13 +3,13 @@
  * `GameInfo.points`), per day, week and in total, and the streak of days with points. Days follow
  * the data's preferences (when a day starts, which day a week starts on).
  */
-import { GAMES, gameInfo, type GameKind, type Level } from '../games/catalog';
+import { GAMES, levelPoints, type GameKind, type Level } from '../games/catalog';
 import { addDays, daysBetween, dayOf, startOfWeek, type CivilDate } from './dates';
 import type { CogitoData, Game } from './model';
 
 /** The points a game brought: its level's points once solved, else none */
 export function pointsOf(game: Game): number {
-	return game.finished === null ? 0 : (gameInfo(game.kind).points[game.level] ?? 0);
+	return game.finished === null ? 0 : levelPoints(game.kind, game.level);
 }
 
 export interface DayTotal {

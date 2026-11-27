@@ -1,8 +1,14 @@
 /** Formatting for display only (never for the file format). */
 import type { UtcSeconds } from '../core';
+import { levelPoints, type GameKind, type Level } from '../games/catalog';
 
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
 	return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/** A level, shown by what it's worth: "4 points" */
+export function levelText(kind: GameKind, level: Level): string {
+	return plural(levelPoints(kind, level), 'point');
 }
 
 /** The local calendar day of a timestamp, in the device's style */
