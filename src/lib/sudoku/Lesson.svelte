@@ -24,6 +24,7 @@
 	import type { Workspace } from '../workspace.svelte';
 	import TechniqueCard from './TechniqueCard.svelte';
 	import PageBar from '../ui/PageBar.svelte';
+	import ToolIcon from '../ui/ToolIcon.svelte';
 	import { cageAt, highlightFor, type Stage } from './view';
 
 	let {
@@ -161,7 +162,7 @@
 				{:else}
 					<p class="task">
 						{eliminating
-							? `Find what the ${name} rules out, and strike those candidates out: select a cell and tap the digit (Notes on).`
+							? `Find what the ${name} rules out, and strike those candidates out: select a cell and tap the digit (with Notes on: the pencil).`
 							: `Find the digit the ${name} places, and enter it.`}
 					</p>
 					{#if feedback}<p class="feedback" role="alert">{feedback}</p>{/if}
@@ -175,9 +176,9 @@
 						/>
 					{/if}
 					<div class="tools">
-						<button disabled={!history.length} onclick={undo}>Undo</button>
-						<button disabled={selected === null} onclick={() => selected !== null && play(erase(lesson.puzzle, progress!, selected))}>Erase</button>
-						<button class:on={pencil} aria-pressed={pencil} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
+						<button class="tool" aria-label="Undo" title="Undo" disabled={!history.length} onclick={undo}><ToolIcon name="undo" /></button>
+						<button class="tool" aria-label="Erase" title="Erase" disabled={selected === null} onclick={() => selected !== null && play(erase(lesson.puzzle, progress!, selected))}><ToolIcon name="erase" /></button>
+						<button class="tool" class:on={pencil} aria-label="Notes" title="Notes" aria-pressed={pencil} onclick={() => (pencil = !pencil)}><ToolIcon name="notes" /></button>
 						<button class="primary" disabled={stage > 0} onclick={() => (stage = 1)}>Hint</button>
 					</div>
 					<Pad counts={digitCounts(lesson.puzzle, progress)} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
@@ -257,17 +258,29 @@
 	.success p {
 		margin: 0.4rem 0 0;
 	}
+	/* one row, also on a narrow phone: icons for the tools, a wider Hint */
 	.tools {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.4rem;
 	}
 	.tools button {
-		flex: 1 1 auto;
+		flex: 1.6 1 0;
+	}
+	.tools .tool {
+		flex: 1 1 0;
+		min-width: 0;
+		padding-inline: 0;
+		display: grid;
+		place-items: center;
+	}
+	.tools .tool :global(svg) {
+		width: 1.3rem;
+		height: 1.3rem;
 	}
 	.tools .on {
 		background: var(--accent-soft);
 		border-color: var(--accent);
+		color: var(--accent);
 	}
 	.buttons {
 		display: flex;

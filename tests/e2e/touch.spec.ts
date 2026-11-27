@@ -25,12 +25,12 @@ test('a game by taps: a cell, then a digit or a note from the pad, a hint, and b
 	// notes
 	await board(page).tap({ position: await cellPosition(board(page), r2, c2) });
 	await expectSelected(page, r2, c2);
-	await page.getByRole('button', { name: 'Notes off' }).tap();
+	await page.getByRole('button', { name: 'Notes', exact: true }).tap();
 	await page.getByRole('button', { name: 'Note 3', exact: true }).tap();
 	await expect(board(page).locator('text.note')).toHaveText(['3']);
 	await page.getByRole('button', { name: 'Erase', exact: true }).tap();
 	await expect(board(page).locator('text.note')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Notes on' }).tap();
+	await page.getByRole('button', { name: 'Notes', exact: true }).tap();
 
 	// a hint, all the way to applying it
 	const cells = await board(page).getByRole('gridcell').count();

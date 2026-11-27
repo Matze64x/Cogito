@@ -75,10 +75,9 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 	await expect(filled(page, r1, c1, 4)).toHaveCount(0);
 
 	// note mode: the pad writes notes, not digits
-	const notes = page.getByRole('button', { name: /^Notes (on|off)$/ });
-	await expect(notes).toHaveText('Notes off');
+	const notes = page.getByRole('button', { name: 'Notes', exact: true });
+	await expect(notes).toHaveAttribute('aria-pressed', 'false');
 	await notes.click();
-	await expect(notes).toHaveText('Notes on');
 	await expect(notes).toHaveAttribute('aria-pressed', 'true');
 	await selectCell(page, r3, c3);
 	await page.getByRole('button', { name: 'Note 2', exact: true }).click();
@@ -86,7 +85,7 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 	await expect(board(page).locator('text.note')).toHaveText(['2', '5']);
 	await expect(filled(page, r3, c3, 2)).toHaveCount(0);
 	await notes.click();
-	await expect(notes).toHaveText('Notes off');
+	await expect(notes).toHaveAttribute('aria-pressed', 'false');
 	await expect(digitButton(page, 1)).toBeVisible();
 	// erase clears the cell's notes (else a hint might be about notes that miss the solution)
 	await page.getByRole('button', { name: 'Erase', exact: true }).click();
@@ -98,15 +97,14 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 	await expect(board(page).locator('text.note')).toHaveCount(0);
 
 	// a hint: the nudge, then the reasoning, then the result, which can be applied
-	const bar = page.locator('.bar');
-	await expect(bar).toContainText('0 hints');
+	// (the number of hints isn't shown: using them is the player's choice)
+	await expect(page.locator('.bar')).not.toContainText('hint');
 	const before = await board(page).textContent();
 	const givenAndEntered = await board(page).getByRole('gridcell').count();
 	const hintButton = page.getByRole('button', { name: 'Hint', exact: true });
 	await hintButton.click();
 	const hint = page.getByRole('region', { name: 'Hint' });
 	await expect(hint).toBeVisible();
-	await expect(bar).toContainText('1 hint');
 	// no second hint while one is open
 	await expect(hintButton).toBeDisabled();
 	await hint.getByRole('button', { name: 'Show me' }).click();
@@ -127,7 +125,6 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 	// and after a restart too
 	await page.reload();
 	await expect(board(page).getByRole('gridcell')).toHaveCount(givenAndEntered + 1);
-	await expect(bar).toContainText('1 hint');
 });
 
 test('holding a digit locks it: every tapped cell gets it until it is released', async ({ page }) => {
@@ -313,7 +310,7 @@ test('an elimination lesson: the hint’s result doesn’t count; Again starts o
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
 	await expect(page.getByText(/^Find what the Pointing rules out/)).toBeVisible();
 	// note mode is on from the start
-	await expect(page.getByRole('button', { name: 'Notes on', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	const notesBefore = await board(page).locator('text.note').count();
 	await solveWithHint(page);
 	expect(await board(page).locator('text.note').count()).toBeLessThan(notesBefore);

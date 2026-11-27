@@ -1,0 +1,18 @@
+<!-- Line icons for the game's tools, sized by the surrounding button's CSS (shapes after Lucide, ISC license) -->
+<script lang="ts">
+	let { name }: { name: 'undo' | 'redo' | 'erase' | 'notes' | 'fill' } = $props();
+</script>
+
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+	{#if name === 'undo'}
+		<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+	{:else if name === 'redo'}
+		<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" />
+	{:else if name === 'erase'}
+		<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" />
+	{:else if name === 'fill'}
+		<path d="M3 21 14 10" /><path d="m12.5 8.5 3 3" /><path d="M18 2v4" /><path d="M16 4h4" /><path d="M20 10v3" /><path d="M18.5 11.5h3" /><path d="M9 3v2" /><path d="M8 4h2" />
+	{:else}
+		<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" /><path d="m15 5 4 4" />
+	{/if}
+</svg>

@@ -38,6 +38,7 @@
 	import GearIcon from '../ui/GearIcon.svelte';
 	import Modal from '../ui/Modal.svelte';
 	import PageBar from '../ui/PageBar.svelte';
+	import ToolIcon from '../ui/ToolIcon.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Board from './Board.svelte';
 	import CageCombos from './CageCombos.svelte';
@@ -196,7 +197,6 @@
 	<div class="top">
 		<PageBar backLabel="Back to the menu" onback={onexit}>
 			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{levelText(game.kind, game.level)}</span>{/snippet}
-			<span class="muted">{plural(hints, 'hint')}</span>
 			<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsOpen = true)}><GearIcon /></button>
 		</PageBar>
 	</div>
@@ -212,7 +212,6 @@
 				<section class="solved" aria-live="polite">
 					<h3>Solved!</h3>
 					<p class="points">+{plural(pointsOf(game), 'point')}</p>
-					<p class="muted">{hints ? `With ${plural(hints, 'hint')}.` : 'Without hints.'}</p>
 					<div class="buttons">
 						<button onclick={onexit}>Menu</button>
 						<button class="primary" disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New game'}</button>
@@ -230,12 +229,12 @@
 				/>
 			{/if}
 			<div class="tools">
-				<button disabled={!undoStack.length} onclick={undo}>Undo</button>
-				<button disabled={!redoStack.length} onclick={redo}>Redo</button>
-				<button onclick={() => selected !== null && play(erase(puzzle, progress, selected))}>Erase</button>
-				<button class:on={pencil} aria-pressed={pencil} onclick={() => (pencil = !pencil)}>Notes {pencil ? 'on' : 'off'}</button>
+				<button class="tool" aria-label="Undo" title="Undo" disabled={!undoStack.length} onclick={undo}><ToolIcon name="undo" /></button>
+				<button class="tool" aria-label="Redo" title="Redo" disabled={!redoStack.length} onclick={redo}><ToolIcon name="redo" /></button>
+				<button class="tool" aria-label="Erase" title="Erase" onclick={() => selected !== null && play(erase(puzzle, progress, selected))}><ToolIcon name="erase" /></button>
+				<button class="tool" class:on={pencil} aria-label="Notes" title="Notes" aria-pressed={pencil} onclick={() => (pencil = !pencil)}><ToolIcon name="notes" /></button>
 				{#if settings.notes !== 'automatic'}
-					<button onclick={() => play(fillNotes(puzzle, progress))}>Fill notes</button>
+					<button class="tool" aria-label="Fill notes" title="Fill notes" onclick={() => play(fillNotes(puzzle, progress))}><ToolIcon name="fill" /></button>
 				{/if}
 				<button class="primary" disabled={hint !== null} onclick={requestHint}>Hint</button>
 			</div>
@@ -295,18 +294,30 @@
 		gap: 0.75rem;
 		align-content: start;
 	}
+	/* one row, also on a narrow phone: icons for the tools, a wider Hint */
 	.tools {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.4rem;
 	}
 	.tools button {
-		flex: 1 1 auto;
+		flex: 1.6 1 0;
 		padding: 0.45rem 0.6rem;
+	}
+	.tools .tool {
+		flex: 1 1 0;
+		min-width: 0;
+		padding-inline: 0;
+		display: grid;
+		place-items: center;
+	}
+	.tools .tool :global(svg) {
+		width: 1.3rem;
+		height: 1.3rem;
 	}
 	.tools .on {
 		background: var(--accent-soft);
 		border-color: var(--accent);
+		color: var(--accent);
 	}
 	.buttons {
 		display: flex;

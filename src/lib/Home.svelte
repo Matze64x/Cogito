@@ -75,12 +75,10 @@
 	/** "1 pt", "4 pts": short enough for every level to fit on one line on a phone */
 	const short = (points: number) => `${points} ${points === 1 ? 'pt' : 'pts'}`;
 
-	/** "12 solved, 5 without hints" */
+	/** "12 solved" (hints aren't counted against anyone: using them is the player's choice) */
 	function solvedText(kind: GameKind): string | null {
-		const solved = workspace.data.games.filter((g) => g.kind === kind && g.finished !== null);
-		if (!solved.length) return null;
-		const clean = solved.filter((g) => g.hints === 0).length;
-		return `${solved.length} solved${clean ? `, ${clean} without hints` : ''}`;
+		const solved = workspace.data.games.filter((g) => g.kind === kind && g.finished !== null).length;
+		return solved ? `${solved} solved` : null;
 	}
 </script>
 
