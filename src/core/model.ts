@@ -1,11 +1,11 @@
 /**
- * The data: the games played (in progress and finished), each game kind's settings, and the
- * tutorial lessons completed. Plain immutable objects; changes go through `edit.ts`, which keeps the
- * invariants.
+ * The data: the app's preferences, each game kind's settings, the games played (in progress and
+ * finished) and the tutorial lessons completed. Plain immutable objects; changes go through
+ * `edit.ts`, which keeps the invariants.
  */
 import { gameInfo, type GameKind, type Level } from '../games/catalog';
 import { defaultValues, type SettingValues } from '../games/settings';
-import type { UtcSeconds } from './dates';
+import type { UtcSeconds, Weekday } from './dates';
 import { compareIds, type Id } from './ids';
 
 export interface Game {
@@ -40,7 +40,33 @@ export interface Lesson {
 	readonly completed: UtcSeconds;
 }
 
+/** The days a week can start on: Monday or Sunday */
+export type WeekStart = Extract<Weekday, 1 | 7>;
+
+/** Day starts that can be chosen: midnight to 06:00, in half hours (minutes after midnight) */
+export const DAY_STARTS: readonly number[] = Object.freeze(Array.from({ length: 13 }, (_, i) => i * 30));
+
+/** How days and weeks are counted (for the statistics); the same on every synced device */
+export interface Preferences {
+	/** When a new day starts, in minutes after midnight (one of `DAY_STARTS`; 240: until 04:00 it's still yesterday) */
+	readonly dayStart: number;
+	readonly weekStart: WeekStart;
+	/** The last change; null while never changed (the defaults) */
+	readonly edited: UtcSeconds | null;
+}
+
+export const DEFAULT_PREFERENCES: Preferences = Object.freeze({ dayStart: 0, weekStart: 1, edited: null });
+
+export function isDayStart(value: unknown): value is number {
+	return typeof value === 'number' && DAY_STARTS.includes(value) && !Object.is(value, -0);
+}
+
+export function isWeekStart(value: unknown): value is WeekStart {
+	return value === 1 || value === 7;
+}
+
 export interface CogitoData {
+	readonly preferences: Preferences;
 	/** At most one per kind, sorted by kind; a kind without one has the defaults */
 	readonly settings: readonly GameSettings[];
 	/** Sorted by `compareGames` */
@@ -49,7 +75,7 @@ export interface CogitoData {
 	readonly lessons: readonly Lesson[];
 }
 
-export const EMPTY_DATA: CogitoData = Object.freeze({ settings: Object.freeze([]), games: Object.freeze([]), lessons: Object.freeze([]) });
+export const EMPTY_DATA: CogitoData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), games: Object.freeze([]), lessons: Object.freeze([]) });
 
 /** Hints are counted up to this */
 export const MAX_COUNT = 1_000_000_000;

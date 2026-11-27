@@ -9,6 +9,7 @@ import {
 	planImport,
 	serializeCogito,
 	completeLesson,
+	setPreferences,
 	setSetting,
 	settingsOf,
 	updateGame,
@@ -85,6 +86,14 @@ describe('file format', () => {
 		expect(parseCogito('{"version": 1, "preferences": {"mistakes": "conflicts", "notes": "assisted", "edited": null}, "games": []}')).toMatchObject({ ok: true, data: EMPTY_DATA });
 	});
 
+	it('reads version 2: the app preferences are the defaults', () => {
+		const v3 = serializeCogito(setSetting(addNamed(EMPTY_DATA, 'x', T), 'killer', 'notes', 'manual', T));
+		const v2 = v3.replace('"version": 3', '"version": 2').replace(/\t"preferences": [^\n]*\n/, '');
+		const parsed = parseCogito(v2);
+		expect(parsed).toMatchObject({ ok: true, warnings: [] });
+		if (parsed.ok) expect(serializeCogito(parsed.data)).toBe(v3);
+	});
+
 	it('reports problems with their location', () => {
 		const data = addNamed(EMPTY_DATA, 'x', T);
 		const text = serializeCogito(data);
@@ -96,7 +105,8 @@ describe('file format', () => {
 		expect(broken('"level": "easy"', '"level": "insane"')).toEqual(['games[0].level']);
 		expect(broken(`"puzzle": "${SUDOKU}"`, `"puzzle": "${SUDOKU.replace(/\d/, '0')}"`)).toEqual(['games[0].puzzle']);
 		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['games[0].hints']);
-		expect(broken('"version": 2', '"version": 3')).toEqual(['version']);
+		expect(broken('"version": 3', '"version": 4')).toEqual(['version']);
+		expect(broken('"dayStart": 0', '"dayStart": 45')).toEqual(['preferences.dayStart']);
 		expect(parseCogito('not json').ok).toBe(false);
 	});
 });
@@ -138,6 +148,13 @@ describe('merge', () => {
 			expect(merge(ours, result, ours).data).toEqual(result);
 			expect(merge(result, result, result).data).toEqual(result);
 		}
+	});
+
+	it('merges the preferences field by field', () => {
+		const ours = setPreferences(EMPTY_DATA, { dayStart: 240 }, at(1));
+		const theirs = setPreferences(EMPTY_DATA, { weekStart: 7 }, at(2));
+		expect(merge(EMPTY_DATA, ours, theirs).data.preferences).toEqual({ dayStart: 240, weekStart: 7, edited: at(2) });
+		expect(() => setPreferences(EMPTY_DATA, { dayStart: 45 }, T)).toThrow();
 	});
 
 	it('merges settings value by value, and combines completed lessons', () => {

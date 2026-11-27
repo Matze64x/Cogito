@@ -1,6 +1,7 @@
 <!-- The menu: each game with its current game to continue, new games by level, its lessons, settings and stats. -->
 <script lang="ts">
-	import { currentGame, isLessonDone, type Game } from '../core';
+	import { currentGame, isLessonDone, statistics, type Game } from '../core';
+	import { clock } from './clock.svelte';
 	import { GAMES, LEVEL_NAMES, type GameKind, type Level } from '../games/catalog';
 	import GameSettingsDialog from './GameSettingsDialog.svelte';
 	import GearIcon from './ui/GearIcon.svelte';
@@ -12,6 +13,7 @@
 		onplay,
 		onnew,
 		onlearn,
+		onstats,
 	}: {
 		workspace: Workspace;
 		/** The game being prepared (its puzzle is being made), if any */
@@ -19,7 +21,10 @@
 		onplay: (game: Game) => void;
 		onnew: (kind: GameKind, level: Level) => void;
 		onlearn: (kind: GameKind) => void;
+		onstats: () => void;
 	} = $props();
+
+	const stats = $derived(statistics(workspace.data, clock.today, 1));
 
 	let settingsFor = $state<GameKind | null>(null);
 
@@ -33,6 +38,11 @@
 </script>
 
 <div class="home">
+	<button class="summary" onclick={onstats}>
+		<span><b>{stats.today}</b> {stats.today === 1 ? 'point' : 'points'} today</span>
+		<span class="muted">{stats.streak > 1 ? `${stats.streak} days in a row · ` : ''}{stats.week} this week</span>
+		<span class="go">Statistics ›</span>
+	</button>
 	{#each GAMES as info (info.kind)}
 		{@const current = currentGame(workspace.data, info.kind)}
 		{@const learned = info.lessons.filter((l) => isLessonDone(workspace.data, info.kind, l)).length}
@@ -73,6 +83,25 @@
 		max-width: 44rem;
 		margin: 0 auto;
 		padding: 1rem max(1rem, env(safe-area-inset-left)) 2rem;
+	}
+	.summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.75rem;
+		text-align: left;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+		padding: 0.75rem 1rem;
+	}
+	.summary b {
+		color: var(--accent);
+		font-size: 1.3rem;
+	}
+	.summary .go {
+		margin-left: auto;
+		color: var(--accent);
 	}
 	.card {
 		background: var(--surface);

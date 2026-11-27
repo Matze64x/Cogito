@@ -2,7 +2,7 @@
  * Test data: fixed puzzles, games that carry a readable name (for sync and merge scenarios), and
  * seeded random data and edits (for property tests).
  */
-import { addGame, completeLesson, deleteGame, EMPTY_DATA, setSetting, updateGame, type CogitoData, type Game, type Id, type UtcSeconds } from '../../src/core';
+import { addGame, completeLesson, deleteGame, EMPTY_DATA, setPreferences, setSetting, updateGame, type CogitoData, type Game, type Id, type UtcSeconds } from '../../src/core';
 import { generateKiller, generateSudoku } from '../../src/games/sudoku/generator';
 import { emptyProgress, enterDigit, parseProgress, serializeProgress, sudokuSettingDefs } from '../../src/games/sudoku/progress';
 import { parsePuzzle, serializePuzzle } from '../../src/games/sudoku/puzzle';
@@ -70,7 +70,8 @@ export function randomEdit(data: CogitoData, seed: number): CogitoData {
 		const def = random.pick(sudokuSettingDefs(kind === 'killer'));
 		return setSetting(data, kind, def.key, random.pick(def.options).value, now);
 	}
-	return completeLesson(data, kind, random.pick(['hidden-single', 'naked-single', 'pointing', 'x-wing']), now);
+	if (r < 0.96) return completeLesson(data, kind, random.pick(['hidden-single', 'naked-single', 'pointing', 'x-wing']), now);
+	return setPreferences(data, { dayStart: random.pick([0, 120, 240]), weekStart: random.pick([1, 7] as const) }, now);
 }
 
 function randomNew(random: Random) {

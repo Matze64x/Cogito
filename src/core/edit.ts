@@ -11,7 +11,7 @@
 import { gameInfo, type GameKind, type Level } from '../games/catalog';
 import type { UtcSeconds } from './dates';
 import { newId, type Id } from './ids';
-import { compareGames, compareLessons, compareSettings, isCount, isLessonDone, settingsOf, type CogitoData, type Game } from './model';
+import { compareGames, compareLessons, compareSettings, isCount, isDayStart, isLessonDone, isWeekStart, settingsOf, type CogitoData, type Game, type Preferences } from './model';
 
 export class EditError extends Error {}
 
@@ -74,4 +74,13 @@ export function completeLesson(data: CogitoData, kind: GameKind, lesson: string,
 	if (!gameInfo(kind).lessons.includes(lesson)) throw new EditError(`Unknown lesson ${lesson}`);
 	if (isLessonDone(data, kind, lesson)) return data;
 	return { ...data, lessons: [...data.lessons, { kind, lesson, completed: now }].sort(compareLessons) };
+}
+
+/** Changes when a day starts and/or on which day a week starts */
+export function setPreferences(data: CogitoData, changes: Partial<Pick<Preferences, 'dayStart' | 'weekStart'>>, now: UtcSeconds): CogitoData {
+	const p = data.preferences;
+	const next = { ...p, ...changes };
+	if (!isDayStart(next.dayStart) || !isWeekStart(next.weekStart)) throw new EditError('Invalid preferences');
+	if (next.dayStart === p.dayStart && next.weekStart === p.weekStart) return data;
+	return { ...data, preferences: { ...next, edited: stamp(now, p.edited) } };
 }

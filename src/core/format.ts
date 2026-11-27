@@ -3,7 +3,8 @@
  * devices send each other when they sync.
  *
  * {
- * 	"version": 2,
+ * 	"version": 3,
+ * 	"preferences": {"dayStart": 240, "weekStart": 1, "edited": "2026-11-27T09:00:00Z"},
  * 	"settings": [
  * 		{"kind": "killer", "values": {"mistakes": "off", "notes": "manual"}, "edited": "2026-11-27T10:00:00Z"}
  * 	],
@@ -19,16 +20,32 @@
  * data by hash when syncing) and files diff well. The parser accepts exactly what the edit
  * operations can produce, so loading never changes data by itself. A game's puzzle, progress,
  * settings and lessons are checked by its kind (`games/catalog.ts`).
- * Version 1 (shared preferences for all games, time played per game) is still read: its preferences
- * become every Sudoku-family game's settings, the time is dropped.
+ * Older versions are still read: 2 (no app preferences: the defaults) and 1 (also shared game
+ * preferences, which become every Sudoku-family game's settings, and time played, dropped).
  */
 import { GAMES, gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
 import { isValidValues } from '../games/settings';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
-import { compareGames, compareLessons, compareSettings, isCount, lessonKey, MAX_COUNT, type CogitoData, type Game, type GameSettings, type Lesson } from './model';
+import {
+	compareGames,
+	compareLessons,
+	compareSettings,
+	DAY_STARTS,
+	DEFAULT_PREFERENCES,
+	isCount,
+	isDayStart,
+	isWeekStart,
+	lessonKey,
+	MAX_COUNT,
+	type CogitoData,
+	type Game,
+	type GameSettings,
+	type Lesson,
+	type Preferences,
+} from './model';
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export interface Issue {
 	/** Location in the file, e.g. `games[3].elapsed` */
@@ -40,6 +57,7 @@ export type ParseResult =
 	| { readonly ok: true; readonly data: CogitoData; readonly warnings: readonly Issue[] }
 	| { readonly ok: false; readonly errors: readonly Issue[]; readonly warnings: readonly Issue[] };
 
+const PREFERENCES_KEYS = ['dayStart', 'weekStart', 'edited'];
 const SETTINGS_KEYS = ['kind', 'values', 'edited'];
 const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'started', 'finished', 'edited'];
 const LESSON_KEYS = ['kind', 'lesson', 'completed'];
@@ -95,6 +113,20 @@ class Parser {
 		const text = this.string(object, key, path);
 		if (text === null) return null;
 		return parseTimestamp(text) ?? this.error(join(path, key), `Invalid ${TIMESTAMP_FORMAT}: "${text}"`);
+	}
+
+	preferences(value: unknown, path: string): Preferences | null {
+		const object = this.object(value, path, PREFERENCES_KEYS);
+		if (!object) return null;
+		const { dayStart, weekStart } = object;
+		const edited = object['edited'] === null ? null : this.timestamp(object, 'edited', path);
+		if (!isDayStart(dayStart)) this.error(join(path, 'dayStart'), `Must be one of ${DAY_STARTS.join(', ')} (minutes after midnight)`);
+		if (!isWeekStart(weekStart)) this.error(join(path, 'weekStart'), 'Must be 1 (Monday) or 7 (Sunday)');
+		if (!isDayStart(dayStart) || !isWeekStart(weekStart) || (edited === null && object['edited'] !== null)) return null;
+		if (edited === null && (dayStart !== DEFAULT_PREFERENCES.dayStart || weekStart !== DEFAULT_PREFERENCES.weekStart)) {
+			return this.error(join(path, 'edited'), 'Must be a timestamp: the values aren’t the defaults');
+		}
+		return { dayStart, weekStart, edited };
 	}
 
 	kind(object: JsonObject, path: string): GameKind | null {
@@ -196,7 +228,7 @@ export function parseCogito(content: string): ParseResult {
 		return failed();
 	}
 	const version = root['version'];
-	if (version !== 1 && version !== FORMAT_VERSION) {
+	if (version !== 1 && version !== 2 && version !== FORMAT_VERSION) {
 		p.error(
 			'version',
 			typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION
@@ -205,7 +237,8 @@ export function parseCogito(content: string): ParseResult {
 		);
 		return failed();
 	}
-	p.object(root, '', version === 1 ? ['version', 'preferences', 'games'] : ['version', 'settings', 'games', 'lessons']);
+	p.object(root, '', version === 1 ? ['version', 'preferences', 'games'] : version === 2 ? ['version', 'settings', 'games', 'lessons'] : ['version', 'preferences', 'settings', 'games', 'lessons']);
+	const preferences = version === FORMAT_VERSION ? p.preferences(root['preferences'], 'preferences') : DEFAULT_PREFERENCES;
 	let settings: (GameSettings | null)[];
 	let lessons: (Lesson | null)[] = [];
 	if (version === 1) settings = p.v1Preferences(root['preferences'], 'preferences');
@@ -221,7 +254,7 @@ export function parseCogito(content: string): ParseResult {
 	const valid = <T>(items: (T | null)[]): T[] => items.filter((item) => item !== null);
 	return {
 		ok: true,
-		data: { settings: valid(settings).sort(compareSettings), games: valid(games).sort(compareGames), lessons: valid(lessons).sort(compareLessons) },
+		data: { preferences: preferences!, settings: valid(settings).sort(compareSettings), games: valid(games).sort(compareGames), lessons: valid(lessons).sort(compareLessons) },
 		warnings: p.warnings,
 	};
 }
@@ -264,8 +297,10 @@ function list(lines: readonly string[]): string {
 
 /** Serializes the data (sorted, so equal data gives equal text), with a final newline. */
 export function serializeCogito(data: CogitoData): string {
+	const pr = data.preferences;
+	const preferences = line({ dayStart: pr.dayStart, weekStart: pr.weekStart, edited: pr.edited === null ? null : formatTimestamp(pr.edited) });
 	const settings = [...data.settings].sort(compareSettings).map((x) => line({ kind: x.kind, values: Object.fromEntries(Object.entries(x.values).sort()), edited: formatTimestamp(x.edited) }));
 	const games = [...data.games].sort(compareGames).map(gameToJson);
 	const lessons = [...data.lessons].sort(compareLessons).map((l) => line({ kind: l.kind, lesson: l.lesson, completed: formatTimestamp(l.completed) }));
-	return `{\n\t"version": ${FORMAT_VERSION},\n\t"settings": ${list(settings)},\n\t"games": ${list(games)},\n\t"lessons": ${list(lessons)}\n}\n`;
+	return `{\n\t"version": ${FORMAT_VERSION},\n\t"preferences": ${preferences},\n\t"settings": ${list(settings)},\n\t"games": ${list(games)},\n\t"lessons": ${list(lessons)}\n}\n`;
 }

@@ -19,6 +19,8 @@ export interface GameInfo {
 	/** One line for the menu */
 	readonly tagline: string;
 	readonly levels: readonly Level[];
+	/** Points for solving a puzzle of each level: how much training it counts as (hints don't change it) */
+	readonly points: Readonly<Record<Level, number>>;
 	/** What the player can set for this game (on its screen) */
 	readonly settings: readonly SettingDef[];
 	/** The tutorial's lessons, in order (ids, e.g. a technique's) */
@@ -35,6 +37,7 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 		name,
 		tagline,
 		levels: LEVELS,
+		points: { easy: 1, medium: 2, hard: 4, expert: 8 },
 		settings: sudokuSettingDefs(killer),
 		lessons: techniquesFor(killer).map((t) => t.id),
 		isValidPuzzle: (text) => {

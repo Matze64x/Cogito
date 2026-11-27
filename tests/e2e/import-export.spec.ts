@@ -100,13 +100,13 @@ test('a version 1 file still imports: its preferences become every game’s sett
 	await continueButton(page, 'Killer Sudoku').click();
 	await expect(filled(page, 1, 1, 3)).toBeVisible();
 	await expect(filled(page, 1, 2, 5)).toBeVisible();
-	// exports are written in version 2
+	// exports are written in the current version
 	if (!test.info().project.use.hasTouch) {
 		await backToMenu(page);
 		const download = page.waitForEvent('download');
 		await fileAction(page, 'Export');
 		const text = readFileSync(await (await download).path(), 'utf8');
-		expect(text).toContain('"version": 2');
+		expect(text).toContain('"version": 3');
 		expect(text).not.toContain('elapsed');
 		expect(text).toContain('{"kind": "killer", "values": {"mistakes": "solution", "notes": "assisted"}, "edited": "2026-11-19T12:00:00Z"}');
 	}

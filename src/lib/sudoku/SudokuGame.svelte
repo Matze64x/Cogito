@@ -251,6 +251,7 @@
 
 {#if won}
 	<Modal title="Solved!" onclose={() => (won = false)}>
+		<p class="points">+{plural(info.points[game.level], 'point')}</p>
 		<p>{info.name}, {LEVEL_NAMES[game.level]}: solved {hints ? `with ${plural(hints, 'hint')}` : 'without hints'}.</p>
 		<div class="buttons">
 			<button onclick={onexit}>Menu</button>
@@ -337,5 +338,11 @@
 		justify-content: flex-end;
 		gap: 0.5rem;
 		margin-top: 1rem;
+	}
+	.points {
+		margin: 0;
+		font-size: 1.6rem;
+		font-weight: 700;
+		color: var(--accent);
 	}
 </style>

@@ -24,7 +24,7 @@
 	const changes = $derived.by(() => {
 		if (!candidate.ok) return [];
 		const c = candidate.plan.changes;
-		return [describe(c.games, 'Games'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'game' : 'games'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null].filter((x) => x !== null);
+		return [describe(c.games, 'Games'), c.settings ? `Settings: ${c.settings} ${c.settings === 1 ? 'game' : 'games'} changed` : null, c.lessons ? `Lessons: ${c.lessons} completed` : null, c.preferences ? 'Day and week start: changed' : null].filter((x) => x !== null);
 	});
 	const conflicts = $derived(candidate.ok ? conflictLines(candidate.plan.merge.conflicts) : []);
 </script>

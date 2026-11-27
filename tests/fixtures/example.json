@@ -1,5 +1,6 @@
 {
-	"version": 2,
+	"version": 3,
+	"preferences": {"dayStart": 240, "weekStart": 1, "edited": "2026-11-19T11:00:00Z"},
 	"settings": [
 		{"kind": "sudoku", "values": {"mistakes": "solution", "notes": "assisted"}, "edited": "2026-11-19T12:00:00Z"}
 	],

@@ -22,6 +22,8 @@ export interface ChangeSummary {
 	readonly settings: number;
 	/** Lessons newly completed */
 	readonly lessons: number;
+	/** Whether the day or week start changed */
+	readonly preferences: boolean;
 }
 
 /** What changed from `before` to `after` */
@@ -37,12 +39,13 @@ export function summarizeChanges(before: CogitoData | null, after: CogitoData): 
 		},
 		settings: after.settings.filter((s) => !deepEqual(s.values, b0.settings.find((x) => x.kind === s.kind)?.values)).length,
 		lessons: after.lessons.filter((l) => !lessonKeys.has(lessonKey(l))).length,
+		preferences: b0.preferences.dayStart !== after.preferences.dayStart || b0.preferences.weekStart !== after.preferences.weekStart,
 	};
 }
 
 export function totalChanges(summary: ChangeSummary): number {
 	const g = summary.games;
-	return g.added + g.changed + g.deleted + summary.settings + summary.lessons;
+	return g.added + g.changed + g.deleted + summary.settings + summary.lessons + (summary.preferences ? 1 : 0);
 }
 
 export interface ImportPlan {

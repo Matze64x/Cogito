@@ -6,6 +6,8 @@
 	import { errorMessage } from './lib/errors';
 	import Learn from './lib/guide/Learn.svelte';
 	import Lesson from './lib/guide/Lesson.svelte';
+	import Stats from './lib/stats/Stats.svelte';
+	import { clock } from './lib/clock.svelte';
 	import TechniqueCard from './lib/guide/TechniqueCard.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
@@ -24,12 +26,14 @@
 	import { updates } from './lib/updates.svelte';
 
 	// ---------------------------------------------------------------- pages (in the URL's hash, so
-	// the back button and reloading work: #/play/<game id>, #/learn/<kind>[/<lesson>], else the menu)
+	// the back button and reloading work: #/play/<game id>, #/learn/<kind>[/<lesson>], #/stats, else
+	// the menu)
 
-	type Route = { page: 'home' } | { page: 'play'; id: Id } | { page: 'learn'; kind: GameKind } | { page: 'lesson'; kind: GameKind; lesson: TechniqueId };
+	type Route = { page: 'home' } | { page: 'stats' } | { page: 'play'; id: Id } | { page: 'learn'; kind: GameKind } | { page: 'lesson'; kind: GameKind; lesson: TechniqueId };
 
 	function parseRoute(hash: string): Route {
 		const [, page, arg, lesson] = hash.split('/');
+		if (page === 'stats') return { page: 'stats' };
 		if (page === 'play' && arg) return { page: 'play', id: arg as Id };
 		if (page === 'learn' && arg && isGameKind(arg)) {
 			if (lesson && gameInfo(arg).lessons.includes(lesson)) return { page: 'lesson', kind: arg, lesson: lesson as TechniqueId };
@@ -57,12 +61,18 @@
 
 	const workspace = new Workspace();
 
+	// "today" follows the data's day start (shared by all synced devices)
+	$effect(() => {
+		clock.dayStart = workspace.data.preferences.dayStart;
+	});
+
 	/** What a sync brought in, e.g. "Synced with Desktop. Games: 1 added, 2 changed." */
 	function reportSync(report: SyncReport) {
 		const c = report.changes.games;
 		const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
 		const lines = counts.length ? [`Games: ${counts.join(', ')}.`] : [];
 		if (report.changes.settings) lines.push('Settings changed.');
+		if (report.changes.preferences) lines.push('Day and week start changed.');
 		if (report.changes.lessons) lines.push(`Lessons completed: ${report.changes.lessons}.`);
 		notices.info(`Synced with ${report.peer.name}. ${lines.join(' ')}`);
 	}
@@ -250,6 +260,8 @@
 			{#key playing.id}
 				<SudokuGame {workspace} game={playing} onexit={home} onnew={() => newGame(playing.kind, playing.level)} onlearn={(t) => (learning = t)} />
 			{/key}
+		{:else if route.page === 'stats'}
+			<Stats data={workspace.data} onexit={home} />
 		{:else if route.page === 'learn'}
 			{@const kind = route.kind}
 			<Learn data={workspace.data} {kind} onexit={home} onlesson={(lesson) => go(`#/learn/${kind}/${lesson}`)} />
@@ -261,7 +273,7 @@
 				<Lesson {workspace} {kind} technique={lesson} onexit={() => go(`#/learn/${kind}`, true)} onnext={next ? () => go(`#/learn/${kind}/${next}`, true) : null} />
 			{/key}
 		{:else}
-			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} />
+			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} onstats={() => go('#/stats')} />
 		{/if}
 	{/if}
 </main>

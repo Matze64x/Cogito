@@ -1,8 +1,10 @@
 <!--
-	The app's settings: the devices this one syncs with, importing and exporting the data file, the
-	backup file and updates. Each game's own settings are on its screen.
+	The app's settings: how days are counted (part of the data: the same on every synced device), the
+	devices this one syncs with, importing and exporting the data file, the backup file and updates.
+	Each game's own settings are on its screen.
 -->
 <script lang="ts">
+	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
 	import { attempt } from './attempt';
 	import { chooseFileToSave, dataLocation, isDesktop, suggestedBackupPath } from './desktop';
 	import { settings } from './settings.svelte';
@@ -38,6 +40,16 @@
 	/** Why choosing the backup file failed (shown here: a notice would be behind the dialog) */
 	let failure = $state<string | null>(null);
 
+	const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+	let preferenceFailure = $state<string | null>(null);
+	function setPreference(changes: Partial<Pick<Preferences, 'dayStart' | 'weekStart'>>) {
+		preferenceFailure = null;
+		void attempt(
+			(text) => (preferenceFailure = text),
+			() => workspace.edit(changes.dayStart !== undefined ? 'Change the day start' : 'Change the week start', (d, now) => setPreferences(d, changes, now), { undoable: false }),
+		);
+	}
+
 	async function chooseBackup() {
 		failure = null;
 		await attempt(
@@ -52,6 +64,21 @@
 
 <Modal title="Settings" closeButton {onclose}>
 	<div class="settings">
+		<h3>Days</h3>
+		<label for="day-start">New day starts at</label>
+		<select id="day-start" disabled={busy} value={workspace.data.preferences.dayStart} onchange={(e) => setPreference({ dayStart: Number(e.currentTarget.value) })}>
+			{#each DAY_STARTS as minutes (minutes)}
+				<option value={minutes}>{time(minutes)}</option>
+			{/each}
+		</select>
+		<label for="week-start">Week starts on</label>
+		<select id="week-start" disabled={busy} value={workspace.data.preferences.weekStart} onchange={(e) => setPreference({ weekStart: e.currentTarget.value === '7' ? 7 : 1 })}>
+			<option value={1}>Monday</option>
+			<option value={7}>Sunday</option>
+		</select>
+		<p class="muted note">For the statistics: a puzzle solved before the new day starts counts for the day before. For all synced devices.</p>
+		{#if preferenceFailure}<p class="error" role="alert">{preferenceFailure}</p>{/if}
+		<hr />
 		<Devices {sync} />
 		<hr />
 		<h3>Data</h3>
@@ -131,6 +158,12 @@
 	.muted {
 		font-size: 0.85rem;
 		margin: 0.5rem 0 0;
+	}
+	label {
+		color: var(--muted);
+	}
+	.note {
+		margin: 0 0 0.5rem;
 	}
 	.version {
 		margin: 0;

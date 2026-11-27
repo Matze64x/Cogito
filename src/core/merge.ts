@@ -12,6 +12,9 @@
  * Timestamps can tie: then a fixed order of the contents decides. So the merged data doesn't
  * depend on which device merges, and merging the result again with either side changes nothing.
  *
+ * The preferences merge field by field like the settings (changed on one side -> that change; on
+ * both -> the side edited later; without a base, a field that differs comes from the side edited
+ * later); their `edited` is the later of both sides'.
  * A game kind's settings merge value by value: changed on one side only -> that change; changed
  * differently on both -> the side edited later. Their `edited` is the later of both sides'.
  * Completed lessons are only ever added: both sides' are combined (the earlier completion stays).
@@ -20,7 +23,7 @@
  * Inputs must be valid on their own (as produced by `parseCogito` or `edit.ts`).
  */
 import { canonicalString, deepEqual } from './equal';
-import { compareGames, compareLessons, compareSettings, EMPTY_DATA, lessonKey, type CogitoData, type Game, type GameSettings, type Lesson } from './model';
+import { compareGames, compareLessons, compareSettings, EMPTY_DATA, lessonKey, type CogitoData, type Game, type GameSettings, type Lesson, type Preferences } from './model';
 
 export type ConflictReason = 'changed-on-both-sides' | 'deleted-and-changed';
 
@@ -99,6 +102,19 @@ function mergeSettings(base: readonly GameSettings[], ours: readonly GameSetting
 	return [...kinds].map((k) => mergeSettingsOf(find(base, k), find(ours, k), find(theirs, k))!).sort(compareSettings);
 }
 
+function mergePreferences(base: Preferences | null, ours: Preferences, theirs: Preferences): Preferences {
+	// (never edited counts as the earliest)
+	const byTime = (ours.edited ?? -Infinity) - (theirs.edited ?? -Infinity);
+	const field = <T>(o: T, t: T, b: T | undefined): T => {
+		if (o === t) return o;
+		if (base && o === b) return t;
+		if (base && t === b) return o;
+		return compareVersions(Number.isNaN(byTime) ? 0 : byTime, o, t) > 0 ? o : t;
+	};
+	const edited = ours.edited === null ? theirs.edited : theirs.edited === null ? ours.edited : (Math.max(ours.edited, theirs.edited) as Preferences['edited']);
+	return { dayStart: field(ours.dayStart, theirs.dayStart, base?.dayStart), weekStart: field(ours.weekStart, theirs.weekStart, base?.weekStart), edited };
+}
+
 function mergeLessons(ours: readonly Lesson[], theirs: readonly Lesson[]): Lesson[] {
 	const result = new Map<string, Lesson>();
 	for (const l of [...ours, ...theirs]) {
@@ -113,6 +129,7 @@ export function merge(base: CogitoData | null, ours: CogitoData, theirs: CogitoD
 	const games = mergeGames((base ?? EMPTY_DATA).games, ours.games, theirs.games);
 	return {
 		data: {
+			preferences: mergePreferences(base?.preferences ?? null, ours.preferences, theirs.preferences),
 			settings: mergeSettings((base ?? EMPTY_DATA).settings, ours.settings, theirs.settings),
 			games: games.merged.sort(compareGames),
 			lessons: mergeLessons(ours.lessons, theirs.lessons),
