@@ -89,6 +89,7 @@
 		if (workspace.ready && route.page === 'play' && !playing) router.replace('');
 	});
 
+	let headerHeight = $state(0);
 	let starting = $state<{ kind: GameKind; level: Level } | null>(null);
 	/**
 	 * Starts a new game; unfinished ones of the same kind are replaced (undo brings them back). Shown
@@ -220,7 +221,7 @@
 <!-- iOS greys out files for a strict filter on some versions, so text files are allowed too -->
 <input type="file" accept=".json,application/json,text/plain" hidden bind:this={fileInput} onchange={onFileChosen} />
 
-<header>
+<header bind:offsetHeight={headerHeight}>
 	<div class="title">
 		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}>Cogito</a></h1>
 	</div>
@@ -232,7 +233,8 @@
 	</div>
 </header>
 
-<main>
+<!-- (pages that fit the screen, like a game, size themselves by the header's height) -->
+<main style:--header-height={`${headerHeight}px`}>
 	{#if loadError}
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready}

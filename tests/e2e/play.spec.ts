@@ -204,6 +204,19 @@ test('with Notes on and a digit locked, dragging across cells notes it in each, 
 	await expect(board(page).locator('text.note')).toHaveCount(1);
 });
 
+test('a game fits the screen: the page never scrolls, also with a hint open', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Killer Sudoku');
+	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	await page.getByRole('button', { name: 'Hint', exact: true }).click();
+	await page.getByRole('region', { name: 'Hint' }).getByRole('button', { name: 'Show me' }).click();
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	// the tools stay in view (the pad gives way to the hint)
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeInViewport();
+});
+
 test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);

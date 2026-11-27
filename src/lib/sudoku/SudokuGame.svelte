@@ -220,12 +220,13 @@
 	</div>
 
 	<div class="play">
-		<div class="board">
+		<div class="board-area">
 			<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null && pencil ? dragNote : undefined} />
-			{#if killer && cage}<CageCombos {cage} />{/if}
 		</div>
 
 		<div class="controls">
+			<!-- (always there in a Killer, one line: the board doesn't change size with the selection) -->
+			{#if killer}<CageCombos {cage} />{/if}
 			{#if finished}
 				<section class="solved" aria-live="polite">
 					<h3>Solved!</h3>
@@ -256,7 +257,8 @@
 				{/if}
 				<button class="primary tool" aria-label="Hint" title="Hint" disabled={hint !== null} onclick={requestHint}><ToolIcon name="hint" /></button>
 			</div>
-			<Pad {counts} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />
+			<!-- (while a hint is open, it takes the pad's place: the board keeps its size) -->
+			{#if !hint}<Pad {counts} {pencil} {locked} ondigit={(d) => digit(d)} onlock={(d) => (locked = d)} />{/if}
 			{/if}
 		</div>
 	</div>
@@ -273,10 +275,21 @@
 {/if}
 
 <style>
+	/*
+	 * The game fits the screen, never scrolls: the board takes the height the bar and the controls
+	 * leave (a swipe on it can't scroll the page; nothing jumps). Below a minimum height (a phone
+	 * held sideways) the page scrolls after all.
+	 */
 	.game {
-		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 1rem;
+		display: flex;
+		flex-direction: column;
+		height: calc(100dvh - var(--header-height, 4rem) - max(1rem, env(safe-area-inset-bottom)));
+		min-height: 30rem;
+		padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 0;
 	}
 	.top {
+		flex: none;
+		width: 100%;
 		max-width: 60rem;
 		margin: 0 auto 0.5rem;
 	}
@@ -295,22 +308,57 @@
 		height: 1.3rem;
 	}
 	.play {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		width: 100%;
+		max-width: 36rem;
+		margin: 0 auto;
+	}
+	/* the largest square that fits, at the top (it stays put when a hint opens) */
+	.board-area {
+		flex: 1;
+		/* (an open hint scrolls in the controls rather than shrinking the board further) */
+		min-height: 60%;
+		container-type: size;
 		display: grid;
-		gap: 1rem;
-		justify-content: center;
-		grid-template-columns: minmax(0, min(36rem, 100%, calc(100dvh - 18rem)));
+		place-items: start center;
+	}
+	.board-area :global(svg.board) {
+		width: min(100cqw, 100cqh);
+	}
+	/* (a long hint scrolls inside its panel; the tools stay in view) */
+	.controls {
+		flex: 0 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+	.controls > :global(*) {
+		flex: none;
+	}
+	.controls > :global(.hint) {
+		flex: 0 1 auto;
+		min-height: 0;
+		overflow-y: auto;
 	}
 	/* side by side when there's room */
 	@media (min-width: 56rem) {
 		.play {
-			grid-template-columns: minmax(0, min(38rem, calc(100dvh - 7rem))) 18rem;
-			align-items: start;
+			flex-direction: row;
+			max-width: 60rem;
+			gap: 1.25rem;
 		}
-	}
-	.controls {
-		display: grid;
-		gap: 0.75rem;
-		align-content: start;
+		.board-area {
+			min-height: 0;
+		}
+		.controls {
+			width: 18rem;
+			justify-content: center;
+		}
 	}
 	/* one row of icons, also on a narrow phone */
 	.tools {
