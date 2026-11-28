@@ -1,6 +1,6 @@
 <!--
 	The menu: a random game worth the points picked, then each game with its current game to continue,
-	a new game at the points picked on its slider, its lessons, settings and stats.
+	a new game at the points picked on its wheel, its lessons, settings and stats.
 -->
 <script lang="ts">
 	import { currentGame, isLessonDone, statistics, type Game } from '../core';
@@ -9,7 +9,7 @@
 	import { levelText } from './display';
 	import GameSettingsDialog from './GameSettingsDialog.svelte';
 	import GearIcon from './ui/GearIcon.svelte';
-	import LevelSlider from './ui/LevelSlider.svelte';
+	import LevelWheel from './ui/LevelWheel.svelte';
 	import type { Workspace } from './workspace.svelte';
 
 	let {
@@ -34,32 +34,32 @@
 	let settingsFor = $state<GameKind | null>(null);
 
 	/**
-	 * The level each slider is at (per game, and 'random'), remembered on this device only: a
-	 * convenience. Moving a slider never starts a game: only its button does.
+	 * The level each wheel is at (per game, and 'random'), remembered on this device only: a
+	 * convenience. Turning a wheel never starts a game: only its button does.
 	 */
 	const LEVELS_KEY = 'cogito-menu-levels';
-	type SliderKey = GameKind | 'random';
-	let chosen = $state.raw<Partial<Record<SliderKey, Level>>>(storedLevels());
+	type WheelKey = GameKind | 'random';
+	let chosen = $state.raw<Partial<Record<WheelKey, Level>>>(storedLevels());
 	/** Whether the game being made was the random one (its button then says so) */
 	let rolled = $state(false);
 
-	function storedLevels(): Partial<Record<SliderKey, Level>> {
+	function storedLevels(): Partial<Record<WheelKey, Level>> {
 		try {
 			const stored: unknown = JSON.parse(localStorage.getItem(LEVELS_KEY) ?? '{}');
-			if (stored && typeof stored === 'object') return stored as Partial<Record<SliderKey, Level>>;
+			if (stored && typeof stored === 'object') return stored as Partial<Record<WheelKey, Level>>;
 		} catch {
-			// (no storage, or something else in it: the sliders start at the lowest level)
+			// (no storage, or something else in it: the wheels start at the lowest level)
 		}
 		return {};
 	}
 
-	/** A slider's level: the remembered one if still offered, else the lowest */
-	function levelOf(key: SliderKey, offered: readonly Level[]): Level {
+	/** A wheel's level: the remembered one if still offered, else the lowest */
+	function levelOf(key: WheelKey, offered: readonly Level[]): Level {
 		const level = chosen[key];
 		return level !== undefined && offered.includes(level) ? level : offered[0]!;
 	}
 
-	function choose(key: SliderKey, level: Level) {
+	function choose(key: WheelKey, level: Level) {
 		chosen = { ...chosen, [key]: level };
 		try {
 			localStorage.setItem(LEVELS_KEY, JSON.stringify(chosen));
@@ -97,8 +97,8 @@
 		<h2>Random game</h2>
 		<p class="muted">Any game, at the points you pick: the more points, the longer it takes.</p>
 		<div class="new">
-			<LevelSlider levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
-			<button class="primary" disabled={starting !== null} onclick={playRandom}>{starting && rolled ? 'Making…' : 'Play'}</button>
+			<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
+			<button class="primary" disabled={starting !== null} onclick={playRandom}>{starting && rolled ? '…' : 'Play'}</button>
 		</div>
 	</section>
 	{#each GAMES as info (info.kind)}
@@ -116,9 +116,9 @@
 				<button class="primary continue" disabled={starting !== null} onclick={() => onplay(current)}>Continue · {levelText(current.level)}</button>
 			{/if}
 			<div class="new">
-				<LevelSlider levels={info.levels} value={level} label={`${info.name} difficulty`} onchange={(l) => choose(info.kind, l)} />
+				<LevelWheel levels={info.levels} value={level} label={`${info.name} difficulty`} onchange={(l) => choose(info.kind, l)} />
 				<button disabled={starting !== null} aria-label={`New ${info.name}, ${levelText(level)}`} onclick={() => playLevel(info.kind, level)}>
-					{starting?.kind === info.kind && !rolled ? 'Making…' : 'New game'}
+					{starting?.kind === info.kind && !rolled ? '…' : 'New'}
 				</button>
 			</div>
 			<div class="foot">
@@ -197,16 +197,16 @@
 	.continue {
 		justify-self: start;
 	}
-	/* the slider takes the room the button leaves: always one line */
+	/* the wheel takes the room the button leaves: always one line */
 	.new {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 0.75rem;
 	}
-	/* (one width for every card's button: the sliders line up) */
+	/* (one width for every card's button: the wheels line up) */
 	.new button {
-		min-width: 7rem;
+		min-width: 4.5rem;
 	}
 	.foot {
 		display: flex;

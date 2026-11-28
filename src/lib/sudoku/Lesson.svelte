@@ -99,8 +99,13 @@
 	/** The note a drag sets (true) or clears in every cell it crosses: the opposite of the first cell's */
 	let dragOn = true;
 
-	function dragNote(cell: Cell, start: boolean) {
+	/** A touch on the board with a digit locked (see `SudokuGame.useLocked`) */
+	function useLocked(cell: Cell, start: boolean) {
 		if (locked === null || !lesson || !progress) return;
+		if (!pencil) {
+			if (start) tap(cell);
+			return;
+		}
 		if (start) dragOn = !has(progress.notes[cell]!, locked);
 		selected = cell;
 		play(setNote(lesson.puzzle, progress, cell, locked, dragOn, 'manual'));
@@ -164,7 +169,7 @@
 				wrong={new Set()}
 				{highlight}
 				onselect={tap}
-				ondrag={locked !== null && pencil ? dragNote : undefined}
+				ondrag={locked !== null ? useLocked : undefined}
 			/>
 		{/snippet}
 		{#snippet controls()}

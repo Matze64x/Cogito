@@ -40,20 +40,19 @@ export const card = (page: Page, game: GameName) => page.getByRole('region', { n
 /** The card's "Continue · <n> points" button (there while a game is unfinished) */
 export const continueButton = (page: Page, game: GameName) => card(page, game).getByRole('button', { name: /^Continue · / });
 
-/**
- * Moves a level slider to the `index`-th level it offers (for the Sudokus: points − 1), as a drag
- * would (Playwright can't fill a range input)
- */
-export async function setSlider(slider: Locator, index: number) {
-	await slider.evaluate((input: HTMLInputElement, value) => {
-		input.value = String(value);
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-	}, index);
+/** A level wheel (in a menu card: a game's, or the random game's) */
+export const wheel = (region: Locator) => region.getByRole('group', { name: /difficulty|Points for a random game/ });
+
+/** Turns a level wheel to `points` by tapping that value */
+export async function chooseLevel(region: Locator, points: number) {
+	await wheel(region)
+		.getByRole('button', { name: `${points} ${points === 1 ? 'point' : 'points'}`, exact: true })
+		.click();
 }
 
-/** Starts a new game from the menu (its slider at `points`) and waits for its board */
+/** Starts a new game from the menu (its wheel at `points`) and waits for its board */
 export async function startGame(page: Page, game: GameName, points = 1, tap = false) {
-	await setSlider(card(page, game).getByRole('slider'), points - 1);
+	await chooseLevel(card(page, game), points);
 	const button = page.getByRole('button', { name: `New ${game}, ${points} ${points === 1 ? 'point' : 'points'}` });
 	await (tap ? button.tap() : button.click());
 	// (made in a worker, unless one is in stock)

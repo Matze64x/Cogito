@@ -41,8 +41,9 @@
 		highlight?: BoardHighlight | null;
 		onselect: (cell: Cell) => void;
 		/**
-		 * Set while dragging across cells paints (a locked digit as a note): called with each cell
-		 * the pointer enters, `start` for the first. The page doesn't scroll on the board then.
+		 * Set while a digit is locked: the board then acts on the touch itself (pointer down), not on
+		 * the click after it (after a long press on the pad, phones may drop the first click), and
+		 * reports each cell a drag enters (`start`: the first). The page doesn't scroll on it then.
 		 */
 		ondrag?: (cell: Cell, start: boolean) => void;
 	} = $props();

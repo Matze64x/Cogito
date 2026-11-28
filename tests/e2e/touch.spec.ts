@@ -65,3 +65,20 @@ test('the app never zooms, like an app', async ({ page }) => {
 	expect(prevented).toBe(true);
 	expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
 });
+
+test('a locked digit goes into the first cell tapped (not only from the second tap on)', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Sudoku', 1, true);
+	const five = page.getByRole('button', { name: /^Digit 5(, locked)?$/ });
+	await five.hover();
+	await page.mouse.down();
+	await page.waitForTimeout(600);
+	await page.mouse.up();
+	await expect(five).toHaveAttribute('aria-pressed', 'true');
+	const [[r1, c1], [r2, c2]] = (await emptyCells(page)) as [[number, number], [number, number]];
+	await board(page).tap({ position: await cellPosition(board(page), r1, c1) });
+	await expect(filled(page, r1, c1, 5)).toBeVisible();
+	await board(page).tap({ position: await cellPosition(board(page), r2, c2) });
+	await expect(filled(page, r2, c2, 5)).toBeVisible();
+});

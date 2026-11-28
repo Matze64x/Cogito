@@ -137,9 +137,16 @@
 	/** The note a drag sets (true) or clears in every cell it crosses: the opposite of the first cell's */
 	let dragOn = true;
 
-	/** (each cell is its own move: undo takes a drag back cell by cell) */
-	function dragNote(cell: Cell, start: boolean) {
+	/**
+	 * A touch on the board with a digit locked: it goes into the cell; as a note, also into every
+	 * cell a drag crosses (each cell its own move: undo takes a drag back cell by cell)
+	 */
+	function useLocked(cell: Cell, start: boolean) {
 		if (locked === null) return;
+		if (!pencil) {
+			if (start) tap(cell);
+			return;
+		}
 		if (start) dragOn = !has(notes[cell]!, locked);
 		selected = cell;
 		play(setNote(puzzle, progress, cell, locked, dragOn, settings.notes));
@@ -220,7 +227,7 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null && pencil ? dragNote : undefined} />
+		<Board {puzzle} {values} {notes} {selected} {flash} focus={locked} {wrong} {highlight} onselect={tap} ondrag={locked !== null ? useLocked : undefined} />
 	{/snippet}
 	{#snippet controls()}
 			<!-- (always there in a Killer, one line: the board doesn't change size with the selection) -->

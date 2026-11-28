@@ -3,40 +3,48 @@
  * locked digit, hints, each game's own settings, and the tutorial lessons.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, board, card, cellPosition, setSlider, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp } from './app';
+import { backToMenu, board, card, cellPosition, chooseLevel, continueButton, done, emptyCells, expectSelected, filled, openGameSettings, openSettings, selectCell, startGame, waitForApp, wheel } from './app';
 
 const digitButton = (page: Page, d: number) => page.getByRole('button', { name: `Digit ${d}`, exact: true });
 
-test('the menu: a difficulty slider per game, on one line with its button, and a random game at the points picked', async ({ page }) => {
+test('the menu: a difficulty wheel per game, on one line with its button, and a random game at the points picked', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	// slider and button on one line, also on the phone
+	// wheel and button on one line, also on the phone
 	for (const name of ['Sudoku', 'Killer Sudoku', 'Random game']) {
-		const row = page.getByRole('region', { name, exact: true }).locator('.new');
-		const tops = await row.locator('input, button').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
-		expect(Math.max(...tops) - Math.min(...tops), name).toBeLessThan(4);
+		const region = page.getByRole('region', { name, exact: true });
+		const centers = await Promise.all([wheel(region), region.locator('.new > button')].map(async (l) => {
+			const box = (await l.boundingBox())!;
+			return box.y + box.height / 2;
+		}));
+		expect(Math.abs(centers[0]! - centers[1]!), name).toBeLessThan(4);
 	}
-	// the slider shows the points, the button says what it starts
-	const slider = card(page, 'Sudoku').getByRole('slider');
-	await setSlider(slider, 5);
-	await expect(card(page, 'Sudoku')).toContainText('6 points');
-	await expect(slider).toHaveAttribute('aria-valuetext', '6 points');
+	// tapping a value turns the wheel to it; the button says what it starts
+	const sudoku = card(page, 'Sudoku');
+	await chooseLevel(sudoku, 6);
+	await expect(wheel(sudoku).getByRole('button', { pressed: true })).toHaveAccessibleName('6 points');
 	await expect(page.getByRole('button', { name: 'New Sudoku, 6 points' })).toBeVisible();
+	// swiping it: the value that ends up in the middle is chosen; it stops at the ends
+	const strip = wheel(sudoku).locator('.strip');
+	await strip.evaluate((el) => el.scrollTo({ left: 0 }));
+	await expect(page.getByRole('button', { name: 'New Sudoku, 1 point' })).toBeVisible();
+	await strip.evaluate((el) => el.scrollTo({ left: 10_000 }));
+	await expect(page.getByRole('button', { name: 'New Sudoku, 8 points' })).toBeVisible();
 
 	// a random game at 1 point: one of the two games, at 1 point
 	const random = page.getByRole('region', { name: 'Random game', exact: true });
-	await setSlider(random.getByRole('slider'), 0);
+	await chooseLevel(random, 1);
 	await random.getByRole('button', { name: 'Play' }).click();
 	await expect(board(page)).toBeVisible({ timeout: 30_000 });
 	await expect(page.locator('.bar')).toContainText('1 point');
 
-	// the sliders are remembered (on this device)
+	// the wheels are remembered (on this device)
 	await backToMenu(page);
-	await setSlider(random.getByRole('slider'), 3);
+	await chooseLevel(random, 4);
 	await page.reload();
 	await waitForApp(page);
-	await expect(random.getByRole('slider')).toHaveAttribute('aria-valuetext', '4 points');
-	await expect(card(page, 'Sudoku').getByRole('slider')).toHaveAttribute('aria-valuetext', '6 points');
+	await expect(wheel(random).getByRole('button', { pressed: true })).toHaveAccessibleName('4 points');
+	await expect(wheel(sudoku).getByRole('button', { pressed: true })).toHaveAccessibleName('8 points');
 });
 
 test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, and continuing later', async ({ page }) => {
