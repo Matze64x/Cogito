@@ -124,7 +124,7 @@
 				</button>
 			</div>
 			<div class="foot">
-				<button class="link" onclick={() => onlearn(info.kind)}>Learn · {learned} / {info.lessons.length} lessons</button>
+				<button class="link" onclick={() => onlearn(info.kind)}>{info.lessons.length ? `Learn · ${learned} / ${info.lessons.length} lessons` : 'How to play'}</button>
 				{#if solved}<span class="muted stats">{solved}</span>{/if}
 			</div>
 		</section>

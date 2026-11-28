@@ -255,7 +255,7 @@
 			{@const next = lessons[lessons.indexOf(lesson) + 1]}
 			{@const Lesson = VIEWS[kind].lesson}
 			{#key lesson}
-				<Lesson {workspace} {kind} {lesson} onexit={() => router.back(`#/learn/${kind}`)} onnext={next ? () => router.replace(`#/learn/${kind}/${next}`) : null} />
+				{#if Lesson}<Lesson {workspace} {kind} {lesson} onexit={() => router.back(`#/learn/${kind}`)} onnext={next ? () => router.replace(`#/learn/${kind}/${next}`) : null} />{/if}
 			{/key}
 		{:else}
 			<Home {workspace} {starting} onplay={(g) => go(`#/play/${g.id}`)} onnew={newGame} onlearn={(kind) => go(`#/learn/${kind}`)} onstats={() => go('#/stats')} />

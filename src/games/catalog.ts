@@ -20,8 +20,11 @@ import {
 	serializeProgress as serializeNonogramProgress,
 } from './nonogram/progress';
 import { parsePuzzle as parseNonogram, serializePuzzle as serializeNonogram } from './nonogram/puzzle';
+import { generateLinks, LINKS_LEVELS } from './links/generator';
+import { emptyProgress as emptyLinksProgress, LINKS_SETTINGS, parseProgress as parseLinksProgress, serializeProgress as serializeLinksProgress } from './links/progress';
+import { parsePuzzle as parseLinks, serializePuzzle as serializeLinks } from './links/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -82,10 +85,29 @@ const NONOGRAM: GameInfo = {
 	},
 };
 
+const LINKS: GameInfo = {
+	kind: 'links',
+	name: 'Links',
+	tagline: 'Connect the pairs of dots so the lines fill every cell.',
+	levels: LINKS_LEVELS,
+	settings: LINKS_SETTINGS,
+	lessons: [],
+	isValidPuzzle: (text) => parseLinks(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseLinks(puzzle);
+		return p !== null && parseLinksProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateLinks(level, new Random(seed));
+		return { puzzle: serializeLinks(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
 	NONOGRAM,
+	LINKS,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

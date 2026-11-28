@@ -34,6 +34,19 @@
 	/* Nonogram: a filled cell, and an empty one marked wrong */
 	--filled: #23233a;
 	--cell-wrong: #fbd5d5;
+	/* Links: the lines' colours (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
+	--link-0: #e5484d;
+	--link-1: #3b82f6;
+	--link-2: #22a55a;
+	--link-3: #e6b800;
+	--link-4: #f97316;
+	--link-5: #06b6d4;
+	--link-6: #ec4899;
+	--link-7: #8b5cf6;
+	--link-8: #9a6b3f;
+	--link-9: #8f96a3;
+	--link-10: #93c90f;
+	--link-11: #0f8a7e;
 
 	color-scheme: light dark;
 	font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;

@@ -28,6 +28,15 @@
 		<rect x="17.5" y="13" width="6" height="4.5" class="accent-fill" stroke="none" />
 		<rect x="13" y="18.25" width="15" height="4.5" class="accent-fill" stroke="none" />
 		<rect x="17.5" y="23.5" width="6" height="4.5" class="accent-fill" stroke="none" />
+	{:else if kind === 'links'}
+		<!-- two pairs of dots, joined by lines that bend around each other -->
+		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
+		<path d="M9 9.5H22.5V16" class="accent" stroke-width="3" />
+		<circle cx="9" cy="9.5" r="3" class="accent-fill" stroke="none" />
+		<circle cx="22.5" cy="16" r="3" class="accent-fill" stroke="none" />
+		<path d="M9 16V22.5H22.5" stroke-width="3" opacity="0.75" />
+		<circle cx="9" cy="16" r="3" fill="currentColor" stroke="none" opacity="0.75" />
+		<circle cx="22.5" cy="22.5" r="3" fill="currentColor" stroke="none" opacity="0.75" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

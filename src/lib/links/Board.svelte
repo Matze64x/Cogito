@@ -1,0 +1,196 @@
+<!--
+	A Links puzzle as one SVG: the cells (tinted by the line through them), the lines, the dots,
+	mistakes and a hint's line. It acts on the touch itself (pointer down) and reports every cell a
+	drag reaches, one neighbour at a time (a quick drag that skips cells is filled in).
+-->
+<script lang="ts">
+	import type { Line, LinksProgress } from '../../games/links/progress';
+	import { COLOR_NAMES, type LinksPuzzle } from '../../games/links/puzzle';
+
+	export interface LinksHighlight {
+		readonly color: number;
+		/** The hint's line so far (none: only its dots are pointed out) */
+		readonly path: Line;
+	}
+
+	let {
+		puzzle,
+		lines,
+		wrong,
+		highlight = null,
+		onstart,
+		onreach,
+		onend,
+	}: {
+		puzzle: LinksPuzzle;
+		lines: LinksProgress;
+		/** Cells to mark as mistakes */
+		wrong: ReadonlySet<number>;
+		highlight?: LinksHighlight | null;
+		/** A press on a cell */
+		onstart: (cell: number) => void;
+		/** The drag reached a neighbour of the last cell reported */
+		onreach: (cell: number) => void;
+		onend: () => void;
+	} = $props();
+
+	const S = 100;
+	const width = $derived(puzzle.width * S);
+	const height = $derived(puzzle.height * S);
+	const cx = (c: number) => (c % puzzle.width) * S + S / 2;
+	const cy = (c: number) => Math.floor(c / puzzle.width) * S + S / 2;
+	const points = (line: Line) => line.map((c) => `${cx(c)},${cy(c)}`).join(' ');
+	const color = (n: number) => `var(--link-${n})`;
+	const dots = $derived(puzzle.ends.flatMap(([a, b], n) => [{ c: a, n }, { c: b, n }]));
+
+	// ---------------------------------------------------------------- pointer
+
+	let svg: SVGSVGElement;
+	let stroke: { pointer: number; last: number } | null = null;
+
+	function cellAt(event: PointerEvent): number | null {
+		const matrix = svg.getScreenCTM();
+		if (!matrix) return null;
+		const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+		const col = Math.floor(point.x / S);
+		const row = Math.floor(point.y / S);
+		return col >= 0 && col < puzzle.width && row >= 0 && row < puzzle.height ? row * puzzle.width + col : null;
+	}
+
+	function down(event: PointerEvent) {
+		// (one finger at a time; no right click)
+		if (!event.isPrimary || event.button !== 0) return;
+		const c = cellAt(event);
+		if (c === null) return;
+		svg.setPointerCapture(event.pointerId);
+		stroke = { pointer: event.pointerId, last: c };
+		onstart(c);
+	}
+
+	function move(event: PointerEvent) {
+		if (!stroke || event.pointerId !== stroke.pointer) return;
+		const c = cellAt(event);
+		if (c === null || c === stroke.last) return;
+		// step by step towards the cell, along the longer distance first
+		const w = puzzle.width;
+		while (stroke.last !== c) {
+			const [r, col] = [Math.floor(stroke.last / w), stroke.last % w];
+			const [tr, tc] = [Math.floor(c / w), c % w];
+			const next = Math.abs(tc - col) >= Math.abs(tr - r) ? stroke.last + Math.sign(tc - col) : stroke.last + Math.sign(tr - r) * w;
+			stroke.last = next;
+			onreach(next);
+		}
+	}
+
+	function up(event: PointerEvent) {
+		if (stroke?.pointer !== event.pointerId) return;
+		stroke = null;
+		onend();
+	}
+</script>
+
+<!-- (a touch app: no keyboard input on the board, by the user's choice) -->
+<svg
+	class="board links"
+	bind:this={svg}
+	viewBox={`0 0 ${width} ${height}`}
+	preserveAspectRatio="xMidYMin meet"
+	style="width: 100cqw; height: 100cqh"
+	role="grid"
+	tabindex="-1"
+	aria-label="Links board"
+	onpointerdown={down}
+	onpointermove={move}
+	onpointerup={up}
+	onpointercancel={up}
+>
+	<rect class="cells" {width} {height} />
+	<!-- cells tinted by their line -->
+	{#each lines as line, n (n)}
+		{#each line as c (c)}
+			<rect class="tint" x={cx(c) - S / 2} y={cy(c) - S / 2} width={S} height={S} fill={color(n)} />
+		{/each}
+	{/each}
+	{#each [...wrong] as c (c)}
+		<rect class="wrong" x={cx(c) - S / 2 + 6} y={cy(c) - S / 2 + 6} width={S - 12} height={S - 12} />
+	{/each}
+
+	<!-- grid -->
+	{#each Array.from({ length: puzzle.width - 1 }, (_, i) => i + 1) as i (i)}
+		<line x1={i * S} y1="0" x2={i * S} y2={height} />
+	{/each}
+	{#each Array.from({ length: puzzle.height - 1 }, (_, i) => i + 1) as i (i)}
+		<line x1="0" y1={i * S} x2={width} y2={i * S} />
+	{/each}
+	<rect class="frame" {width} {height} />
+
+	<!-- a hint: its line, under the player's -->
+	{#if highlight && highlight.path.length > 1}
+		<polyline class="hint-path" points={points(highlight.path)} stroke={color(highlight.color)} />
+	{/if}
+
+	<!-- the lines and dots -->
+	{#each lines as line, n (n)}
+		{#if line.length > 1}<polyline class="path" points={points(line)} stroke={color(n)} />{/if}
+	{/each}
+	{#each dots as { c, n } (c)}
+		{#if highlight?.color === n}<circle class="ring" cx={cx(c)} cy={cy(c)} r="44" />{/if}
+		<circle cx={cx(c)} cy={cy(c)} r="32" fill={color(n)} role="gridcell" aria-label={`${Math.floor(c / puzzle.width) + 1},${(c % puzzle.width) + 1}: ${COLOR_NAMES[n]} dot`} />
+	{/each}
+</svg>
+
+<style>
+	.board {
+		display: block;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		-webkit-touch-callout: none;
+		cursor: pointer;
+		outline: none;
+	}
+	.cells {
+		fill: var(--cell);
+	}
+	.tint {
+		opacity: 0.22;
+	}
+	.wrong {
+		fill: none;
+		stroke: var(--negative);
+		stroke-width: 8;
+	}
+	line {
+		stroke: var(--grid-thin);
+		stroke-width: 2;
+	}
+	.frame {
+		fill: none;
+		stroke: var(--grid-thick);
+		stroke-width: 6;
+	}
+	.path,
+	.hint-path {
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		pointer-events: none;
+	}
+	.path {
+		stroke-width: 30;
+	}
+	.hint-path {
+		stroke-width: 18;
+		stroke-dasharray: 2 34;
+		opacity: 0.9;
+	}
+	circle {
+		pointer-events: none;
+	}
+	.ring {
+		fill: none;
+		stroke: var(--text);
+		stroke-width: 6;
+	}
+</style>
