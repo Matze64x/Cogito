@@ -2,16 +2,10 @@
  * The guide: how to play, and each technique explained so a player can find it on their own. Hints
  * link here ("How to find this yourself"). Paragraphs are plain text; the UI renders one per entry.
  */
+import type { TechniqueGuide } from '../guide';
 import type { TechniqueId } from './step';
 
-export interface TechniqueGuide {
-	/** One line: what it is */
-	readonly summary: string;
-	/** Why it works */
-	readonly why: readonly string[];
-	/** How to look for it on the board */
-	readonly spot: readonly string[];
-}
+export type { TechniqueGuide };
 
 export const SUDOKU_RULES: readonly string[] = [
 	'Fill the grid so that every row, every column and every 3×3 box holds each digit from 1 to 9 exactly once.',

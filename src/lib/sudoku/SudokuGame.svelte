@@ -44,7 +44,7 @@
 	import type { Workspace } from '../workspace.svelte';
 	import Board from './Board.svelte';
 	import CageCombos from './CageCombos.svelte';
-	import HintPanel from './HintPanel.svelte';
+	import HintPanel from '../ui/HintPanel.svelte';
 	import Pad from './Pad.svelte';
 	import TechniqueCard from './TechniqueCard.svelte';
 	import { cageAt, highlightFor } from './view';

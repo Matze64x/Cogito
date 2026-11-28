@@ -31,6 +31,9 @@
 	--grid-thick: #2c2a38;
 	--cage: #676475;
 	--entered: #6a2fd6;
+	/* Nonogram: a filled cell, and an empty one marked wrong */
+	--filled: #23233a;
+	--cell-wrong: #fbd5d5;
 
 	color-scheme: light dark;
 	font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -70,6 +73,8 @@
 		--grid-thick: #a09cb0;
 		--cage: #8f8ba0;
 		--entered: #c3a6ff;
+		--filled: #d8d5ea;
+		--cell-wrong: #4a1c1c;
 	}
 }
 

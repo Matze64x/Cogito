@@ -11,8 +11,17 @@ import { isKiller, parsePuzzle, serializePuzzle } from './sudoku/puzzle';
 import { Random } from './random';
 import { techniquesFor } from './sudoku/techniques';
 import type { SettingDef } from './settings';
+import { generateNonogram, NONOGRAM_LEVELS } from './nonogram/generator';
+import { LESSON_IDS as NONOGRAM_LESSONS } from './nonogram/lessons';
+import {
+	emptyProgress as emptyNonogramProgress,
+	NONOGRAM_SETTINGS,
+	parseProgress as parseNonogramProgress,
+	serializeProgress as serializeNonogramProgress,
+} from './nonogram/progress';
+import { parsePuzzle as parseNonogram, serializePuzzle as serializeNonogram } from './nonogram/puzzle';
 
-export type GameKind = 'sudoku' | 'killer';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -55,9 +64,28 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 	};
 }
 
+const NONOGRAM: GameInfo = {
+	kind: 'nonogram',
+	name: 'Nonogram',
+	tagline: 'Fill the cells the numbers describe, line by line: a picture appears.',
+	levels: NONOGRAM_LEVELS,
+	settings: NONOGRAM_SETTINGS,
+	lessons: NONOGRAM_LESSONS,
+	isValidPuzzle: (text) => parseNonogram(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseNonogram(puzzle);
+		return p !== null && parseNonogramProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const { puzzle } = generateNonogram(level, new Random(seed));
+		return { puzzle: serializeNonogram(puzzle), progress: serializeNonogramProgress(emptyNonogramProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
+	NONOGRAM,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

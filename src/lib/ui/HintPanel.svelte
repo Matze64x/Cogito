@@ -4,7 +4,16 @@
 	3. the result, which can be applied. "How to find this" opens the technique in the guide.
 -->
 <script lang="ts">
-	import type { Hint } from '../../games/sudoku/hints';
+	/** What a hint says (each game's hint type has these) */
+	export interface HintText {
+		readonly title: string;
+		/** The technique, to learn more about it (null: no link) */
+		readonly technique: string | null;
+		readonly nudge: string;
+		readonly explanation: string;
+		readonly tip: string | null;
+		readonly result: string;
+	}
 
 	let {
 		hint,
@@ -14,7 +23,7 @@
 		onlearn,
 		onclose,
 	}: {
-		hint: Hint;
+		hint: HintText;
 		stage: 1 | 2 | 3;
 		onmore: () => void;
 		onapply: () => void;
