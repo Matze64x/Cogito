@@ -8,6 +8,7 @@
 	import { ALL_LEVELS, GAMES, randomChoice, type GameKind, type Level } from '../games/catalog';
 	import { levelText } from './display';
 	import GameSettingsDialog from './GameSettingsDialog.svelte';
+	import GameIcon from './ui/GameIcon.svelte';
 	import GearIcon from './ui/GearIcon.svelte';
 	import LevelWheel from './ui/LevelWheel.svelte';
 	import ToolIcon from './ui/ToolIcon.svelte';
@@ -95,7 +96,7 @@
 		<span class="go">Statistics ›</span>
 	</button>
 	<section class="card" aria-label="Random game">
-		<h2>Random game</h2>
+		<h2><GameIcon kind="random" />Random game</h2>
 		<p class="muted">Any game, at the points you pick: the more points, the longer it takes.</p>
 		<div class="new">
 			<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
@@ -109,7 +110,7 @@
 		{@const level = levelOf(info.kind, info.levels)}
 		<section class="card" aria-label={info.name}>
 			<div class="head">
-				<h2>{info.name}</h2>
+				<h2><GameIcon kind={info.kind} />{info.name}</h2>
 				<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
 			</div>
 			<p class="muted">{info.tagline}</p>
@@ -177,6 +178,13 @@
 	h2 {
 		margin: 0;
 		font-size: 1.3rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	h2 :global(.game-icon) {
+		width: 2.5rem;
+		height: 2.5rem;
 	}
 	.icon {
 		border: none;
