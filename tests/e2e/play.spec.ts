@@ -145,7 +145,7 @@ test('holding a digit locks it: every tapped cell gets it until it is released',
 	const [first, second, third, fourth] = (await emptyCells(page)) as [number, number][];
 	const five = page.getByRole('button', { name: /^Digit 5(, locked)?$/ });
 
-	// press and hold (≥ 300 ms)
+	// press and hold (≥ 200 ms)
 	await five.hover();
 	await page.mouse.down();
 	await page.waitForTimeout(700);

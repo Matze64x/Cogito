@@ -81,4 +81,11 @@ test('a locked digit goes into the first cell tapped (not only from the second t
 	await expect(filled(page, r1, c1, 5)).toBeVisible();
 	await board(page).tap({ position: await cellPosition(board(page), r2, c2) });
 	await expect(filled(page, r2, c2, 5)).toBeVisible();
+	// and the first tap on another button works too
+	const notes = page.getByRole('button', { name: 'Notes', exact: true });
+	await notes.tap();
+	await expect(notes).toHaveAttribute('aria-pressed', 'true');
+	// a tap on the pad (not a hold) still acts once: it releases the locked digit
+	await page.getByRole('button', { name: /^Note 5/ }).tap();
+	await expect(page.getByRole('button', { name: 'Note 5', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });

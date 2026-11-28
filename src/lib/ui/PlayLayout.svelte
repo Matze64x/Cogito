@@ -1,7 +1,8 @@
 <!--
 	The screen of a game or lesson, fitting the viewport without scrolling: a bar on top, the board
-	(the largest square left, top-aligned, at least 60% of the height) and the controls under it, or
-	side by side when there's room. A swipe on the board can't scroll the page and nothing jumps.
+	(the largest square that fits, at the top) and the controls under it, centered in the room the
+	board leaves (not at the very bottom: closer to the board, user 2026-11-28); or side by side when
+	there's room. A swipe on the board can't scroll the page and nothing jumps.
 	Below a minimum height (a phone held sideways) the page scrolls after all.
 
 	In the controls, a panel with class `scroll` (and the hint panel, `.hint`) scrolls inside itself
@@ -52,11 +53,16 @@
 		max-width: 36rem;
 		margin: 0 auto;
 	}
-	/* the largest square that fits, at the top (it stays put when a panel opens below) */
+	/*
+	 * As tall as it is wide, shrinking when the controls need the room (the board inside is then the
+	 * largest square that fits). It stays put when a panel opens below, until the panel needs room.
+	 */
 	.board-area {
-		flex: 1;
+		flex: 0 1 auto;
+		aspect-ratio: 1;
+		width: 100%;
 		/* (a long panel scrolls in the controls rather than shrinking the board further) */
-		min-height: 60%;
+		min-height: min(60%, 100vw - 1.5rem, 36rem);
 		container-type: size;
 		display: grid;
 		place-items: start center;
@@ -64,9 +70,11 @@
 	.board-area > :global(svg) {
 		width: min(100cqw, 100cqh);
 	}
+	/* centered in the room below the board */
 	.controls {
 		flex: 0 1 auto;
 		min-height: 0;
+		margin-block: auto;
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
@@ -88,11 +96,13 @@
 			gap: 1.25rem;
 		}
 		.board-area {
+			flex: 1;
+			aspect-ratio: auto;
+			width: auto;
 			min-height: 0;
 		}
 		.controls {
 			width: 18rem;
-			justify-content: center;
 		}
 	}
 	/* one row of icons, also on a narrow phone */

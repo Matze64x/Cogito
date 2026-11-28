@@ -23,38 +23,60 @@
 		onlock: (d: Digit | null) => void;
 	} = $props();
 
-	const HOLD_MS = 300;
+	const HOLD_MS = 200;
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	/** The press became a hold: its click must not also enter the digit */
-	let held = false;
+	/** The digit pressed (null: none, or the press became a hold or left the button) */
+	let pressed: Digit | null = null;
+	/** A pointer press was handled: the click the browser may send after it must not act again */
+	let handled = false;
+
+	/*
+	 * Presses are handled with pointer events, and the pad stops the touch's default behaviour: iOS
+	 * otherwise starts its own long-press gesture (selection, Look Up) while a digit is held, and
+	 * then swallows the next tap anywhere, e.g. on the Notes button (user report 2026-11-28).
+	 */
+	function stopTouchDefaults(pad: HTMLElement) {
+		const stop = (e: TouchEvent) => e.cancelable && e.preventDefault();
+		pad.addEventListener('touchstart', stop, { passive: false });
+		return () => pad.removeEventListener('touchstart', stop);
+	}
 
 	function press(d: Digit) {
-		held = false;
+		pressed = d;
+		handled = false;
 		clearTimeout(timer);
 		timer = setTimeout(() => {
-			held = true;
-			// (in case the long press started a selection anyway: the next tap must reach the board)
-			window.getSelection()?.removeAllRanges();
+			pressed = null;
 			navigator.vibrate?.(15);
 			onlock(d);
 		}, HOLD_MS);
 	}
 
-	function release() {
+	function release(d: Digit) {
 		clearTimeout(timer);
+		if (pressed === d) act(d);
+		pressed = null;
+		handled = true;
 	}
 
+	function cancel() {
+		clearTimeout(timer);
+		pressed = null;
+	}
+
+	/** A click without a pointer press before it (a screen reader, say) */
 	function click(d: Digit) {
-		if (held) {
-			held = false;
-			return;
-		}
+		if (handled) handled = false;
+		else act(d);
+	}
+
+	function act(d: Digit) {
 		if (locked !== null) onlock(locked === d ? null : d);
 		else ondigit(d);
 	}
 </script>
 
-<div class="pad" class:pencil>
+<div class="pad" class:pencil {@attach stopTouchDefaults}>
 	{#each DIGITS as d (d)}
 		<button
 			class="digit"
@@ -64,9 +86,9 @@
 			aria-label={`${pencil ? 'Note' : 'Digit'} ${d}${locked === d ? ', locked' : ''}`}
 			{disabled}
 			onpointerdown={() => press(d)}
-			onpointerup={release}
-			onpointerleave={release}
-			onpointercancel={release}
+			onpointerup={() => release(d)}
+			onpointerleave={cancel}
+			onpointercancel={cancel}
 			oncontextmenu={(e) => e.preventDefault()}
 			onclick={() => click(d)}
 		>
