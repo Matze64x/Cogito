@@ -63,7 +63,7 @@
 
 	let svg: SVGSVGElement;
 	/** The stroke under way: its first cell, its axis once it has moved, the cells reported so far */
-	let stroke: { first: number; axis: 'row' | 'column' | null; last: number } | null = null;
+	let stroke: { pointer: number; first: number; axis: 'row' | 'column' | null; last: number } | null = null;
 
 	function cellAt(event: PointerEvent): number | null {
 		const matrix = svg.getScreenCTM();
@@ -75,16 +75,17 @@
 	}
 
 	function down(event: PointerEvent) {
-		if (!event.isPrimary) return;
+		// (one finger at a time; no right click)
+		if (!event.isPrimary || event.button !== 0) return;
 		const c = cellAt(event);
 		if (c === null) return;
 		svg.setPointerCapture(event.pointerId);
-		stroke = { first: c, axis: null, last: c };
+		stroke = { pointer: event.pointerId, first: c, axis: null, last: c };
 		onstroke([c], true);
 	}
 
 	function move(event: PointerEvent) {
-		if (!stroke) return;
+		if (!stroke || event.pointerId !== stroke.pointer) return;
 		const c = cellAt(event);
 		if (c === null || c === stroke.last) return;
 		const w = puzzle.width;
@@ -103,7 +104,9 @@
 		onstroke(reached, false);
 	}
 
-	const up = () => (stroke = null);
+	function up(event: PointerEvent) {
+		if (stroke?.pointer === event.pointerId) stroke = null;
+	}
 </script>
 
 <!-- (a touch app: no keyboard input on the board, by the user's choice) -->

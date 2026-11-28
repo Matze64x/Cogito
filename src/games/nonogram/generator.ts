@@ -22,7 +22,8 @@ interface LevelSpec {
 /**
  * By level (1–8 points): bigger grids, and more steps that need the second group of techniques.
  * Line logic (tier 3) is rarely needed by any picture (the second group covers almost everything),
- * so only the top level asks for it.
+ * so only the top level allows and asks for it (the tutorial places it there); its puzzles take up
+ * to the time budget to find (attempts aren't the limit).
  */
 const LEVELS: readonly LevelSpec[] = [
 	{ size: 5, maxTier: 1, tier: 1, steps: 0 },
@@ -30,8 +31,8 @@ const LEVELS: readonly LevelSpec[] = [
 	{ size: 10, maxTier: 2, tier: 2, steps: 1 },
 	{ size: 10, maxTier: 2, tier: 2, steps: 10 },
 	{ size: 12, maxTier: 2, tier: 2, steps: 12 },
-	{ size: 12, maxTier: 3, tier: 2, steps: 25 },
-	{ size: 15, maxTier: 3, tier: 2, steps: 30 },
+	{ size: 12, maxTier: 2, tier: 2, steps: 25 },
+	{ size: 15, maxTier: 2, tier: 2, steps: 30 },
 	{ size: 15, maxTier: 3, tier: 3, steps: 1 },
 ];
 
@@ -94,7 +95,7 @@ export interface Generated {
 	readonly tier: Tier | 0;
 }
 
-export function generateNonogram(level: Level, random: Random, { budgetMs = 3000, attempts = 200 }: GenerateOptions = {}, allowed?: ReadonlySet<TechniqueId>): Generated {
+export function generateNonogram(level: Level, random: Random, { budgetMs = 3000, attempts = 5000 }: GenerateOptions = {}, allowed?: ReadonlySet<TechniqueId>): Generated {
 	const target = specOf(level);
 	const { size } = target;
 	const goal = target.tier * 100 + target.steps;

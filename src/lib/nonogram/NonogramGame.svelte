@@ -93,7 +93,8 @@
 
 	/** Makes a move (`continuing`: part of the stroke already recorded for undo) */
 	function play(next: NonogramProgress, continuing = false) {
-		if (next === progress || finished) return;
+		// (solved here already: the rest of a drag must not change the picture while the finishing save is on its way)
+		if (next === progress || finished || isComplete(puzzle, progress)) return;
 		if (!continuing) {
 			undoStack = [...undoStack.slice(-199), progress];
 			redoStack = [];

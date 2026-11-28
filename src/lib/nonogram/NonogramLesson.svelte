@@ -54,17 +54,19 @@
 	/** Solved: by the player (`found`), or by applying the hint (`shown`, not counted) */
 	let done = $state<'found' | 'shown' | null>(null);
 
-	function play(next: NonogramProgress, byHint = false, continuing = false) {
-		if (!lesson || !progress || done || next === progress) return;
+	/** Returns whether the move was taken (a wrong cell is refused) */
+	function play(next: NonogramProgress, byHint = false, continuing = false): boolean {
+		if (!lesson || !progress || done || next === progress) return false;
 		const check = checkLesson(lesson, next);
 		if (check.kind === 'wrong') {
 			feedback = check.text;
-			return;
+			return false;
 		}
 		feedback = null;
 		if (!continuing) history = [...history, progress];
 		progress = next;
 		if (check.kind === 'done') finish(byHint);
+		return true;
 	}
 
 	function finish(byHint: boolean) {
@@ -87,11 +89,15 @@
 			stroke = { from, to, recorded: false };
 		}
 		if (!stroke) return;
-		const changing = cells.filter((c) => progress![c] === stroke!.from);
-		if (!changing.length) return;
-		const before = progress;
-		play(setCells(progress, changing, stroke.to), false, stroke.recorded);
-		if (progress !== before) stroke.recorded = true;
+		// cell by cell: a wrong cell ends the stroke (the right ones before it stay)
+		for (const c of cells) {
+			if (!progress || progress[c] !== stroke.from) continue;
+			if (!play(setCells(progress, [c], stroke.to), false, stroke.recorded)) {
+				stroke = null;
+				return;
+			}
+			stroke.recorded = true;
+		}
 	}
 
 	function undo() {

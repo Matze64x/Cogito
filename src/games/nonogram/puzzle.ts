@@ -88,7 +88,7 @@ export function serializePuzzle(p: NonogramPuzzle): string {
 
 const parsed = new Map<string, NonogramPuzzle | null>();
 
-/** The puzzle, or null if the text isn't one (sizes 5–20, at least one filled cell) */
+/** The puzzle, or null if the text isn't one (sizes 5–15, at least one filled cell) */
 export function parsePuzzle(text: string): NonogramPuzzle | null {
 	if (parsed.has(text)) return parsed.get(text)!;
 	const result = parse(text);
