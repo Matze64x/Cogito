@@ -13,7 +13,8 @@ import {
 	type LinksProgress,
 	type Stroke,
 } from '../../src/games/links/progress';
-import { makePuzzle, neighbours, parsePuzzle, pathOf, serializePuzzle, type LinksPuzzle } from '../../src/games/links/puzzle';
+import { makePuzzle, neighbours, parsePuzzle, parseTrail, pathOf, serializePuzzle, serializeTrail, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../src/games/links/puzzle';
+import { generateTrail, randomTrail, TRAIL_LEVELS } from '../../src/games/links/trail';
 import { countSolutions } from '../../src/games/links/solver';
 import { Random } from '../../src/games/random';
 
@@ -42,9 +43,7 @@ function bruteForce(p: LinksPuzzle, limit: number): number {
 }
 
 function puzzleFrom(size: number, lines: number[][]): LinksPuzzle {
-	const solution = new Array<number>(size * size);
-	lines.forEach((line, color) => line.forEach((c) => (solution[c] = color)));
-	return makePuzzle(size, size, solution, lines.map((l) => [l[0]!, l[l.length - 1]!] as const))!;
+	return makePuzzle(size, size, lines)!;
 }
 
 /** Draws a stroke through cells, as a drag would */
@@ -74,6 +73,7 @@ describe('Links puzzles', () => {
 		expect(parsePuzzle(text)).toEqual(SMALL);
 		expect(pathOf(SMALL, 0)).toEqual([0, 1, 2, 3, 7, 11, 15]);
 		expect(pathOf(SMALL, 2, 12)).toEqual([12, 8, 9]);
+		expect(pathOf(SMALL, 1)).toEqual([4, 5, 6, 10, 14, 13]);
 	});
 
 	it('refuses lines that branch, run alongside themselves or miss a dot', () => {
@@ -151,7 +151,7 @@ describe('Links lines', () => {
 	});
 
 	it('is complete only when every pair is joined and every cell used', () => {
-		const lines = SMALL.ends.map((_, color) => pathOf(SMALL, color)!);
+		const lines = SMALL.ends.map((_, color) => pathOf(SMALL, color));
 		expect(isComplete(SMALL, lines)).toBe(true);
 		expect(isComplete(SMALL, [lines[0]!, lines[1]!, []])).toBe(false);
 	});
@@ -174,7 +174,7 @@ describe('Links hints', () => {
 	it('point out a line that goes astray and cut it back', () => {
 		const puzzle = generateLinks(1, new Random(3));
 		const [a] = puzzle.ends[0]!;
-		const path = pathOf(puzzle, 0)!;
+		const path = pathOf(puzzle, 0);
 		// a step off the solution's way, if there is a free neighbour to step to
 		const off = neighbours(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
 		if (off === undefined) return;
@@ -183,5 +183,92 @@ describe('Links hints', () => {
 		const hint = findHint(puzzle, p)!;
 		expect(hint.kind).toBe('mistake');
 		expect(applyHint(p, hint)[0]).toEqual([a, path[1]]);
+	});
+});
+
+describe('Trail', () => {
+	// a 4×4 snake, with walls that leave it the only way: 0 1 2 3 / 7 6 5 4 / 8 9 10 11 / 15 14 13 12
+	const snake = [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12];
+	const walls = new Array<number>(16).fill(0);
+	for (const c of [0, 1, 2, 5, 6, 7, 8, 9, 10]) walls[c] = WALL_DOWN;
+	const SNAKE = makePuzzle(4, 4, [snake], walls)!;
+
+	it('round-trips its text form, walls and line', () => {
+		const text = serializeTrail(SNAKE);
+		expect(text).toBe('4x4/2220022222200000/0/rrrdllldrrrdlll');
+		expect(parseTrail(text)).toEqual(SNAKE);
+		expect(parseTrail('4x4/2220022222200000/0/rrrrllldrrrdlll')).toBeNull(); // off the side
+		expect(parseTrail('4x4/2220022222200000/0/rrdlll')).toBeNull(); // cells left over
+		expect(parseTrail('4x4/2220022222200000/0/rrrdlldlrrrdlll')).toBeNull(); // twice through a cell
+		expect(makePuzzle(4, 4, [snake], [...walls.slice(0, 3), WALL_RIGHT, ...walls.slice(4)])).not.toBeNull();
+		expect(makePuzzle(4, 4, [snake], [WALL_RIGHT, ...walls.slice(1)])).toBeNull(); // the line crosses a wall
+	});
+
+	it('lines can’t cross a wall', () => {
+		const stroke = startStroke(SNAKE, emptyProgress(SNAKE), 0)!;
+		expect(extendStroke(SNAKE, stroke, 4)).toBe(stroke);
+		expect(extendStroke(SNAKE, stroke, 1).line).toEqual([0, 1]);
+		expect(neighbours(SNAKE, 5)).toEqual([6, 4]);
+	});
+
+	it('a random line passes every cell once', () => {
+		const random = new Random(3);
+		for (const size of [4, 7, 9]) {
+			const line = randomTrail(size, random);
+			expect(new Set(line).size).toBe(size * size);
+			expect(makePuzzle(size, size, [line])).not.toBeNull();
+		}
+	});
+
+	it('counts solutions like a plain search does, with walls', () => {
+		const random = new Random(11);
+		let several = 0;
+		for (let i = 0; i < 40; i++) {
+			const size = 4 + random.int(2);
+			const line = randomTrail(size, random);
+			const w = Array.from({ length: size * size }, () => random.int(4));
+			const used = new Set(line.slice(1).map((c, j) => Math.min(c, line[j]!) * 1000 + Math.max(c, line[j]!)));
+			// (no walls across the line)
+			for (let c = 0; c < size * size; c++) {
+				if (used.has(c * 1000 + c + 1)) w[c]! &= ~WALL_RIGHT;
+				if (used.has(c * 1000 + c + size)) w[c]! &= ~WALL_DOWN;
+			}
+			const p = makePuzzle(size, size, [line], w)!;
+			const solver = countSolutions(p, 3);
+			expect(solver.count).toBe(bruteForce(p, 3));
+			if (solver.count > 1) several++;
+		}
+		expect(several).toBeGreaterThan(0);
+	});
+
+	it('makes unique puzzles at every level', () => {
+		for (const level of TRAIL_LEVELS) {
+			const p = generateTrail(level, new Random(level * 17), { budgetMs: 10_000 });
+			expect(parseTrail(serializeTrail(p))).toEqual(p);
+			expect(countSolutions(p, 2, 5_000_000)).toEqual({ count: 1, exhausted: false });
+		}
+	}, 60_000);
+
+	it('hints go on stretch by stretch to the end', () => {
+		const puzzle = generateTrail(3, new Random(2));
+		let p = emptyProgress(puzzle);
+		let hints = 0;
+		for (let hint = findHint(puzzle, p); hint; hint = findHint(puzzle, p)) {
+			expect(hint.kind).toBe('line');
+			expect(hint.path.length).toBeLessThanOrEqual(p[0]!.length + Math.max(4, Math.ceil(49 / 6)) + 1);
+			p = applyHint(p, hint);
+			hints++;
+		}
+		expect(isComplete(puzzle, p)).toBe(true);
+		expect(hints).toBeGreaterThan(2);
+		// a wrong turn is cut back
+		const path = pathOf(puzzle, 0);
+		const off = neighbours(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
+		if (off === undefined) return;
+		const wrong = drag(puzzle, emptyProgress(puzzle), [path[0]!, path[1]!, off]);
+		const fix = findHint(puzzle, wrong)!;
+		expect(fix.kind).toBe('mistake');
+		expect(fix.nudge).toBe('The line doesn’t go the way the puzzle works out.');
+		expect(applyHint(wrong, fix)[0]).toEqual([path[0], path[1]]);
 	});
 });

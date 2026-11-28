@@ -22,9 +22,10 @@ import {
 import { parsePuzzle as parseNonogram, serializePuzzle as serializeNonogram } from './nonogram/puzzle';
 import { generateLinks, LINKS_LEVELS } from './links/generator';
 import { emptyProgress as emptyLinksProgress, LINKS_SETTINGS, parseProgress as parseLinksProgress, serializeProgress as serializeLinksProgress } from './links/progress';
-import { parsePuzzle as parseLinks, serializePuzzle as serializeLinks } from './links/puzzle';
+import { parsePuzzle as parseLinks, parseTrail, serializePuzzle as serializeLinks, serializeTrail } from './links/puzzle';
+import { generateTrail, TRAIL_LEVELS } from './links/trail';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -103,11 +104,30 @@ const LINKS: GameInfo = {
 	},
 };
 
+const TRAIL: GameInfo = {
+	kind: 'trail',
+	name: 'Trail',
+	tagline: 'One line through the maze, from dot to dot, through every cell.',
+	levels: TRAIL_LEVELS,
+	settings: LINKS_SETTINGS,
+	lessons: [],
+	isValidPuzzle: (text) => parseTrail(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseTrail(puzzle);
+		return p !== null && parseLinksProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateTrail(level, new Random(seed));
+		return { puzzle: serializeTrail(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
 	NONOGRAM,
 	LINKS,
+	TRAIL,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

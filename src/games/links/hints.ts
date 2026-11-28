@@ -3,7 +3,7 @@
  * to draw, shown in three stages: its dots, the start of its way, all of it.
  */
 import { cellName, COLOR_NAMES, pathOf, type LinksPuzzle } from './puzzle';
-import { isConnected, setLine, type Line, type LinksProgress } from './progress';
+import { isConnected, setLine, strayIndex, type Line, type LinksProgress } from './progress';
 
 export interface LinksHint {
 	readonly kind: 'mistake' | 'line';
@@ -22,25 +22,28 @@ export interface LinksHint {
 }
 
 const name = (color: number) => COLOR_NAMES[color] ?? `colour ${color + 1}`;
+/** "the blue line", or with a single line (Trail) just "the line" */
+const theLine = (puzzle: LinksPuzzle, color: number) => (puzzle.ends.length === 1 ? 'the line' : `the ${name(color)} line`);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The solution's line for a colour, from the dot the player's line starts at (if any) */
-function solutionLine(puzzle: LinksPuzzle, p: LinksProgress, color: number): number[] {
-	return pathOf(puzzle, color, p[color]![0])!;
+function solutionLine(puzzle: LinksPuzzle, p: LinksProgress, color: number): readonly number[] {
+	return pathOf(puzzle, color, p[color]![0]);
 }
 
 export function findHint(puzzle: LinksPuzzle, p: LinksProgress): LinksHint | null {
 	for (let color = 0; color < p.length; color++) {
 		const line = p[color]!;
-		const wrong = line.findIndex((c) => puzzle.solution[c] !== color);
+		const wrong = strayIndex(puzzle, line, color);
 		if (wrong < 0) continue;
 		const keep = wrong > 1 ? line.slice(0, wrong) : [];
 		return {
 			kind: 'mistake',
-			title: 'A line goes astray',
+			title: puzzle.ends.length === 1 ? 'The line goes astray' : 'A line goes astray',
 			technique: null,
-			nudge: `The ${name(color)} line doesn’t go the way the puzzle works out.`,
-			explanation: `It goes wrong at ${cellName(puzzle, line[wrong]!)}: from there, some other line can’t get through, or a cell is left over.`,
-			result: keep.length ? `Cut the ${name(color)} line back to ${cellName(puzzle, keep[keep.length - 1]!)}.` : `Clear the ${name(color)} line.`,
+			nudge: `${capital(theLine(puzzle, color))} doesn’t go the way the puzzle works out.`,
+			explanation: `It goes wrong at ${cellName(puzzle, line[wrong]!)}: from there, ${puzzle.ends.length === 1 ? 'some cells can’t all be reached any more' : 'some other line can’t get through, or a cell is left over'}.`,
+			result: keep.length ? `Cut ${theLine(puzzle, color)} back to ${cellName(puzzle, keep[keep.length - 1]!)}.` : `Clear ${theLine(puzzle, color)}.`,
 			tip: null,
 			color,
 			path: [],
@@ -48,9 +51,10 @@ export function findHint(puzzle: LinksPuzzle, p: LinksProgress): LinksHint | nul
 			keep,
 		};
 	}
+	if (puzzle.ends.length === 1) return nextStretch(puzzle, p);
 	// every line drawn so far is right: show one still open, the shortest (a quick win frees the board up)
 	let best = -1;
-	let bestPath: number[] = [];
+	let bestPath: readonly number[] = [];
 	for (let color = 0; color < p.length; color++) {
 		if (isConnected(puzzle, p[color]!, color)) continue;
 		const path = solutionLine(puzzle, p, color);
@@ -73,6 +77,32 @@ export function findHint(puzzle: LinksPuzzle, p: LinksProgress): LinksHint | nul
 		color: best,
 		path: bestPath,
 		partial: Math.min(bestPath.length - 1, drawn + Math.max(2, Math.ceil((bestPath.length - drawn) / 2))),
+		keep: [],
+	};
+}
+
+/** Trail: the next stretch of the one line (from where the player's line ends, or from a dot) */
+function nextStretch(puzzle: LinksPuzzle, p: LinksProgress): LinksHint | null {
+	const line = p[0]!;
+	if (isConnected(puzzle, line, 0)) return null;
+	const full = solutionLine(puzzle, p, 0);
+	const drawn = Math.max(1, line.length);
+	const step = Math.max(4, Math.ceil(full.length / 6));
+	const path = full.slice(0, drawn + step);
+	return {
+		kind: 'line',
+		title: 'The next stretch',
+		technique: null,
+		nudge:
+			drawn > 1
+				? 'Go on from the end of your line. Look for cells with only two ways in (corners, dead ends between walls): the line must pass through them that way.'
+				: 'Start at a dot. Look for cells with only two ways in (corners, dead ends between walls): the line must pass through them that way.',
+		explanation: 'It goes on like this.',
+		result: path.length === full.length ? 'Draw the line to the end as shown.' : 'Draw the line on as shown.',
+		tip: null,
+		color: 0,
+		path,
+		partial: Math.min(path.length - 1, drawn + Math.ceil(step / 2)),
 		keep: [],
 	};
 }

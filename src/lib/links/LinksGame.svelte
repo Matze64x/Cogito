@@ -1,6 +1,7 @@
 <!--
-	Playing Links: the board, the tools (undo, redo, hint) and hints. Lines are drawn by dragging
-	(each drag one move); progress is kept here and saved with every change, like the other games'.
+	Playing Links or Trail (one line through a maze: the same game with one pair and walls): the
+	board, the tools (undo, redo, hint) and hints. Lines are drawn by dragging (each drag one move);
+	progress is kept here and saved with every change, like the other games'.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -20,7 +21,7 @@
 		type LinksProgress,
 		type Stroke,
 	} from '../../games/links/progress';
-	import { parsePuzzle } from '../../games/links/puzzle';
+	import { parsePuzzle, parseTrail } from '../../games/links/puzzle';
 	import { attempt } from '../attempt';
 	import { levelText, plural } from '../display';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
@@ -49,7 +50,8 @@
 
 	// a game's puzzle never changes; the view is recreated for another game (keyed in App)
 	const initial = untrack(() => game);
-	const puzzle = parsePuzzle(initial.puzzle)!;
+	const trail = initial.kind === 'trail';
+	const puzzle = (trail ? parseTrail(initial.puzzle) : parsePuzzle(initial.puzzle))!;
 	const info = gameInfo(initial.kind);
 	const settings = $derived(linksSettings(settingsOf(workspace.data, initial.kind)));
 
@@ -183,7 +185,7 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} lines={progress} {wrong} {highlight} {onstart} {onreach} onend={() => (stroke = null)} />
+		<Board {puzzle} name={info.name} single={trail} lines={progress} {wrong} {highlight} {onstart} {onreach} onend={() => (stroke = null)} />
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}
@@ -205,7 +207,7 @@
 				<button class="primary tool" aria-label="Hint" title="Hint" disabled={hint !== null} onclick={requestHint}><ToolIcon name="hint" /></button>
 			</div>
 			{#if !hint}
-				<p class="tip muted" aria-live="polite">{unfilled ? 'Every pair is joined, but some cells are still empty: the lines must fill every cell.' : 'Drag from a dot to draw its line.'}</p>
+				<p class="tip muted" aria-live="polite">{#if trail}{unfilled ? 'The line reaches the other dot, but some cells are still empty: it must pass through every cell.' : 'Drag from a dot: one line through every cell.'}{:else}{unfilled ? 'Every pair is joined, but some cells are still empty: the lines must fill every cell.' : 'Drag from a dot to draw its line.'}{/if}</p>
 			{/if}
 		{/if}
 	{/snippet}

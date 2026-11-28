@@ -1,11 +1,11 @@
 <!--
-	A Links puzzle as one SVG: the cells (tinted by the line through them), the lines, the dots,
-	mistakes and a hint's line. It acts on the touch itself (pointer down) and reports every cell a
+	A Links or Trail puzzle as one SVG: the cells (tinted by the line through them), walls, the
+	lines, the dots, mistakes and a hint's line. It acts on the touch itself (pointer down) and reports every cell a
 	drag reaches, one neighbour at a time (a quick drag that skips cells is filled in).
 -->
 <script lang="ts">
 	import type { Line, LinksProgress } from '../../games/links/progress';
-	import { COLOR_NAMES, type LinksPuzzle } from '../../games/links/puzzle';
+	import { COLOR_NAMES, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../games/links/puzzle';
 
 	export interface LinksHighlight {
 		readonly color: number;
@@ -15,6 +15,8 @@
 
 	let {
 		puzzle,
+		name,
+		single = false,
 		lines,
 		wrong,
 		highlight = null,
@@ -23,6 +25,10 @@
 		onend,
 	}: {
 		puzzle: LinksPuzzle;
+		/** The game's name (for the board's label) */
+		name: string;
+		/** One line only (Trail): drawn in the accent colour, its dots named start-or-end free */
+		single?: boolean;
 		lines: LinksProgress;
 		/** Cells to mark as mistakes */
 		wrong: ReadonlySet<number>;
@@ -40,7 +46,17 @@
 	const cx = (c: number) => (c % puzzle.width) * S + S / 2;
 	const cy = (c: number) => Math.floor(c / puzzle.width) * S + S / 2;
 	const points = (line: Line) => line.map((c) => `${cx(c)},${cy(c)}`).join(' ');
-	const color = (n: number) => `var(--link-${n})`;
+	const color = (n: number) => (single ? 'var(--accent)' : `var(--link-${n})`);
+	/** Wall segments: [x1, y1, x2, y2] */
+	const walls = $derived(
+		puzzle.walls.flatMap((w, c) => {
+			const [x, y] = [(c % puzzle.width) * S, Math.floor(c / puzzle.width) * S];
+			const segments: [number, number, number, number][] = [];
+			if (w & WALL_RIGHT) segments.push([x + S, y, x + S, y + S]);
+			if (w & WALL_DOWN) segments.push([x, y + S, x + S, y + S]);
+			return segments;
+		}),
+	);
 	const dots = $derived(puzzle.ends.flatMap(([a, b], n) => [{ c: a, n }, { c: b, n }]));
 
 	// ---------------------------------------------------------------- pointer
@@ -98,7 +114,7 @@
 	style="width: 100cqw; height: 100cqh"
 	role="grid"
 	tabindex="-1"
-	aria-label="Links board"
+	aria-label={`${name} board`}
 	onpointerdown={down}
 	onpointermove={move}
 	onpointerup={up}
@@ -122,6 +138,9 @@
 	{#each Array.from({ length: puzzle.height - 1 }, (_, i) => i + 1) as i (i)}
 		<line x1="0" y1={i * S} x2={width} y2={i * S} />
 	{/each}
+	{#each walls as [x1, y1, x2, y2], i (i)}
+		<line class="wall" {x1} {y1} {x2} {y2} />
+	{/each}
 	<rect class="frame" {width} {height} />
 
 	<!-- a hint: its line, under the player's -->
@@ -135,7 +154,7 @@
 	{/each}
 	{#each dots as { c, n } (c)}
 		{#if highlight?.color === n}<circle class="ring" cx={cx(c)} cy={cy(c)} r="44" />{/if}
-		<circle cx={cx(c)} cy={cy(c)} r="32" fill={color(n)} role="gridcell" aria-label={`${Math.floor(c / puzzle.width) + 1},${(c % puzzle.width) + 1}: ${COLOR_NAMES[n]} dot`} />
+		<circle cx={cx(c)} cy={cy(c)} r="32" fill={color(n)} role="gridcell" aria-label={`${Math.floor(c / puzzle.width) + 1},${(c % puzzle.width) + 1}: ${single ? '' : `${COLOR_NAMES[n]} `}dot`} />
 	{/each}
 </svg>
 
@@ -164,6 +183,11 @@
 	line {
 		stroke: var(--grid-thin);
 		stroke-width: 2;
+	}
+	line.wall {
+		stroke: var(--grid-thick);
+		stroke-width: 12;
+		stroke-linecap: round;
 	}
 	.frame {
 		fill: none;

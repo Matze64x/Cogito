@@ -37,6 +37,13 @@
 		<path d="M9 16V22.5H22.5" stroke-width="3" opacity="0.75" />
 		<circle cx="9" cy="16" r="3" fill="currentColor" stroke="none" opacity="0.75" />
 		<circle cx="22.5" cy="22.5" r="3" fill="currentColor" stroke="none" opacity="0.75" />
+	{:else if kind === 'trail'}
+		<!-- a wall between two dots: the one line winds round it -->
+		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
+		<path d="M16 3v14" stroke-width="2.4" />
+		<path d="M9.5 9.5V22.5H22.5V9.5" class="accent" stroke-width="3" />
+		<circle cx="9.5" cy="9.5" r="3" class="accent-fill" stroke="none" />
+		<circle cx="22.5" cy="9.5" r="3" class="accent-fill" stroke="none" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

@@ -163,17 +163,8 @@ export function generateLinks(level: Level, random: Random, { budgetMs = 3000, a
 		const [min, max] = spec.colors;
 		const lines = randomLines(spec.size, min + random.int(max - min + 1), random);
 		if (!lines) continue;
-		const solution = new Array<number>(spec.size * spec.size);
 		// (shuffled colours, so the first colour isn't always the top left line)
-		random.shuffle(lines);
-		lines.forEach((line, color) => line.forEach((c) => (solution[c] = color)));
-		const puzzle = makePuzzle(
-			spec.size,
-			spec.size,
-			solution,
-			// (each pair in reading order, as parsing finds them)
-			lines.map((l) => [Math.min(l[0]!, l[l.length - 1]!), Math.max(l[0]!, l[l.length - 1]!)] as const),
-		);
+		const puzzle = makePuzzle(spec.size, spec.size, random.shuffle(lines));
 		if (puzzle && isUnique(puzzle)) return puzzle;
 	}
 	throw new Error(`No ${spec.size}×${spec.size} Links puzzle found in time`);

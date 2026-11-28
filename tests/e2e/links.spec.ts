@@ -1,4 +1,4 @@
-/** Links: drawing a line by dragging (one undo per drag), hints to the end, and how to play. */
+/** Links and Trail: drawing a line by dragging (one undo per drag), hints to the end, and how to play. */
 import { expect, test, type Page } from '@playwright/test';
 import { board, card, startGame, waitForApp } from './app';
 
@@ -70,4 +70,28 @@ test('Links: how to play, from the menu card', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Tips' })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(card(page, 'Links')).toBeVisible();
+});
+
+test('Trail: walls, one line, hints stretch by stretch to the end', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Trail', 1);
+	await expect(page.locator('.bar')).toContainText('5×5');
+	expect(await board(page).locator('line.wall').count()).toBeGreaterThan(0);
+	await expect(board(page).getByRole('gridcell', { name: /: dot$/ })).toHaveCount(2);
+	const hintButton = page.getByRole('button', { name: 'Hint', exact: true });
+	const solved = page.getByRole('heading', { name: 'Solved!' });
+	let hints = 0;
+	for (; hints < 12 && !(await solved.isVisible()); hints++) {
+		await hintButton.click();
+		const hint = page.getByRole('region', { name: 'Hint' });
+		await hint.getByRole('button', { name: 'Show me' }).click();
+		await hint.getByRole('button', { name: 'Show the result' }).click();
+		await hint.getByRole('button', { name: 'Apply' }).click();
+	}
+	await expect(solved).toBeVisible();
+	expect(hints).toBeGreaterThan(1);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await card(page, 'Trail').getByRole('button', { name: 'How to play' }).click();
+	await expect(page.getByText(/passes through every cell exactly once/)).toBeVisible();
 });

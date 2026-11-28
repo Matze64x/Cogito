@@ -32,7 +32,7 @@ export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo i
 
 // ------------------------------------------------------------------------------------ the games
 
-export type GameName = 'Sudoku' | 'Killer Sudoku' | 'Nonogram' | 'Links';
+export type GameName = 'Sudoku' | 'Killer Sudoku' | 'Nonogram' | 'Links' | 'Trail';
 
 /** A game's card in the menu */
 export const card = (page: Page, game: GameName) => page.getByRole('region', { name: game, exact: true });

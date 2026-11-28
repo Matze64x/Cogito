@@ -4,7 +4,7 @@
  * cell numbers (a line of a single dot is stored as not drawn).
  */
 import type { SettingDef, SettingValues } from '../settings';
-import { isAdjacent, type LinksPuzzle } from './puzzle';
+import { isAdjacent, pathOf, type LinksPuzzle } from './puzzle';
 
 export type Line = readonly number[];
 export type LinksProgress = readonly Line[];
@@ -95,10 +95,20 @@ export function allConnected(puzzle: LinksPuzzle, p: LinksProgress): boolean {
 	return p.every((line, color) => isConnected(puzzle, line, color));
 }
 
-/** Cells whose line isn't the solution's there */
+/** Where a colour's line leaves the solution's way (from the dot it starts at): an index into it, or -1 */
+export function strayIndex(puzzle: LinksPuzzle, line: Line, color: number): number {
+	if (!line.length) return -1;
+	const path = pathOf(puzzle, color, line[0]);
+	return line.findIndex((c, i) => path[i] !== c);
+}
+
+/** Cells of lines that have left the solution's way (from where they leave it) */
 export function wrongCells(puzzle: LinksPuzzle, p: LinksProgress): Set<number> {
 	const wrong = new Set<number>();
-	p.forEach((line, color) => line.forEach((c) => puzzle.solution[c] !== color && wrong.add(c)));
+	p.forEach((line, color) => {
+		const stray = strayIndex(puzzle, line, color);
+		if (stray >= 0) for (const c of line.slice(stray)) wrong.add(c);
+	});
 	return wrong;
 }
 

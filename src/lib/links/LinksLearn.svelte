@@ -1,25 +1,27 @@
-<!-- How to play Links: the rules and a few tips (no lessons: it's the light game). -->
+<!-- How to play Links or Trail: the rules and a few tips (no lessons: they're the light games). -->
 <script lang="ts">
 	import type { CogitoData } from '../../core';
 	import { gameInfo, type GameKind } from '../../games/catalog';
-	import { LINKS_RULES, LINKS_TIPS } from '../../games/links/guide';
+	import { LINKS_RULES, LINKS_TIPS, TRAIL_RULES, TRAIL_TIPS } from '../../games/links/guide';
 	import PageBar from '../ui/PageBar.svelte';
 
 	let { kind, onexit }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
+	const rules = $derived(kind === 'trail' ? TRAIL_RULES : LINKS_RULES);
+	const tips = $derived(kind === 'trail' ? TRAIL_TIPS : LINKS_TIPS);
 </script>
 
 <div class="learn">
 	<PageBar title={`${gameInfo(kind).name}: how to play`} backLabel="Back to the menu" onback={onexit} />
 	<section>
 		<h3>How to play</h3>
-		{#each LINKS_RULES as p, i (i)}<p>{p}</p>{/each}
+		{#each rules as p, i (i)}<p>{p}</p>{/each}
 	</section>
 	<section>
 		<h3>Tips</h3>
-		{#each LINKS_TIPS as tip (tip.title)}
+		{#each tips as tip (tip.title)}
 			<p><strong>{tip.title}.</strong> {tip.text}</p>
 		{/each}
-		<p class="muted">Stuck in a game? A hint shows one line, a bit at a time.</p>
+		<p class="muted">Stuck in a game? A hint shows the way, a bit at a time.</p>
 	</section>
 </div>
 

@@ -52,4 +52,4 @@ const NONOGRAM: GameViews = { play: NonogramGame, learn: NonogramLearn, lesson: 
 
 const LINKS: GameViews = { play: LinksGame, learn: LinksLearn };
 
-export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS };
+export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS, trail: LINKS };
