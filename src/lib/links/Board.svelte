@@ -4,6 +4,7 @@
 	every cell the finger passes, in order, one neighbour at a time.
 -->
 <script lang="ts">
+	import { stopTouchDefaults } from '../ui/touch';
 	import type { Line, LinksProgress } from '../../games/links/progress';
 	import { COLOR_NAMES, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../games/links/puzzle';
 
@@ -122,6 +123,7 @@
 <svg
 	class="board links"
 	bind:this={svg}
+	{@attach stopTouchDefaults}
 	viewBox={`0 0 ${width} ${height}`}
 	preserveAspectRatio="xMidYMin meet"
 	style="width: 100cqw; height: 100cqh"

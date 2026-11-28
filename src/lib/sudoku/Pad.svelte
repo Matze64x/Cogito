@@ -4,6 +4,7 @@
 	tapped again (tapping another digit locks that one instead).
 -->
 <script lang="ts">
+	import { stopTouchDefaults } from '../ui/touch';
 	import { DIGITS, type Digit } from '../../games/sudoku/geometry';
 
 	let {
@@ -30,16 +31,7 @@
 	/** A pointer press was handled: the click the browser may send after it must not act again */
 	let handled = false;
 
-	/*
-	 * Presses are handled with pointer events, and the pad stops the touch's default behaviour: iOS
-	 * otherwise starts its own long-press gesture (selection, Look Up) while a digit is held, and
-	 * then swallows the next tap anywhere, e.g. on the Notes button (user report 2026-11-28).
-	 */
-	function stopTouchDefaults(pad: HTMLElement) {
-		const stop = (e: TouchEvent) => e.cancelable && e.preventDefault();
-		pad.addEventListener('touchstart', stop, { passive: false });
-		return () => pad.removeEventListener('touchstart', stop);
-	}
+	// (presses are handled with pointer events; the pad stops the touch's own gestures: see stopTouchDefaults)
 
 	function press(d: Digit) {
 		pressed = d;

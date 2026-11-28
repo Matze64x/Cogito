@@ -225,3 +225,19 @@ button.danger {
 .muted {
 	color: var(--muted);
 }
+
+/*
+ * An app, not a page (user 2026-11-28): no text selection, Look Up, magnifier or long-press menu
+ * anywhere; only fields to type in (and what's marked selectable, like the pairing code) allow it.
+ */
+:root {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+input,
+textarea {
+	-webkit-user-select: text;
+	user-select: text;
+	-webkit-touch-callout: default;
+}
