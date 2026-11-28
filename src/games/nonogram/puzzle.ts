@@ -2,7 +2,7 @@
  * A Nonogram: a grid whose cells are filled or empty; each row's and column's clue lists the lengths
  * of its runs of filled cells, in order. The puzzle is its solution; the clues follow from it.
  *
- * Text form: `<width>x<height>/<cells>`, the cells row by row, `#` filled and `.` empty.
+ * Text form: `<width>x<height>/<cells>`, the cells row by row, `#` filled and `.` empty. Sizes 5–15.
  */
 
 export interface NonogramPuzzle {
@@ -13,7 +13,8 @@ export interface NonogramPuzzle {
 }
 
 export const MIN_SIZE = 5;
-export const MAX_SIZE = 20;
+/** (15 at most: bigger grids' cells get too small to tap on a phone, user 2026-11-28) */
+export const MAX_SIZE = 15;
 
 /** The cells of a line: a row (`index` 0 = top) or a column (0 = left), as indexes into the grid */
 export interface LineRef {

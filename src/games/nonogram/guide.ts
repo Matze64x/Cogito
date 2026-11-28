@@ -3,7 +3,7 @@ import type { TechniqueGuide } from '../guide';
 import type { TechniqueId } from './techniques';
 
 export const NONOGRAM_RULES: readonly string[] = [
-	'Fill cells so that each row and column matches its clue. A clue lists the blocks of filled cells in that line, in order: "3 1" means a block of 3, then at least one empty cell, then a block of 1.',
+	'Fill cells so that each row and column matches its clue. A clue lists the blocks of filled cells in that line, in order (left to right in a row, top to bottom in a column): "3 1" means a block of 3, then at least one empty cell, then a block of 1.',
 	'Tap a cell to fill it; switch to the cross to mark cells you know are empty. Drag along a row or column to do several at once.',
 	'Every puzzle has exactly one solution and can be solved line by line, without guessing. When it’s solved, a picture appears.',
 ];
@@ -50,7 +50,7 @@ export const NONOGRAM_GUIDE: Readonly<Record<TechniqueId, TechniqueGuide>> = {
 		summary: 'Try every way the clue fits with what’s known: cells that come out the same in all of them are decided.',
 		why: ['If a cell is filled in every possible arrangement of the line, it must be filled; if it’s empty in every one, it must be empty. This includes every other technique, but needs more thought.'],
 		spot: [
-			'For a line with several known cells, try the blocks in their leftmost possible arrangement and in their rightmost, and think about which block each filled cell can belong to. Cells far from any block, or squeezed between a filled cell and a cross, are often decided.',
+			'For a line with several known cells, try the blocks pushed as far as possible to one end, then to the other, and think about which block each filled cell can belong to. Cells far from any block, or squeezed between a filled cell and a cross, are often decided.',
 		],
 	},
 };

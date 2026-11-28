@@ -22,7 +22,7 @@ export interface Step {
 const NUDGES: Readonly<Record<TechniqueId, string>> = {
 	'full-line': 'Its clue decides the whole line at once.',
 	'finished-line': 'Compare what’s filled with its clue.',
-	overlap: 'Where must its biggest block be, wherever it goes?',
+	overlap: 'Some block can’t move far: which cells does it always cover?',
 	'pushed-overlap': 'The cells known so far keep a block from moving freely.',
 	'out-of-reach': 'Some cells are too far from where any block can be.',
 	'line-logic': 'Try the ways its clue can fit with what’s known.',
@@ -37,7 +37,7 @@ export function findStep(puzzle: NonogramPuzzle, cells: readonly CellState[], ma
 		for (const { line, indexes, clue } of lines) {
 			const states = indexes.map((c) => cells[c]!);
 			if (!states.includes(UNKNOWN)) continue;
-			const found = t.find(clue, states);
+			const found = t.find(clue, states, line.axis);
 			if (!found) continue;
 			const name = lineName(line);
 			return {

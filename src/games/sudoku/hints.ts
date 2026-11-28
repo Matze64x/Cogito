@@ -82,7 +82,7 @@ export function findHint(puzzle: SudokuPuzzle, p: SudokuProgress, mode: NotesMod
 	const step = findStep(grid);
 	if (step) {
 		const unnoted = mode !== 'automatic' && step.eliminations.some((e) => p.notes[e.cell] === 0);
-		return stepHint(step, unnoted ? 'Tip: write the candidates as notes (Fill notes) to keep track of eliminations like this one.' : null);
+		return stepHint(step, unnoted ? 'Tip: write the candidates as notes (the wand button fills them in) to keep track of eliminations like this one.' : null);
 	}
 	// nothing found (only with techniques beyond the guide): give the cell with the fewest candidates
 	const open = CELLS.filter((c) => !values[c]).sort((a, b) => size(grid.candidates[a]!) - size(grid.candidates[b]!));

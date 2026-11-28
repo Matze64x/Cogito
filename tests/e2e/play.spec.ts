@@ -356,7 +356,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved by the player, and
 
 	await openLesson(page, 'Hidden Single');
 	await expect(page).toHaveURL(/#\/learn\/sudoku\/hidden-single$/);
-	await expect(page.getByText(/^Enter the digit the Hidden Single places/)).toBeVisible();
+	await expect(page.getByText(/^Enter the digit this technique places/)).toBeVisible();
 	// a digit that is already in a cell's row is refused, with a word why
 	const [row, column] = (await emptyCells(page))[0]!;
 	await selectCell(page, row, column);
@@ -387,7 +387,7 @@ test('an elimination lesson: the hint’s result doesn’t count; Again starts o
 	await page.goto('/#/learn/sudoku/pointing');
 	await expect(page.getByRole('heading', { name: 'Pointing', exact: true })).toBeVisible();
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
-	await expect(page.getByText(/^Strike out what the Pointing rules out/)).toBeVisible();
+	await expect(page.getByText(/^Strike out the candidates this technique rules out/)).toBeVisible();
 	// note mode is on from the start
 	await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	const notesBefore = await board(page).locator('text.note').count();

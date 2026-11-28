@@ -57,7 +57,7 @@ describe('a line', () => {
 			const { clue, cells } = randomLine(random);
 			const all = fillings(clue, cells);
 			for (const t of TECHNIQUES) {
-				const found = t.find(clue, cells);
+				const found = t.find(clue, cells, i % 2 ? 'row' : 'column');
 				if (!found) continue;
 				used.add(t.id);
 				for (const c of found.fill) expect(all.every((f) => f[c]), `${t.id} ${clue} ${cells}`).toBe(true);
@@ -66,6 +66,22 @@ describe('a line', () => {
 			}
 		}
 		expect(used.size).toBe(TECHNIQUES.length);
+	});
+});
+
+describe('help texts', () => {
+	it('name the ends of the line it is about: left and right in a row, top and bottom in a column', () => {
+		const overlap = TECHNIQUES.find((t) => t.id === 'overlap')!;
+		const cells = new Array<CellState>(10).fill(UNKNOWN);
+		expect(overlap.find([7], cells, 'row')!.why).toMatch(/left and all the way right/);
+		const column = overlap.find([7], cells, 'column')!.why;
+		expect(column).toMatch(/up and all the way down/);
+		expect(column).not.toMatch(/left|right/);
+		// several blocks are all named
+		expect(overlap.find([4, 4], new Array<CellState>(10).fill(UNKNOWN), 'row')!.why).toMatch(/blocks of 4 and 4 cover/);
+		const pushed = TECHNIQUES.find((t) => t.id === 'pushed-overlap')!;
+		const known: CellState[] = [EMPTY, EMPTY, UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN];
+		expect(pushed.find([5], known, 'column')!.why).toMatch(/counting from the top/);
 	});
 });
 

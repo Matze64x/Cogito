@@ -43,6 +43,7 @@
 	const lesson = lessonFor(id);
 	const name = techniqueById(id).name;
 	const crossing = lesson !== null && lesson.step.fill.length === 0;
+	const filling = lesson !== null && lesson.step.empty.length === 0;
 
 	let progress = $state.raw<NonogramProgress | null>(lesson?.start ?? null);
 	let history = $state.raw<readonly NonogramProgress[]>([]);
@@ -133,7 +134,7 @@
 			<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
 			<!-- (short, so the board gets the room; what the technique is: "How it works") -->
 			<p class="task">
-				{crossing ? `Cross out the cells the ${name} rules out.` : `Fill what the ${name} decides.`}
+				{crossing ? 'Cross out the cells this technique rules out.' : filling ? 'Fill the cells this technique decides.' : 'Fill and cross out the cells this technique decides.'}
 				<button class="link" onclick={() => (explaining = true)}>How it works</button>
 			</p>
 		{/snippet}

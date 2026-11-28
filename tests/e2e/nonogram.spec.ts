@@ -61,7 +61,7 @@ test('the Nonogram tutorial: its lessons, and a lesson shown by the hint (not ti
 	await expect(page.getByRole('button', { name: /Full Line/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'From 1-point puzzles on' })).toBeVisible();
 	await page.getByRole('button', { name: /Overlap/ }).first().click();
-	await expect(page.getByText(/^Fill what the Overlap decides/)).toBeVisible();
+	await expect(page.getByText(/^Fill the cells this technique decides/)).toBeVisible();
 	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(await overflow()).toBeLessThanOrEqual(0);
 	await page.getByRole('button', { name: 'Hint', exact: true }).click();

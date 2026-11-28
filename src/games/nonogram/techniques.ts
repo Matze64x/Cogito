@@ -21,7 +21,23 @@ export interface Technique {
 	readonly id: TechniqueId;
 	readonly name: string;
 	readonly tier: Tier;
-	readonly find: (clue: readonly number[], cells: readonly CellState[]) => LineFinding | null;
+	/** `along`: whether the line is a row or a column (its texts say left/right or top/bottom) */
+	readonly find: (clue: readonly number[], cells: readonly CellState[], along: Along) => LineFinding | null;
+}
+
+export type Along = 'row' | 'column';
+
+/** The words for a line's two ends and for counting its cells */
+function ends(along: Along) {
+	return along === 'row'
+		? { pushed: 'Pushed all the way left and all the way right', from: 'from the left' }
+		: { pushed: 'Pushed all the way up and all the way down', from: 'from the top' };
+}
+
+/** "the block of 4", "the blocks of 5 and 3" */
+function blocksText(lengths: readonly number[]): string {
+	if (lengths.length === 1) return `the block of ${lengths[0]}`;
+	return `the blocks of ${lengths.slice(0, -1).join(', ')} and ${lengths.at(-1)}`;
 }
 
 const unknown = (cells: readonly CellState[], positions: Iterable<number>) => [...positions].filter((i) => cells[i] === UNKNOWN);
@@ -34,7 +50,7 @@ function finding(fill: number[], empty: number[], why: string): LineFinding | nu
 }
 
 /** A clue of 0, or one that needs every cell (blocks plus one gap between each) */
-function fullLine(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
+function fullLine(clue: readonly number[], cells: readonly CellState[], _along: Along): LineFinding | null {
 	if (!clue.length) return finding([], unknown(cells, cells.keys()), 'Its clue is 0: no cell is filled.');
 	if (total(clue) !== cells.length) return null;
 	const fill: number[] = [];
@@ -49,45 +65,49 @@ function fullLine(clue: readonly number[], cells: readonly CellState[]): LineFin
 }
 
 /** The filled cells already are the clue's blocks: the rest is empty */
-function finishedLine(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
+function finishedLine(clue: readonly number[], cells: readonly CellState[], _along: Along): LineFinding | null {
 	const runs = filledRuns(cells);
 	if (runs.length !== clue.length || runs.some((r, j) => r.length !== clue[j])) return null;
 	return finding([], unknown(cells, cells.keys()), `Its blocks (${clueText(clue)}) are all filled in already: every other cell is empty.`);
 }
 
-/** Pushed as far left and as far right as they go (ignoring what's known), a block covers the cells where both positions overlap */
-function overlap(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
-	const left = packedLeft(clue, cells.length);
-	const right = packedRight(clue, cells.length);
-	if (!left || !right) return null;
-	const fill = clue.flatMap((len, j) => range(right[j]!, left[j]! + len));
-	const found = unknown(cells, fill);
+/** Pushed as far as they go to one end and to the other (ignoring what's known), a block covers the cells where both positions overlap */
+function overlap(clue: readonly number[], cells: readonly CellState[], along: Along): LineFinding | null {
+	const first = packedLeft(clue, cells.length);
+	const last = packedRight(clue, cells.length);
+	if (!first || !last) return null;
+	const covered = clue.map((len, j) => range(last[j]!, first[j]! + len));
+	const found = unknown(cells, covered.flat());
 	if (!found.length) return null;
-	const block = clue[clue.findIndex((len, j) => range(right[j]!, left[j]! + len).some((i) => found.includes(i)))]!;
+	const blocks = clue.filter((_, j) => covered[j]!.some((i) => found.includes(i)));
+	const slack = cells.length - total(clue);
 	return finding(
 		found,
 		[],
-		`The blocks need ${total(clue)} of its ${cells.length} cells, so each can move at most ${cells.length - total(clue)} cells. Pushed all the way left and all the way right, the block of ${block} covers these cells both times: they're filled.`,
+		`The blocks need ${total(clue)} of its ${cells.length} cells (with one gap between each), so each can move by at most ${slack} cell${slack === 1 ? '' : 's'}. ${ends(along).pushed}, ${blocksText(blocks)} cover${blocks.length === 1 ? 's' : ''} these cells both times: they're filled.`,
 	);
 }
 
 /** Like overlap, but the known cells limit where each block can be: its earliest and latest start */
-function pushedOverlap(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
+function pushedOverlap(clue: readonly number[], cells: readonly CellState[], along: Along): LineFinding | null {
 	const options = lineOptions(clue, cells);
 	if (!options) return null;
-	const fill = clue.flatMap((len, j) => range(options.latest[j]!, options.earliest[j]! + len));
-	const found = unknown(cells, fill);
+	const covered = clue.map((len, j) => range(options.latest[j]!, options.earliest[j]! + len));
+	const found = unknown(cells, covered.flat());
 	if (!found.length) return null;
-	const j = clue.findIndex((len, b) => range(options.latest[b]!, options.earliest[b]! + len).some((i) => found.includes(i)));
+	const limits = clue
+		.map((len, j) => ({ len, j }))
+		.filter(({ j }) => covered[j]!.some((i) => found.includes(i)))
+		.map(({ len, j }) => `the block of ${len} starts between cell ${options.earliest[j]! + 1} and cell ${options.latest[j]! + 1}`);
 	return finding(
 		found,
 		[],
-		`The cells known so far limit where the block of ${clue[j]} can go: it starts at cell ${options.earliest[j]! + 1} at the earliest and at cell ${options.latest[j]! + 1} at the latest. Wherever it is, it covers these cells.`,
+		`The cells known so far limit where the blocks can go: ${limits.join('; ')} (counting ${ends(along).from}). Wherever ${limits.length === 1 ? 'it is, it covers' : 'they are, they cover'} these cells: they're filled.`,
 	);
 }
 
 /** Cells no block can reach, given where each block can be */
-function outOfReach(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
+function outOfReach(clue: readonly number[], cells: readonly CellState[], _along: Along): LineFinding | null {
 	const options = lineOptions(clue, cells);
 	if (!options) return null;
 	const reachable = new Set(clue.flatMap((len, j) => range(options.earliest[j]!, options.latest[j]! + len)));
@@ -96,7 +116,7 @@ function outOfReach(clue: readonly number[], cells: readonly CellState[]): LineF
 }
 
 /** Everything the line allows: cells that come out the same in every way the clue fits */
-function lineLogic(clue: readonly number[], cells: readonly CellState[]): LineFinding | null {
+function lineLogic(clue: readonly number[], cells: readonly CellState[], _along: Along): LineFinding | null {
 	const options = lineOptions(clue, cells);
 	if (!options) return null;
 	const fill = unknown(cells, [...cells.keys()].filter((i) => !options.canEmpty[i]));

@@ -153,7 +153,7 @@
 			<PageBar title={name} backLabel="Back to the lessons" onback={onexit} />
 			<!-- (short, so the board gets the room; what the technique is: "How it works") -->
 			<p class="task">
-				{eliminating ? `Strike out what the ${name} rules out.` : `Enter the digit the ${name} places.`}
+				{eliminating ? 'Strike out the candidates this technique rules out.' : 'Enter the digit this technique places.'}
 				<button class="link" onclick={() => (explaining = true)}>How it works</button>
 			</p>
 			{#if classicBoard}<p class="muted">Shown on a classic Sudoku: it works the same in Killer Sudoku.</p>{/if}

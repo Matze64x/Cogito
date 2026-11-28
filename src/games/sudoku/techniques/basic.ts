@@ -113,7 +113,7 @@ export function nakedSubset(n: 2 | 3 | 4) {
 				return step({
 					technique,
 					eliminations,
-					nudge: `Look at ${groupName(group)}: ${n} of its cells share ${n} candidates.`,
+					nudge: `Look at ${groupName(group)}: ${n} of its cells hold only ${n} candidates between them.`,
 					explanation: `${cellList(cells)} can only hold ${digitList(union, 'or')}. That's ${n} cells for ${n} digits, a naked ${name}: these digits go into these cells, in some order. So ${describeEliminations(eliminations)}.`,
 					cells,
 					houses: [...(group.kind === 'house' ? [group.house.index] : []), ...shared.map((h) => h.index).filter((i) => group.kind !== 'house' || i !== group.house.index)],

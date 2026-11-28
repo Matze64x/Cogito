@@ -28,7 +28,7 @@ function instancesOf(technique: TechniqueId, puzzle: NonogramPuzzle, cells: read
 	for (const line of allLines(puzzle)) {
 		const indexes = lineCells(puzzle, line);
 		const states = indexes.map((c) => cells[c]!);
-		const f = states.includes(UNKNOWN) ? t.find(clueOf(puzzle, line), states) : null;
+		const f = states.includes(UNKNOWN) ? t.find(clueOf(puzzle, line), states, line.axis) : null;
 		if (f) {
 			found.push({ technique, line, fill: f.fill.map((i) => indexes[i]!), empty: f.empty.map((i) => indexes[i]!), nudge: '', explanation: `${lineName(line)}: ${f.why}` });
 		}
