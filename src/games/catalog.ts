@@ -30,8 +30,11 @@ import { isSolved as isSolvedSlide, parsePuzzle as parseSlide, serializePuzzle a
 import { BRIDGES_LEVELS, generateBridges } from './bridges/generator';
 import { emptyProgress as emptyBridgesProgress, parseProgress as parseBridgesProgress, serializeProgress as serializeBridgesProgress } from './bridges/progress';
 import { parsePuzzle as parseBridges, serializePuzzle as serializeBridges } from './bridges/puzzle';
+import { generateMines, MINES_LEVELS } from './mines/generator';
+import { emptyProgress as emptyMinesProgress, parseProgress as parseMinesProgress, serializeProgress as serializeMinesProgress } from './mines/progress';
+import { parsePuzzle as parseMines, serializePuzzle as serializeMines } from './mines/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -168,6 +171,24 @@ const BRIDGES: GameInfo = {
 	},
 };
 
+const MINES: GameInfo = {
+	kind: 'mines',
+	name: 'Mines',
+	tagline: 'Open every cell that isn’t a mine: the numbers tell, no guessing needed.',
+	levels: MINES_LEVELS,
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseMines(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseMines(puzzle);
+		return p !== null && parseMinesProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateMines(level, new Random(seed));
+		return { puzzle: serializeMines(puzzle), progress: serializeMinesProgress(emptyMinesProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
@@ -176,6 +197,7 @@ export const GAMES: readonly GameInfo[] = [
 	TRAIL,
 	SLIDE,
 	BRIDGES,
+	MINES,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

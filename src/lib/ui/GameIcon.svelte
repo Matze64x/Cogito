@@ -59,6 +59,15 @@
 		<circle cx="24.5" cy="9.5" r="4.5" class="accent" stroke-width="2.4" />
 		<circle cx="24.5" cy="24" r="4.5" class="accent" stroke-width="2.4" />
 		<circle cx="8" cy="24" r="4.5" stroke-width="2" opacity="0.55" />
+	{:else if kind === 'mines'}
+		<!-- a few cells: a number, a flag, hidden ones -->
+		<rect x="3" y="3" width="12" height="12" rx="2.5" stroke-width="2" />
+		<path d="M8 6.5h2.2V12" stroke-width="2" class="accent" />
+		<rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
+		<rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
+		<rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
+		<path d="M21 27V19.5" stroke-width="1.8" />
+		<path d="M21 19.5l5.5 2.2L21 24z" class="accent-fill accent" stroke-width="1.2" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

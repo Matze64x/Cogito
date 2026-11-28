@@ -1,6 +1,6 @@
 <!-- Line icons for the game's tools, sized by the surrounding button's CSS (shapes after Lucide, ISC license) -->
 <script lang="ts">
-	let { name }: { name: 'undo' | 'redo' | 'erase' | 'notes' | 'fill' | 'hint' | 'play' | 'square' | 'cross' } = $props();
+	let { name }: { name: 'undo' | 'redo' | 'erase' | 'notes' | 'fill' | 'hint' | 'play' | 'square' | 'cross' | 'flag' | 'dig' } = $props();
 </script>
 
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -14,6 +14,10 @@
 		<rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" />
 	{:else if name === 'cross'}
 		<path d="M6 6l12 12" /><path d="M18 6L6 18" />
+	{:else if name === 'flag'}
+		<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><path d="M4 22v-7" />
+	{:else if name === 'dig'}
+		<path d="M2 22v-5l5-5 5 5-5 5z" /><path d="M9.5 14.5 16 8" /><path d="m17 2 5 5-.5.5a3.53 3.53 0 0 1-5 0 3.53 3.53 0 0 1 0-5L17 2" />
 	{:else if name === 'play'}
 		<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" />
 	{:else if name === 'hint'}
