@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, startGame, waitForApp, type GameName } from './app';
+import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -8,9 +8,13 @@ const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
 /** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
 async function expectImported(page: Page, lessons = 1) {
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
+	await openCard(page, 'Sudoku');
 	await expect(card(page, 'Sudoku')).toContainText('1 solved');
+	await openCard(page, 'Sudoku');
 	await expect(card(page, 'Sudoku')).not.toContainText('without hints');
+	await openCard(page, 'Sudoku');
 	await expect(card(page, 'Sudoku').getByRole('button', { name: new RegExp(`^Learn · ${lessons} / \\d+ lessons$`) })).toBeVisible();
 }
 
@@ -89,6 +93,7 @@ test('a move made after importing is in the export, and another device gets it f
 	await page.goto('/');
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await openCard(page, 'Killer Sudoku');
 	await continueButton(page, 'Killer Sudoku').click();
 	// (the fixture's game has two digits already)
 	await expect(filled(page, 1, 1, 3)).toBeVisible();
@@ -106,6 +111,7 @@ test('a move made after importing is in the export, and another device gets it f
 	await importFile(other, exported);
 	await expect(other.getByRole('dialog')).toContainText('Games: 2 added');
 	await other.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await openCard(other, 'Killer Sudoku');
 	await continueButton(other, 'Killer Sudoku').click();
 	await expect(filled(other, row, column, 9)).toBeVisible();
 	await expect(filled(other, 1, 2, 5)).toBeVisible();
@@ -267,7 +273,9 @@ test('data stored by the app before games had their own keys is taken over, and 
 	await startGame(page, 'Sudoku');
 	await backToMenu(page);
 	await page.reload();
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
 	const keys = await page.evaluate(async () => {
 		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));

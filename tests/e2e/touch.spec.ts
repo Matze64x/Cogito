@@ -1,6 +1,6 @@
 /** The phone: playing by taps, on a narrow screen that never zooms (iPhone project only). */
 import { expect, test } from '@playwright/test';
-import { board, card, cellPosition, continueButton, emptyCells, expectSelected, filled, startGame, waitForApp } from './app';
+import { board, card, cellPosition, continueButton, emptyCells, expectSelected, filled, openCard, startGame, waitForApp } from './app';
 
 test.skip(({ hasTouch }) => !hasTouch, 'touch only');
 
@@ -42,7 +42,9 @@ test('a game by taps: a cell, then a digit or a note from the pad, a hint, and b
 	await expect(board(page).getByRole('gridcell')).toHaveCount(cells + 1);
 
 	await page.getByRole('button', { name: 'Back to the menu' }).tap();
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
+	await openCard(page, 'Sudoku');
 	await continueButton(page, 'Sudoku').tap();
 	await expect(board(page).getByRole('gridcell')).toHaveCount(cells + 1);
 });

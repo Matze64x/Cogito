@@ -6,7 +6,7 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openSettings, selectCell, waitForApp, startGame } from './app';
+import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openCard, openSettings, selectCell, startGame, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -128,6 +128,7 @@ async function importFile(page: Page) {
 	const dialog = page.getByRole('dialog', { name: 'Import “cogito.json”' });
 	await dialog.getByRole('button', { name: 'Import' }).click();
 	await expect(dialog).toBeHidden();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
 }
 
@@ -141,7 +142,10 @@ async function chooseBackup(page: Page) {
 
 /** A change: a move in the fixture's Killer Sudoku (opened from the menu if need be) */
 async function move(page: Page) {
-	if (!(await board(page).isVisible())) await continueButton(page, 'Killer Sudoku').click();
+	if (!(await board(page).isVisible())) {
+		await openCard(page, 'Killer Sudoku');
+		await continueButton(page, 'Killer Sudoku').click();
+	}
 	await enterDigit(page);
 }
 
@@ -273,6 +277,7 @@ test('a backup is no export: importing the exported file later keeps the changes
 test('closing while a change is still being saved backs it up', async ({ page }) => {
 	await importFile(page);
 	await chooseBackup(page);
+	await openCard(page, 'Killer Sudoku');
 	await continueButton(page, 'Killer Sudoku').click();
 	const [row, column] = (await emptyCells(page))[0]!;
 	await selectCell(page, row, column);
@@ -307,10 +312,12 @@ test('clearing the data leaves the backup file as it was', async ({ page }) => {
 	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
 	await expect(confirm).toContainText('and so does the backup file');
 	await confirm.getByRole('button', { name: 'Clear data' }).click();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
 	// not even after a while, or after a restart
 	await page.waitForTimeout(3500);
 	await page.reload();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
 	await page.waitForTimeout(3500);
 	expect(await digitsIn(page, BACKUP)).toBe(2);

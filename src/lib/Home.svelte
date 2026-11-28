@@ -1,6 +1,8 @@
 <!--
 	The menu: a random game worth the points picked, then each game with its current game to continue,
-	a new game at the points picked on its wheel, its lessons, settings and stats.
+	a new game at the points picked on its wheel, its lessons, settings and stats. The cards are
+	folded to their icon and name (user 2026-11-28: a clean menu); a tap opens one (and folds the
+	others), a marker shows a game waiting to be continued.
 -->
 <script lang="ts">
 	import { currentGame, isLessonDone, statistics, type Game } from '../core';
@@ -42,6 +44,30 @@
 	const LEVELS_KEY = 'cogito-menu-levels';
 	type WheelKey = GameKind | 'random';
 	let chosen = $state.raw<Partial<Record<WheelKey, Level>>>(storedLevels());
+	/** The card shown open (one at a time; remembered on this device), null: all folded */
+	const OPEN_KEY = 'cogito-menu-open';
+	let open = $state<WheelKey | null>(storedOpen());
+
+	function storedOpen(): WheelKey | null {
+		try {
+			const stored = localStorage.getItem(OPEN_KEY);
+			if (stored === 'random' || GAMES.some((g) => g.kind === stored)) return stored as WheelKey;
+		} catch {
+			// (no storage: all folded)
+		}
+		return null;
+	}
+
+	function toggle(key: WheelKey) {
+		open = open === key ? null : key;
+		try {
+			if (open) localStorage.setItem(OPEN_KEY, open);
+			else localStorage.removeItem(OPEN_KEY);
+		} catch {
+			// (not remembered then)
+		}
+	}
+
 	/** Whether the game being made was the random one (its button then says so) */
 	let rolled = $state(false);
 
@@ -95,38 +121,58 @@
 		<span class="muted">{stats.streak > 1 ? `${stats.streak} days in a row · ` : ''}{stats.week} this week</span>
 		<span class="go">Statistics ›</span>
 	</button>
-	<section class="card" aria-label="Random game">
-		<h2><GameIcon kind="random" />Random game</h2>
-		<p class="muted">Any game, at the points you pick: the more points, the longer it takes.</p>
-		<div class="new">
-			<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
-			<button class="primary play" aria-label="Play" title="Play a random game" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<ToolIcon name="play" />{/if}</button>
+	<section class="card" class:open={open === 'random'} aria-label="Random game">
+		<div class="head">
+			<button class="fold" aria-expanded={open === 'random'} aria-controls="card-random" onclick={() => toggle('random')}>
+				<h2><GameIcon kind="random" />Random game</h2>
+				<span class="chevron" aria-hidden="true">›</span>
+			</button>
 		</div>
+		{#if open === 'random'}
+			<div class="body" id="card-random">
+				<p class="muted">Any game, at the points you pick: the more points, the longer it takes.</p>
+				<div class="new">
+					<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
+					<button class="primary play" aria-label="Play" title="Play a random game" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<ToolIcon name="play" />{/if}</button>
+				</div>
+			</div>
+		{/if}
 	</section>
 	{#each GAMES as info (info.kind)}
 		{@const current = currentGame(workspace.data, info.kind)}
-		{@const learned = info.lessons.filter((l) => isLessonDone(workspace.data, info.kind, l)).length}
-		{@const solved = solvedText(info.kind)}
-		{@const level = levelOf(info.kind, info.levels)}
-		<section class="card" aria-label={info.name}>
+		{@const shown = open === info.kind}
+		<section class="card" class:open={shown} aria-label={info.name}>
 			<div class="head">
-				<h2><GameIcon kind={info.kind} />{info.name}</h2>
-				<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
-			</div>
-			<p class="muted">{info.tagline}</p>
-			{#if current}
-				<button class="primary continue" disabled={starting !== null} onclick={() => onplay(current)}>Continue · {levelText(current.level)}</button>
-			{/if}
-			<div class="new">
-				<LevelWheel levels={info.levels} value={level} label={`${info.name} difficulty`} onchange={(l) => choose(info.kind, l)} />
-				<button disabled={starting !== null} aria-label={`New ${info.name}, ${levelText(level)}`} onclick={() => playLevel(info.kind, level)}>
-					{starting?.kind === info.kind && !rolled ? '…' : 'New'}
+				<button class="fold" aria-expanded={shown} aria-controls={`card-${info.kind}`} onclick={() => toggle(info.kind)}>
+					<h2><GameIcon kind={info.kind} />{info.name}</h2>
+					{#if current && !shown}<span class="waiting">Unfinished</span>{/if}
+					<span class="chevron" aria-hidden="true">›</span>
 				</button>
 			</div>
-			<div class="foot">
-				<button class="link" onclick={() => onlearn(info.kind)}>{info.lessons.length ? `Learn · ${learned} / ${info.lessons.length} lessons` : 'How to play'}</button>
-				{#if solved}<span class="muted stats">{solved}</span>{/if}
-			</div>
+			{#if shown}
+				{@const learned = info.lessons.filter((l) => isLessonDone(workspace.data, info.kind, l)).length}
+				{@const solved = solvedText(info.kind)}
+				{@const level = levelOf(info.kind, info.levels)}
+				<div class="body" id={`card-${info.kind}`}>
+					<p class="muted">{info.tagline}</p>
+					{#if current}
+						<button class="primary continue" disabled={starting !== null} onclick={() => onplay(current)}>Continue · {levelText(current.level)}</button>
+					{/if}
+					<div class="new">
+						<LevelWheel levels={info.levels} value={level} label={`${info.name} difficulty`} onchange={(l) => choose(info.kind, l)} />
+						<button disabled={starting !== null} aria-label={`New ${info.name}, ${levelText(level)}`} onclick={() => playLevel(info.kind, level)}>
+							{starting?.kind === info.kind && !rolled ? '…' : 'New'}
+						</button>
+					</div>
+					<div class="foot">
+						<button class="link" onclick={() => onlearn(info.kind)}>{info.lessons.length ? `Learn · ${learned} / ${info.lessons.length} lessons` : 'How to play'}</button>
+						<span class="end">
+							{#if solved}<span class="muted stats">{solved}</span>{/if}
+							<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
+						</span>
+					</div>
+				</div>
+			{/if}
 		</section>
 	{/each}
 </div>
@@ -166,14 +212,53 @@
 		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: 0.75rem;
-		padding: 1rem;
-		display: grid;
-		gap: 0.6rem;
+		padding: 0.5rem 1rem;
+	}
+	.card.open {
+		padding-bottom: 1rem;
 	}
 	.head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: 0.25rem;
+	}
+	/* the whole folded row is the button */
+	.fold {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		border: none;
+		background: none;
+		padding: 0.25rem 0;
+		text-align: left;
+		color: inherit;
+	}
+	.waiting {
+		margin-left: auto;
+		font-size: 0.8rem;
+		color: var(--accent);
+		border: 1px solid var(--accent);
+		border-radius: 999px;
+		padding: 0.05rem 0.55rem;
+	}
+	.chevron {
+		margin-left: auto;
+		color: var(--muted);
+		font-size: 1.4rem;
+		line-height: 1;
+	}
+	.waiting + .chevron {
+		margin-left: 0.25rem;
+	}
+	.open .chevron {
+		transform: rotate(90deg);
+	}
+	.body {
+		display: grid;
+		gap: 0.6rem;
+		margin-top: 0.4rem;
 	}
 	h2 {
 		margin: 0;
@@ -241,5 +326,11 @@
 	}
 	.stats {
 		font-size: 0.85rem;
+	}
+	.end {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin-left: auto;
 	}
 </style>

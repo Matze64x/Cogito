@@ -1,6 +1,6 @@
 /** The build exactly as published on GitHub Pages (below /Cogito/), see playwright.config.ts. */
 import { expect, test } from '@playwright/test';
-import { backToMenu, continueButton, enterDigit, fileAction, filled, startGame, waitForApp } from './app';
+import { backToMenu, continueButton, enterDigit, fileAction, filled, openCard, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const PUBLISHED = 'http://localhost:5298/Cogito/';
@@ -16,15 +16,18 @@ test('the installed app works offline, with its data', async ({ page, context })
 	await fileAction(page, 'Import');
 	await (await chooser).setFiles(FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
 
 	await context.setOffline(true);
 	// served by the service worker (Firefox's offline mode would also serve the HTTP cache)
 	const response = await page.reload();
 	expect(response?.fromServiceWorker()).toBe(true);
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
 
 	// playing offline: a move is kept
+	await openCard(page, 'Killer Sudoku');
 	await continueButton(page, 'Killer Sudoku').click();
 	const [row, column] = await enterDigit(page, 8);
 	await page.reload();
@@ -33,6 +36,7 @@ test('the installed app works offline, with its data', async ({ page, context })
 	await backToMenu(page);
 	await startGame(page, 'Sudoku');
 	await backToMenu(page);
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
 });
 

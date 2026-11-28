@@ -5,7 +5,7 @@
  * command and `sync-message` events.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { continueButton, enterDigit, fileAction, waitForApp } from './app';
+import { continueButton, enterDigit, fileAction, openCard, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { addGame, completeLesson, EMPTY_DATA, PeerSession, setSetting, type CogitoData, type DeviceInfo, type StoredBase, type SyncMessage, type UtcSeconds } from '../../src/core';
@@ -160,7 +160,9 @@ test.beforeEach(async ({ page }) => {
 async function importFixture(page: Page) {
 	await fileAction(page, 'Import');
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toHaveCount(0);
 }
 
@@ -213,6 +215,7 @@ test('a connected phone syncs with the PC both ways, in order, and the header sa
 	await emit(page, 'sync-connected', { conn: 7, peerId: PHONE_ID, peerName: 'My iPhone', kind: 'phone' });
 	phone.session.start();
 
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
 	await expect.poll(() => phone.working.games.length).toBe(3);
 	await expect(syncState(page)).toHaveText('1 connected');
@@ -220,6 +223,7 @@ test('a connected phone syncs with the PC both ways, in order, and the header sa
 	expect(received[0]!.type).toBe('hello');
 
 	// a move on the PC reaches the phone
+	await openCard(page, 'Killer Sudoku');
 	await continueButton(page, 'Killer Sudoku').click();
 	await enterDigit(page);
 	await expect.poll(() => killerDigits(phone.working)).toBe(3);
@@ -295,11 +299,13 @@ test('another PC syncs with this one both ways (here as the client: the lower id
 	await emit(page, 'sync-connected', { conn: 9, peerId: LAPTOP_ID, peerName: 'Laptop', kind: 'pc' });
 	laptop.session.start();
 
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
 	await expect.poll(() => laptop.working.games.length).toBe(3);
 	await expect(page.getByRole('status')).toContainText('Synced with Laptop. Games: 1 added.');
 
 	// a move here reaches the laptop
+	await openCard(page, 'Killer Sudoku');
 	await continueButton(page, 'Killer Sudoku').click();
 	await enterDigit(page);
 	await expect.poll(() => killerDigits(laptop.working)).toBe(3);

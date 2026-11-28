@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openGameSettings, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -19,6 +19,7 @@ async function openDevice(context: BrowserContext, id: string, kind: 'pc' | 'pho
 	const page = await context.newPage();
 	await page.goto('/');
 	await waitForApp(page);
+	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toHaveCount(0);
 	return { page, id, kind };
 }
@@ -82,6 +83,7 @@ async function importFixture(page: Page) {
 	await fileAction(page, 'Import');
 	await (await chooser).setFiles(FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
 }
 
@@ -116,6 +118,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 
 	// a move on the phone reaches the PC; then the PC watches while the phone plays
 	const [r1, c1] = await enterDigit(phone.page, 3);
+	await openCard(pc.page, 'Sudoku');
 	await continueButton(pc.page, 'Sudoku').click();
 	await expect(filled(pc.page, r1, c1, 3)).toBeVisible();
 	const [r2, c2] = await enterDigit(phone.page, 4);
@@ -138,6 +141,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	// a new game on the PC replaces its unfinished one of that kind, on the phone too
 	await startGame(pc.page, 'Killer Sudoku');
 	await backToMenu(pc.page);
+	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveText('Continue · 1 point');
 	await expect.poll(() => games(phone.page)).toEqual(['sudoku/1/done', 'sudoku/1/open', 'killer/1/open'].sort());
 
@@ -149,6 +153,7 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await waitForApp(pc.page);
 	await startGame(phone.page, 'Sudoku', 2);
 	await backToMenu(phone.page);
+	await openCard(pc.page, 'Killer Sudoku');
 	await continueButton(pc.page, 'Killer Sudoku').click();
 	const [r3, c3] = await enterDigit(pc.page, 7);
 	await backToMenu(pc.page);
@@ -156,7 +161,9 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	const after = ['sudoku/1/done', 'killer/1/open', 'sudoku/2/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(after);
 	await expect.poll(() => games(phone.page)).toEqual(after);
+	await openCard(pc.page, 'Sudoku');
 	await expect(continueButton(pc.page, 'Sudoku')).toHaveText('Continue · 2 points');
+	await openCard(phone.page, 'Killer Sudoku');
 	await continueButton(phone.page, 'Killer Sudoku').click();
 	await expect(filled(phone.page, r3, c3, 7)).toBeVisible();
 
@@ -171,16 +178,19 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	const phone = await openDevice(phoneContext, 'phone-1', 'phone');
 	await importFixture(pc.page);
 	await connect(pc, phone);
+	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const all = await games(pc.page);
 
 	// apart (restarted), the phone clears its data; its base for the PC goes with it
 	await phone.page.reload();
 	await pc.page.reload();
+	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const settings = await openSettings(phone.page);
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
+	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveCount(0);
 	expect(await games(phone.page)).toEqual([]);
 

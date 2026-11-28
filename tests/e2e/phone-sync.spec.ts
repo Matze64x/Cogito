@@ -8,7 +8,7 @@
  * the desktop app).
  */
 import { expect, test } from '@playwright/test';
-import { backToMenu, board, continueButton, filled, startGame, waitForApp } from './app';
+import { backToMenu, board, continueButton, filled, openCard, startGame, waitForApp } from './app';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -109,6 +109,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 
 		await page.goto('/');
 		await waitForApp(page);
+		await openCard(page, 'Killer Sudoku');
 		await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
 		// networking is off at every start
 		const syncSwitch = page.getByRole('switch', { name: 'Sync' });
@@ -130,6 +131,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 		await dialog.getByRole('button', { name: 'Done' }).click();
 
 		// the PC's data arrives
+		await openCard(page, 'Killer Sudoku');
 		await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
 		await expect(syncState).toHaveText('1 connected');
 		expect(pc.paired).toHaveLength(1);
@@ -141,6 +143,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 
 		// a move on the PC reaches the phone, also while it shows that game
 		pc.edit((d) => pcMove(d, 3, 9, 2_000_000_000));
+		await openCard(page, 'Killer Sudoku');
 		await continueButton(page, 'Killer Sudoku').click();
 		await expect(filled(page, 1, 3, 9)).toBeVisible();
 		pc.edit((d) => pcMove(d, 4, 8, 2_000_000_001));

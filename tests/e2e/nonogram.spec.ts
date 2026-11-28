@@ -1,6 +1,6 @@
 /** Nonograms: filling and crossing out by taps and drags, undo, hints to the end, and a lesson. */
 import { expect, test, type Page } from '@playwright/test';
-import { board, card, startGame, waitForApp } from './app';
+import { board, card, openCard, startGame, waitForApp } from './app';
 
 const cell = (page: Page, row: number, column: number) => board(page).getByRole('gridcell', { name: new RegExp(`^${row},${column}: `) });
 
@@ -57,6 +57,7 @@ test('a Nonogram: tap to fill and clear, cross out, drag along a row as one move
 test('the Nonogram tutorial: its lessons, and a lesson shown by the hint (not ticked)', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
+	await openCard(page, 'Nonogram');
 	await card(page, 'Nonogram').getByRole('button', { name: /^Learn/ }).click();
 	await expect(page.getByRole('button', { name: /Full Line/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'From 1-point puzzles on' })).toBeVisible();

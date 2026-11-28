@@ -34,8 +34,15 @@ export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo i
 
 export type GameName = 'Sudoku' | 'Killer Sudoku' | 'Nonogram' | 'Links' | 'Trail';
 
-/** A game's card in the menu */
-export const card = (page: Page, game: GameName) => page.getByRole('region', { name: game, exact: true });
+/** A game's card in the menu (folded to its name until opened: see `openCard`) */
+export const card = (page: Page, game: GameName | 'Random game') => page.getByRole('region', { name: game, exact: true });
+
+/** Opens a menu card (it stays open, also across reloads, until another is opened) */
+export async function openCard(page: Page, game: GameName | 'Random game') {
+	const fold = card(page, game).locator('button.fold');
+	if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+	await expect(fold).toHaveAttribute('aria-expanded', 'true');
+}
 
 /** The card's "Continue · <n> points" button (there while a game is unfinished) */
 export const continueButton = (page: Page, game: GameName) => card(page, game).getByRole('button', { name: /^Continue · / });
@@ -52,6 +59,7 @@ export async function chooseLevel(region: Locator, points: number) {
 
 /** Starts a new game from the menu (its wheel at `points`) and waits for its board */
 export async function startGame(page: Page, game: GameName, points = 1, tap = false) {
+	await openCard(page, game);
 	await chooseLevel(card(page, game), points);
 	const button = page.getByRole('button', { name: `New ${game}, ${points} ${points === 1 ? 'point' : 'points'}` });
 	await (tap ? button.tap() : button.click());
@@ -105,6 +113,8 @@ export async function enterDigit(page: Page, digit = 1): Promise<[number, number
 
 /** Opens a game's own settings with its gear button (on its menu card, or in the game) */
 export async function openGameSettings(page: Page, game: GameName) {
+	// (on the menu, the gear is inside the game's card; in a game, in its bar)
+	if (await card(page, game).isVisible()) await openCard(page, game);
 	await page.getByRole('button', { name: `${game} settings`, exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: `${game} settings` });
 	await expect(dialog).toBeVisible();
