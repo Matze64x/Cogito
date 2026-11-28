@@ -90,7 +90,8 @@ export function climb(random: Random, ms: number, found: (puzzle: string, moves:
 		let layout: Layout = { blocks: [{ horizontal: true, length: 2, line: 2 }], start: [random.int(4)] };
 		for (let i = 0; i < 6; i++) layout = addBlock(layout, random) ?? layout;
 		let worth = -1;
-		for (let step = 0; step < 400 && Date.now() < end; step++) {
+		// (short climbs from many starts: more different block sets than long ones)
+		for (let step = 0; step < 150 && Date.now() < end; step++) {
 			const next = step === 0 ? layout : mutate(layout, random);
 			if (!next) continue;
 			const { distance, truncated } = explore(next, next.start, 100_000);

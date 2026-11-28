@@ -26,7 +26,7 @@ import { parsePuzzle as parseLinks, parseTrail, serializePuzzle as serializeLink
 import { generateTrail, TRAIL_LEVELS } from './links/trail';
 import { generateSlide, SLIDE_LEVELS } from './slide/generator';
 import { emptyProgress as emptySlideProgress, parseProgress as parseSlideProgress, serializeProgress as serializeSlideProgress } from './slide/progress';
-import { parsePuzzle as parseSlide, serializePuzzle as serializeSlide } from './slide/puzzle';
+import { isSolved as isSolvedSlide, parsePuzzle as parseSlide, serializePuzzle as serializeSlide } from './slide/puzzle';
 import { BRIDGES_LEVELS, generateBridges } from './bridges/generator';
 import { emptyProgress as emptyBridgesProgress, parseProgress as parseBridgesProgress, serializeProgress as serializeBridgesProgress } from './bridges/progress';
 import { parsePuzzle as parseBridges, serializePuzzle as serializeBridges } from './bridges/puzzle';
@@ -135,7 +135,11 @@ const SLIDE: GameInfo = {
 	levels: SLIDE_LEVELS,
 	settings: [],
 	lessons: [],
-	isValidPuzzle: (text) => parseSlide(text) !== null,
+	isValidPuzzle: (text) => {
+		// (not one that starts solved: no move would be allowed, and it would never count as solved)
+		const p = parseSlide(text);
+		return p !== null && !isSolvedSlide(p, p.start);
+	},
 	isValidProgress: (text, puzzle) => {
 		const p = parseSlide(puzzle);
 		return p !== null && parseSlideProgress(text, p) !== null;

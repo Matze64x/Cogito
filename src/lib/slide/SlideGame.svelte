@@ -8,7 +8,7 @@
 	import { gameInfo } from '../../games/catalog';
 	import { applyHint, findHint, type SlideHint } from '../../games/slide/hints';
 	import { isComplete, moveBlock, parseProgress, serializeProgress, type SlideProgress } from '../../games/slide/progress';
-	import { parsePuzzle } from '../../games/slide/puzzle';
+	import { parsePuzzle, rangeOf } from '../../games/slide/puzzle';
 	import { bestMove } from '../../games/slide/solver';
 	import { attempt } from '../attempt';
 	import { levelText, plural } from '../display';
@@ -38,8 +38,6 @@
 	const initial = untrack(() => game);
 	const puzzle = parsePuzzle(initial.puzzle)!;
 	const info = gameInfo(initial.kind);
-	/** The fewest moves the puzzle takes (shown once it's solved) */
-	const fewest = bestMove(puzzle, puzzle.start)?.moves ?? 0;
 
 	let progress = $state.raw<SlideProgress>(parseProgress(initial.progress, puzzle)!);
 	/** The progress text last saved or loaded: anything else in the data came from elsewhere */
@@ -50,6 +48,8 @@
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
 	const finished = $derived(game.finished !== null);
+	/** The fewest moves the puzzle takes: worked out only once it's solved (a search, not for every opening) */
+	const fewest = $derived(finished ? (bestMove(puzzle, puzzle.start)?.moves ?? 0) : 0);
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
 	let saving = $state(0);
@@ -113,6 +113,12 @@
 		show(next);
 	}
 
+	function onmove(block: number, to: number) {
+		// (checked against the blocks as they are now: an undo or sync during the drag may have moved one into the way)
+		const [low, high] = rangeOf(puzzle, progress.at, block);
+		if (to >= low && to <= high) play(moveBlock(progress, block, to));
+	}
+
 	function requestHint() {
 		if (done()) return;
 		const found = findHint(puzzle, progress);
@@ -133,7 +139,7 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} at={progress.at} {highlight} solved={finished} onmove={(block, to) => play(moveBlock(progress, block, to))} />
+		<Board {puzzle} at={progress.at} {highlight} solved={finished} {onmove} />
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}

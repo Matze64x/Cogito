@@ -44,9 +44,11 @@ describe('Slide puzzles', () => {
 	it('mirror top to bottom', () => {
 		const p = parsePuzzle(SMALL)!;
 		const m = mirrored(p);
-		expect(serializePuzzle(m)).toBe('6x6/' + '......' + '...cc.' + '...b..' + 'aa.b..' + '......' + '......');
+		expect(serializePuzzle(m)).toBe('6x6/' + '......' + '...bb.' + '...c..' + 'aa.c..' + '......' + '......');
 		expect(bestMove(m, m.start)!.moves).toBe(2);
 		expect(mirrored(m)).toEqual(p);
+		// (one way of writing a board: letters in reading order)
+		expect(parsePuzzle('6x6/' + '......' + '...cc.' + '...b..' + 'aa.b..' + '......' + '......')).toBeNull();
 	});
 
 	it('come from the stored list at the level’s moves', () => {

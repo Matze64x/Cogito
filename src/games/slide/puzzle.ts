@@ -64,24 +64,36 @@ export function serializePuzzle(p: SlidePuzzle): string {
 	return `${SIZE}x${SIZE}/${[...grid].map((b) => (b < 0 ? '.' : String.fromCharCode(97 + b))).join('')}`;
 }
 
-/** Builds a puzzle from blocks at positions, or null if they overlap, leave the grid or break the rules */
+/**
+ * Builds a puzzle from blocks at positions, or null if they overlap, leave the grid or break the
+ * rules. The blocks are put in reading order of where they start (the marked one first), so the same
+ * board always comes out the same, with the same letters.
+ */
 export function makePuzzle(blocks: readonly Block[], start: Positions): SlidePuzzle | null {
-	if (blocks.length < 1 || blocks.length > MAX_BLOCKS || start.length !== blocks.length) return null;
+	if (!isValidLayout(blocks, start)) return null;
+	const firstCell = (i: number) => cellsOf(blocks[i]!, start[i]!)[0]!;
+	const order = blocks.map((_, i) => i).sort((x, y) => (x === 0 ? -1 : y === 0 ? 1 : firstCell(x) - firstCell(y)));
+	return { blocks: order.map((i) => blocks[i]!), start: order.map((i) => start[i]!) };
+}
+
+/** Whether blocks at positions follow the rules: on the grid, not overlapping, the marked one lying alone in its row */
+export function isValidLayout(blocks: readonly Block[], start: Positions): boolean {
+	if (blocks.length < 1 || blocks.length > MAX_BLOCKS || start.length !== blocks.length) return false;
 	const marked = blocks[0]!;
-	if (!marked.horizontal) return null;
+	if (!marked.horizontal) return false;
 	const seen = new Set<number>();
 	for (let i = 0; i < blocks.length; i++) {
 		const b = blocks[i]!;
 		const p = start[i]!;
-		if (b.length < MIN_LENGTH || b.length > MAX_LENGTH || !Number.isInteger(p) || p < 0 || p + b.length > SIZE || b.line < 0 || b.line >= SIZE) return null;
+		if (b.length < MIN_LENGTH || b.length > MAX_LENGTH || !Number.isInteger(p) || p < 0 || p + b.length > SIZE || b.line < 0 || b.line >= SIZE) return false;
 		// (a horizontal block to the right of the marked one in its row could never let it out)
-		if (i > 0 && b.horizontal && b.line === marked.line) return null;
+		if (i > 0 && b.horizontal && b.line === marked.line) return false;
 		for (const c of cellsOf(b, p)) {
-			if (seen.has(c)) return null;
+			if (seen.has(c)) return false;
 			seen.add(c);
 		}
 	}
-	return { blocks, start };
+	return true;
 }
 
 const parsed = new Map<string, SlidePuzzle | null>();
@@ -115,5 +127,8 @@ function parse(text: string): SlidePuzzle | null {
 		blocks.push({ horizontal, length: at.length, line: horizontal ? Math.floor(first / SIZE) : first % SIZE });
 		start.push(horizontal ? first % SIZE : Math.floor(first / SIZE));
 	}
-	return makePuzzle(blocks, start);
+	// (only the one way of writing it: letters in reading order, as serializePuzzle writes them; the
+	// progress lists the blocks in that order)
+	const puzzle = makePuzzle(blocks, start);
+	return puzzle && serializePuzzle(puzzle) === text ? puzzle : null;
 }

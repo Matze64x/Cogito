@@ -92,7 +92,7 @@
 	viewBox={`0 0 ${SIZE * S + 2 * PAD} ${SIZE * S + 2 * PAD}`}
 	preserveAspectRatio="xMidYMin meet"
 	style="width: 100cqw; height: 100cqh"
-	role="img"
+	role="application"
 	aria-label="Slide board"
 	onpointerdown={down}
 	onpointermove={move}
@@ -109,12 +109,8 @@
 		class="frame"
 		d={`M${PAD + SIZE * S} ${PAD + exitRow * S}V${PAD}H${PAD}V${PAD + SIZE * S}H${PAD + SIZE * S}V${PAD + (exitRow + 1) * S}`}
 	/>
-	<path class="exit" d={`M${PAD + SIZE * S - 4} ${PAD + exitRow * S + 30}l18 20l-18 20`} />
+	<path class="exit" d={`M${PAD + SIZE * S - 4} ${PAD + exitRow * S + 30}l12 20l-12 20`} />
 
-	{#if highlight && highlight.to !== null}
-		{@const r = rect(highlight.block, highlight.to)}
-		<rect class="ghost" x={r.x} y={r.y} width={r.width} height={r.height} rx="16" />
-	{/if}
 	{#each puzzle.blocks as _, i (i)}
 		{@const r = rect(i, drag?.block === i ? drag.position : at[i]!)}
 		<rect
@@ -130,6 +126,11 @@
 			data-block={i}
 		/>
 	{/each}
+	<!-- (over the blocks: where the hinted one goes may overlap where it is) -->
+	{#if highlight && highlight.to !== null}
+		{@const r = rect(highlight.block, highlight.to)}
+		<rect class="ghost" x={r.x} y={r.y} width={r.width} height={r.height} rx="16" />
+	{/if}
 </svg>
 
 <style>
@@ -178,6 +179,7 @@
 		stroke-width: 8;
 	}
 	.ghost {
+		pointer-events: none;
 		fill: none;
 		stroke: var(--text);
 		stroke-width: 6;

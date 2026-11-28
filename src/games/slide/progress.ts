@@ -2,7 +2,7 @@
  * The player's position: where each block is, and how many moves were made (shown, and compared with
  * the fewest when solved). Text form: each block's position as a digit, `/`, the moves.
  */
-import { isSolved, makePuzzle, type Positions, type SlidePuzzle } from './puzzle';
+import { isSolved, isValidLayout, type Positions, type SlidePuzzle } from './puzzle';
 
 export interface SlideProgress {
 	readonly at: Positions;
@@ -22,7 +22,7 @@ export function parseProgress(text: string, puzzle: SlidePuzzle): SlideProgress 
 	const match = /^([0-5]+)\/(0|[1-9]\d{0,4})$/.exec(text);
 	if (!match || match[1]!.length !== puzzle.blocks.length) return null;
 	const at = [...match[1]!].map(Number);
-	return makePuzzle(puzzle.blocks, at) ? { at, moves: Number(match[2]) } : null;
+	return isValidLayout(puzzle.blocks, at) ? { at, moves: Number(match[2]) } : null;
 }
 
 export function isComplete(puzzle: SlidePuzzle, p: SlideProgress): boolean {
