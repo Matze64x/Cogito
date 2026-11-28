@@ -51,6 +51,14 @@
 		<rect x="21" y="6" width="5" height="11" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
 		<rect x="6" y="23" width="13" height="3.5" rx="1.2" fill="currentColor" stroke="none" opacity="0.55" />
 		<path d="M27 15l3 2-3 2" class="accent" stroke-width="1.8" />
+	{:else if kind === 'bridges'}
+		<!-- three islands, a double and a single bridge -->
+		<path d="M12.5 7.5H20.5M12.5 11.5H20.5" stroke-width="2" />
+		<path d="M24.5 13.5V19.5" class="accent" stroke-width="2.4" />
+		<circle cx="8" cy="9.5" r="5" stroke-width="2" />
+		<circle cx="24.5" cy="9.5" r="4.5" class="accent" stroke-width="2.4" />
+		<circle cx="24.5" cy="24" r="4.5" class="accent" stroke-width="2.4" />
+		<circle cx="8" cy="24" r="4.5" stroke-width="2" opacity="0.55" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

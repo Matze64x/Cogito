@@ -27,8 +27,11 @@ import { generateTrail, TRAIL_LEVELS } from './links/trail';
 import { generateSlide, SLIDE_LEVELS } from './slide/generator';
 import { emptyProgress as emptySlideProgress, parseProgress as parseSlideProgress, serializeProgress as serializeSlideProgress } from './slide/progress';
 import { parsePuzzle as parseSlide, serializePuzzle as serializeSlide } from './slide/puzzle';
+import { BRIDGES_LEVELS, generateBridges } from './bridges/generator';
+import { emptyProgress as emptyBridgesProgress, parseProgress as parseBridgesProgress, serializeProgress as serializeBridgesProgress } from './bridges/progress';
+import { parsePuzzle as parseBridges, serializePuzzle as serializeBridges } from './bridges/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -143,6 +146,24 @@ const SLIDE: GameInfo = {
 	},
 };
 
+const BRIDGES: GameInfo = {
+	kind: 'bridges',
+	name: 'Bridges',
+	tagline: 'Join the islands with bridges: as many at each as its number, all in one group.',
+	levels: BRIDGES_LEVELS,
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseBridges(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseBridges(puzzle);
+		return p !== null && parseBridgesProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateBridges(level, new Random(seed));
+		return { puzzle: serializeBridges(puzzle), progress: serializeBridgesProgress(emptyBridgesProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
@@ -150,6 +171,7 @@ export const GAMES: readonly GameInfo[] = [
 	LINKS,
 	TRAIL,
 	SLIDE,
+	BRIDGES,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);
