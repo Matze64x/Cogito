@@ -10,17 +10,16 @@
 
 <svg class="game-icon" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 	{#if kind === 'sudoku'}
-		<!-- a 3×3 box with a digit -->
+		<!-- a 3×3 box: one cell holds a digit (within its cell) -->
 		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
-		<path d="M11.7 3v26M20.3 3v26M3 11.7h26M3 20.3h26" opacity="0.4" />
-		<rect x="12.5" y="12.5" width="7" height="7" class="clear" stroke="none" />
-		<text x="16" y="16.6" class="digit">7</text>
+		<path d="M11.67 3v26M20.33 3v26M3 11.67h26M3 20.33h26" opacity="0.4" />
+		<rect x="12.67" y="12.67" width="6.67" height="6.67" rx="1" class="accent-fill" stroke="none" />
+		<text x="16" y="16.3" class="digit">7</text>
 	{:else if kind === 'killer'}
-		<!-- a dashed cage with its sum -->
+		<!-- a 3×3 box with a dashed cage over three cells, inside their borders -->
 		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
-		<path d="M16 3v26M3 16h26" opacity="0.4" />
-		<path d="M6 6h20v8h-8v12H6z" class="accent" stroke-dasharray="2.6 2" stroke-width="2.2" />
-		<text x="7.6" y="12.4" class="sum">12</text>
+		<path d="M11.67 3v26M20.33 3v26M3 11.67h26M3 20.33h26" opacity="0.4" />
+		<path d="M5.4 5.4H18.4V9.9H9.9V18.4H5.4Z" class="accent" stroke-dasharray="2.2 1.6" stroke-width="1.8" />
 	{:else if kind === 'nonogram'}
 		<!-- clues and a picture of filled cells -->
 		<path d="M14.5 2.5v4M20.5 2.5v4M26.5 2.5v4M2.5 14.5h4M2.5 20.5h4M2.5 26.5h4" stroke-width="2" opacity="0.6" />
@@ -49,9 +48,6 @@
 	.accent-fill {
 		fill: var(--accent);
 	}
-	.clear {
-		fill: var(--surface);
-	}
 	text {
 		stroke: none;
 		fill: var(--accent);
@@ -59,10 +55,8 @@
 		dominant-baseline: central;
 	}
 	.digit {
-		font-size: 17px;
+		font-size: 6.4px;
 		text-anchor: middle;
-	}
-	.sum {
-		font-size: 7.5px;
+		fill: var(--accent-text);
 	}
 </style>
