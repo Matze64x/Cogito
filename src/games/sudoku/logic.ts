@@ -8,10 +8,14 @@ import { isKiller, type SudokuPuzzle } from './puzzle';
 import type { Step, TechniqueId, Tier } from './step';
 import { techniquesFor } from './techniques';
 
-/** The easiest step the grid allows, using techniques up to `maxTier`; null if none applies */
-export function findStep(grid: Grid, maxTier: Tier = 4): Step | null {
+/**
+ * The easiest step the grid allows, using techniques up to `maxTier` (and only those in `allowed`,
+ * if given: the easiest levels leave out naked singles); null if none applies
+ */
+export function findStep(grid: Grid, maxTier: Tier = 4, allowed?: ReadonlySet<TechniqueId>): Step | null {
 	for (const t of techniquesFor(isKiller(grid.rules.puzzle))) {
 		if (t.tier > maxTier) break;
+		if (allowed && !allowed.has(t.id)) continue;
 		const found = t.find(grid);
 		if (found) return found;
 	}
@@ -35,14 +39,14 @@ export interface SolveResult {
 
 const TIER_OF = new Map(techniquesFor(true).map((t) => [t.id, t.tier]));
 
-/** Solves as far as the techniques up to `maxTier` go. */
-export function solveLogically(puzzle: SudokuPuzzle, maxTier: Tier = 4, start: Grid = Grid.start(rulesOf(puzzle))): SolveResult {
-	const grid = start.clone();
+/** Solves as far as the techniques up to `maxTier` (and in `allowed`, if given) go. */
+export function solveLogically(puzzle: SudokuPuzzle, maxTier: Tier = 4, allowed?: ReadonlySet<TechniqueId>): SolveResult {
+	const grid = Grid.start(rulesOf(puzzle));
 	const uses = new Map<TechniqueId, number>();
 	let tier: Tier | 0 = 0;
 	let steps = 0;
 	while (!grid.isSolved()) {
-		const step = findStep(grid, maxTier);
+		const step = findStep(grid, maxTier, allowed);
 		if (!step) break;
 		applyStep(grid, step);
 		uses.set(step.technique, (uses.get(step.technique) ?? 0) + 1);

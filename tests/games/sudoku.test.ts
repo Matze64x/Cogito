@@ -98,7 +98,7 @@ describe('generating', () => {
 			checkSteps(sudoku, used);
 			const killer = generateKiller(level, new Random(1), { budgetMs: 800 }).puzzle;
 			// (the easier Killers start with a few givens, the harder ones with none)
-			expect(killer.givens.filter((d) => d).length > 0).toBe(level <= 3);
+			expect(killer.givens.filter((d) => d).length > 0).toBe(level <= 4);
 			expect(countSolutions(killer)).toBe(1);
 			checkSteps(killer, used);
 		}

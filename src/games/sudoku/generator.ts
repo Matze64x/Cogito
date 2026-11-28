@@ -9,23 +9,25 @@ import { type Cage, type SudokuPuzzle } from './puzzle';
 import type { Level } from '../levels';
 import type { Random } from '../random';
 import { isUnique, randomSolution } from './solver';
-import type { Tier } from './step';
+import type { TechniqueId, Tier } from './step';
 import { techniqueById } from './techniques';
 
 
 /**
- * What a level asks of a puzzle: the techniques the solver may use (`maxTier`), and that it needs
- * `tier` at least `steps` times. Killers hardly ever need tier 4 (cage arithmetic resolves those
- * patterns first), so the top Killer levels ask for tier 3 often instead, with bigger cages.
+ * What a level asks of a puzzle: the techniques the solver may use (`maxTier`, and only `allowed`
+ * ones if given), and that it needs `tier` at least `steps` times. Killers hardly ever need tier 4
+ * (cage arithmetic resolves those patterns first), so the top Killer levels ask for tier 3 often
+ * instead, with bigger cages.
  */
 interface Target {
 	readonly maxTier: Tier;
+	readonly allowed?: ReadonlySet<TechniqueId>;
 	readonly tier: Tier;
 	readonly steps: number;
 }
 
 interface SudokuLevel extends Target {
-	/** At least this many givens, so the easy puzzles don't feel bare */
+	/** At least this many givens: the easy puzzles are quick (removing givens stops there) */
 	readonly minGivens: number;
 }
 
@@ -36,24 +38,35 @@ interface KillerLevel extends Target {
 	readonly cages: readonly number[];
 }
 
-/** By level (1–8 points): what each one asks, a step harder than the one before */
+/**
+ * Steps you see without notes: the last empty cell of a house, a digit with one place left in a
+ * house (and in Killers: one-cell cages, a cage's last cell). Naked singles (the one digit a cell
+ * can take) need candidates in mind: they come from 3 points on.
+ */
+const SEEN_SUDOKU: ReadonlySet<TechniqueId> = new Set(['full-house', 'hidden-single']);
+const SEEN_KILLER: ReadonlySet<TechniqueId> = new Set(['full-house', 'cage-single', 'cage-last-cell', 'hidden-single']);
+
+/**
+ * By level (1–8 points), a step harder each: 1–2 are quick (user 2026-11-28: solvable in 2–3
+ * minutes at 1 point), the hardest stays as it was.
+ */
 const SUDOKU_LEVELS: readonly SudokuLevel[] = [
-	{ maxTier: 1, tier: 1, steps: 0, minGivens: 36 },
-	{ maxTier: 1, tier: 1, steps: 0, minGivens: 28 },
-	{ maxTier: 2, tier: 2, steps: 1, minGivens: 28 },
+	{ maxTier: 1, allowed: SEEN_SUDOKU, tier: 1, steps: 0, minGivens: 46 },
+	{ maxTier: 1, allowed: SEEN_SUDOKU, tier: 1, steps: 0, minGivens: 38 },
+	{ maxTier: 1, tier: 1, steps: 0, minGivens: 30 },
+	{ maxTier: 2, tier: 2, steps: 1, minGivens: 26 },
 	{ maxTier: 2, tier: 2, steps: 4, minGivens: 0 },
 	{ maxTier: 3, tier: 3, steps: 1, minGivens: 0 },
-	{ maxTier: 3, tier: 3, steps: 2, minGivens: 0 },
 	{ maxTier: 4, tier: 4, steps: 1, minGivens: 0 },
 	{ maxTier: 4, tier: 4, steps: 2, minGivens: 0 },
 ];
 const KILLER_LEVELS: readonly KillerLevel[] = [
-	{ maxTier: 1, tier: 1, steps: 0, givens: 16, cages: [1, 2, 2, 2, 3, 3] },
-	{ maxTier: 1, tier: 1, steps: 0, givens: 6, cages: [2, 2, 2, 3, 3] },
-	{ maxTier: 2, tier: 2, steps: 1, givens: 6, cages: [2, 2, 3, 3, 4] },
+	{ maxTier: 1, allowed: SEEN_KILLER, tier: 1, steps: 0, givens: 32, cages: [1, 2, 2, 2, 3] },
+	{ maxTier: 1, allowed: SEEN_KILLER, tier: 1, steps: 0, givens: 24, cages: [1, 2, 2, 3, 3] },
+	{ maxTier: 1, tier: 1, steps: 0, givens: 12, cages: [2, 2, 2, 3, 3] },
+	{ maxTier: 2, tier: 2, steps: 1, givens: 4, cages: [2, 2, 3, 3, 4] },
 	{ maxTier: 2, tier: 2, steps: 3, givens: 0, cages: [2, 2, 3, 3, 4] },
 	{ maxTier: 3, tier: 3, steps: 1, givens: 0, cages: [2, 3, 3, 4, 4, 5] },
-	{ maxTier: 3, tier: 3, steps: 2, givens: 0, cages: [3, 3, 4, 4, 5] },
 	{ maxTier: 4, tier: 3, steps: 3, givens: 0, cages: [3, 3, 4, 4, 5, 5, 6] },
 	{ maxTier: 4, tier: 3, steps: 4, givens: 0, cages: [3, 4, 4, 5, 5, 6, 6] },
 ];
@@ -142,11 +155,11 @@ export function generateSudoku(level: Level, random: Random, { budgetMs = 4000, 
 			const keep = [givens[c]!, givens[partner]!] as const;
 			givens[c] = 0;
 			givens[partner] = 0;
-			if (solveLogically({ givens, solution, cages: [] }, tier).solved) count -= removed;
+			if (solveLogically({ givens, solution, cages: [] }, tier, target.allowed).solved) count -= removed;
 			else [givens[c], givens[partner]] = keep;
 		}
 		const puzzle: SudokuPuzzle = { givens, solution, cages: [] };
-		if (best.offer(puzzle, solveLogically(puzzle, tier))) break;
+		if (best.offer(puzzle, solveLogically(puzzle, tier, target.allowed))) break;
 	}
 	if (!best.value) throw new Error('No Sudoku could be made');
 	return best.value;
@@ -260,7 +273,7 @@ export function generateKiller(level: Level, random: Random, { budgetMs = 4000, 
 		let cells = partition(solution, target.cages, random);
 		for (let round = 0; round < 40; round++) {
 			const puzzle: SudokuPuzzle = { givens, solution, cages: toCages(cells, solution) };
-			const result = solveLogically(puzzle, tier);
+			const result = solveLogically(puzzle, tier, target.allowed);
 			if (result.solved) {
 				best.offer(puzzle, result);
 				break;
