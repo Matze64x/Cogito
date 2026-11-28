@@ -74,6 +74,9 @@
 		press = null;
 	}
 
+	// (a press held while the board goes away must not flag a cell of a game already left)
+	$effect(() => () => cancel());
+
 	function down(event: PointerEvent) {
 		if (solved || !event.isPrimary || event.button !== 0) return;
 		const cell = cellAt(event);

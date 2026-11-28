@@ -24,7 +24,7 @@ export interface MinesHint {
 
 const TITLES: Readonly<Record<Rule, string>> = { 'all-found': 'All mines found', 'all-mines': 'Just enough room', pair: 'Two numbers together' };
 const NUDGES: Readonly<Record<Rule, string>> = {
-	'all-found': 'Some number already has all its mines next to it.',
+	'all-found': 'Some number already has all its mines flagged.',
 	'all-mines': 'Some number has exactly as many hidden neighbours as mines still missing.',
 	pair: 'Compare two numbers that share hidden neighbours.',
 };

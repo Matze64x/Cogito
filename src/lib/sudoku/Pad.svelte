@@ -33,6 +33,9 @@
 
 	// (presses are handled with pointer events; the pad stops the touch's own gestures: see stopTouchDefaults)
 
+	// (a digit held while the pad goes away must not lock it afterwards)
+	$effect(() => () => clearTimeout(timer));
+
 	function press(d: Digit) {
 		pressed = d;
 		handled = false;

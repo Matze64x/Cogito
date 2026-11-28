@@ -126,6 +126,8 @@
 		hint ? { from: hint.from, safe: stage >= 3 ? hint.safe : [], mines: stage >= 3 ? hint.mines : [], wrong: stage >= 2 ? hint.wrong : [] } : null,
 	);
 
+	const left = $derived(minesLeft(puzzle, progress));
+
 	function ontap(cell: number) {
 		const s = progress[cell];
 		if (s === OPEN) play(chord(puzzle, progress, cell));
@@ -166,7 +168,7 @@
 				<button class="primary tool" aria-label="Hint" title="Hint" disabled={hint !== null} onclick={requestHint}><ToolIcon name="hint" /></button>
 			</div>
 			{#if !hint}
-				<p class="tip muted" aria-live="polite">{minesLeft(puzzle, progress) === 1 ? '1 mine left' : `${minesLeft(puzzle, progress)} mines left`} · hold a cell to flag it</p>
+				<p class="tip muted" aria-live="polite">{left < 0 ? 'More flags than mines' : left === 1 ? '1 mine left' : `${left} mines left`} · hold a cell to flag it</p>
 			{/if}
 		{/if}
 	{/snippet}

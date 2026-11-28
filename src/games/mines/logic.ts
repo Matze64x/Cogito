@@ -27,7 +27,8 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 	const unknown = (c: number) => !open[c] && !known[c];
 	const facts: { cell: number; cells: number[]; mines: number }[] = [];
 	for (let c = 0; c < open.length; c++) {
-		if (!open[c] || p.count[c] === 0) continue;
+		// (a 0 counts too: a flag in an opening can leave cells beside it hidden)
+		if (!open[c]) continue;
 		const cells = around(p, c).filter(unknown);
 		if (!cells.length) continue;
 		const mines = p.count[c]! - around(p, c).filter((n) => known[n]).length;
@@ -36,7 +37,8 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 	for (const f of facts) {
 		const n = cellName(p, f.cell);
 		if (f.mines === 0 && rules.has('all-found')) {
-			return { rule: 'all-found', from: [f.cell], safe: f.cells, mines: [], explanation: `The ${p.count[f.cell]} at ${n} already has all its mines: its other hidden neighbours are safe.` };
+			const why = p.count[f.cell] === 0 ? `The 0 at ${n} has no mine around it` : `The ${p.count[f.cell]} at ${n} already has all its mines flagged (or found)`;
+			return { rule: 'all-found', from: [f.cell], safe: f.cells, mines: [], explanation: `${why}: its other hidden neighbours are safe.` };
 		}
 		if (f.mines === f.cells.length && rules.has('all-mines')) {
 			return {

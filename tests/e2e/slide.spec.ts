@@ -17,12 +17,19 @@ test('Slide: drag the hinted block where the hint shows, undo, then hints to the
 	await hintButton.click();
 	await hint.getByRole('button', { name: 'Show me' }).click();
 	await hint.getByRole('button', { name: 'Show the result' }).click();
-	const from = (await board(page).locator('rect.block.hinted').boundingBox())!;
-	const to = (await board(page).locator('rect.ghost').boundingBox())!;
+	// (as parts of the board: closing the hint gives the board more room, so it grows)
+	const relative = async (selector: string) => {
+		const [b, r] = [(await board(page).boundingBox())!, (await board(page).locator(selector).boundingBox())!];
+		return { x: (r.x + r.width / 2 - b.x) / b.width, y: (r.y + r.height / 2 - b.y) / b.height };
+	};
+	const from = await relative('rect.block.hinted');
+	const to = await relative('rect.ghost');
 	await hint.getByRole('button', { name: 'Close the hint' }).click();
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await expect(hint).toBeHidden();
+	const b = (await board(page).boundingBox())!;
+	await page.mouse.move(b.x + from.x * b.width, b.y + from.y * b.height);
 	await page.mouse.down();
-	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+	await page.mouse.move(b.x + to.x * b.width, b.y + to.y * b.height, { steps: 8 });
 	await page.mouse.up();
 	await expect(page.getByText('1 move', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();

@@ -66,6 +66,20 @@ describe('Mines', () => {
 });
 
 describe('Mines progress and hints', () => {
+	it('a 0 left beside a hidden cell (a flag stopped the opening) makes that cell safe', () => {
+		const puzzle = generateMines(1, new Random(2));
+		const s0 = puzzle.mine.map(() => HIDDEN as typeof HIDDEN | typeof FLAG | typeof OPEN);
+		const zero = puzzle.count.findIndex((n, c) => n === 0 && !puzzle.mine[c] && around(puzzle, c).length === 8);
+		const beside = around(puzzle, zero)[0]!;
+		const flagged = toggleFlag(s0, beside);
+		const opened = reveal(puzzle, flagged, zero);
+		expect(opened[beside]).toBe(FLAG);
+		const hidden = toggleFlag(opened, beside);
+		const hint = findHint(puzzle, hidden)!;
+		expect(hint.kind).toBe('step');
+		expect(hint.safe).toContain(beside);
+	});
+
 	const p = generateMines(2, new Random(4));
 
 	it('starts with the opening area open; flags stop an opening; a mine shows as a mistake', () => {
