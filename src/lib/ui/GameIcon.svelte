@@ -14,7 +14,8 @@
 		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
 		<path d="M11.67 3v26M20.33 3v26M3 11.67h26M3 20.33h26" opacity="0.4" />
 		<rect x="12.67" y="12.67" width="6.67" height="6.67" rx="1" class="accent-fill" stroke="none" />
-		<text x="16" y="16.3" class="digit">7</text>
+		<!-- (a drawn 7: text would sit wherever the font puts its baseline) -->
+		<path d="M14.25 14.3h3.5l-2.2 3.5" class="on-accent" stroke-width="1.3" />
 	{:else if kind === 'killer'}
 		<!-- a 3×3 box with a dashed cage over three cells, inside their borders -->
 		<rect x="3" y="3" width="26" height="26" rx="3" stroke-width="2.2" />
@@ -48,15 +49,7 @@
 	.accent-fill {
 		fill: var(--accent);
 	}
-	text {
-		stroke: none;
-		fill: var(--accent);
-		font-weight: 700;
-		dominant-baseline: central;
-	}
-	.digit {
-		font-size: 6.4px;
-		text-anchor: middle;
-		fill: var(--accent-text);
+	.on-accent {
+		stroke: var(--accent-text);
 	}
 </style>
