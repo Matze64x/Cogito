@@ -168,7 +168,9 @@
 						<button class="link" onclick={() => onlearn(info.kind)}>{info.lessons.length ? `Learn · ${learned} / ${info.lessons.length} lessons` : 'How to play'}</button>
 						<span class="end">
 							{#if solved}<span class="muted stats">{solved}</span>{/if}
-							<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
+							{#if info.settings.length}
+								<button class="icon" aria-label={`${info.name} settings`} title={`${info.name} settings`} onclick={() => (settingsFor = info.kind)}><GearIcon /></button>
+							{/if}
 						</span>
 					</div>
 				</div>

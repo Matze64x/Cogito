@@ -44,6 +44,13 @@
 		<path d="M9.5 9.5V22.5H22.5V9.5" class="accent" stroke-width="3" />
 		<circle cx="9.5" cy="9.5" r="3" class="accent-fill" stroke="none" />
 		<circle cx="22.5" cy="9.5" r="3" class="accent-fill" stroke="none" />
+	{:else if kind === 'slide'}
+		<!-- blocks in a frame, the marked one heading for the gap on the right -->
+		<path d="M29 12.5V3H3v26h26v-7.5" stroke-width="2.2" />
+		<rect x="7" y="14" width="12" height="6" rx="1.5" class="accent-fill" stroke="none" />
+		<rect x="21" y="6" width="5" height="11" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
+		<rect x="6" y="23" width="13" height="3.5" rx="1.2" fill="currentColor" stroke="none" opacity="0.55" />
+		<path d="M27 15l3 2-3 2" class="accent" stroke-width="1.8" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

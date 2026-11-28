@@ -24,8 +24,11 @@ import { generateLinks, LINKS_LEVELS } from './links/generator';
 import { emptyProgress as emptyLinksProgress, LINKS_SETTINGS, parseProgress as parseLinksProgress, serializeProgress as serializeLinksProgress } from './links/progress';
 import { parsePuzzle as parseLinks, parseTrail, serializePuzzle as serializeLinks, serializeTrail } from './links/puzzle';
 import { generateTrail, TRAIL_LEVELS } from './links/trail';
+import { generateSlide, SLIDE_LEVELS } from './slide/generator';
+import { emptyProgress as emptySlideProgress, parseProgress as parseSlideProgress, serializeProgress as serializeSlideProgress } from './slide/progress';
+import { parsePuzzle as parseSlide, serializePuzzle as serializeSlide } from './slide/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -122,12 +125,31 @@ const TRAIL: GameInfo = {
 	},
 };
 
+const SLIDE: GameInfo = {
+	kind: 'slide',
+	name: 'Slide',
+	tagline: 'Slide the blocks out of the way until the marked one gets out.',
+	levels: SLIDE_LEVELS,
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseSlide(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseSlide(puzzle);
+		return p !== null && parseSlideProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateSlide(level, new Random(seed));
+		return { puzzle: serializeSlide(puzzle), progress: serializeSlideProgress(emptySlideProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
 	NONOGRAM,
 	LINKS,
 	TRAIL,
+	SLIDE,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

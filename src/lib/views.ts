@@ -12,7 +12,8 @@ import NonogramGame from './nonogram/NonogramGame.svelte';
 import NonogramLearn from './nonogram/NonogramLearn.svelte';
 import NonogramLesson from './nonogram/NonogramLesson.svelte';
 import LinksGame from './links/LinksGame.svelte';
-import LinksLearn from './links/LinksLearn.svelte';
+import HowToPlay from './HowToPlay.svelte';
+import SlideGame from './slide/SlideGame.svelte';
 import type { Workspace } from './workspace.svelte';
 
 export interface PlayProps {
@@ -50,6 +51,8 @@ const SUDOKU_FAMILY: GameViews = { play: SudokuGame, learn: Learn, lesson: Lesso
 
 const NONOGRAM: GameViews = { play: NonogramGame, learn: NonogramLearn, lesson: NonogramLesson };
 
-const LINKS: GameViews = { play: LinksGame, learn: LinksLearn };
+const LINKS: GameViews = { play: LinksGame, learn: HowToPlay };
 
-export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS, trail: LINKS };
+const SLIDE: GameViews = { play: SlideGame, learn: HowToPlay };
+
+export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS, trail: LINKS, slide: SLIDE };

@@ -34,6 +34,9 @@
 	/* Nonogram: a filled cell, and an empty one marked wrong */
 	--filled: #23233a;
 	--cell-wrong: #fbd5d5;
+	/* Slide: the blocks (the marked one is in the accent) */
+	--block: #d6d0e6;
+	--block-edge: #a7a0be;
 	/* Links: the lines' colours (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
 	--link-0: #e5484d;
 	--link-1: #3b82f6;
@@ -88,6 +91,8 @@
 		--entered: #c3a6ff;
 		--filled: #d8d5ea;
 		--cell-wrong: #4a1c1c;
+		--block: #3a3850;
+		--block-edge: #5d5a72;
 	}
 }
 
