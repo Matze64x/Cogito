@@ -109,8 +109,10 @@
 		const forward = horizontal ? dx > 0 : dy > 0;
 		const i = press.island;
 		const edge = puzzle.edges.findIndex((e) => e.horizontal === horizontal && (forward ? e.a === i : e.b === i));
+		// (no neighbour that way: the press may still turn towards one)
+		if (edge < 0) return;
 		press.done = true;
-		if (edge >= 0) onedge(edge);
+		onedge(edge);
 	}
 
 	function up(event: PointerEvent) {
@@ -140,15 +142,19 @@
 
 	{#if highlight}
 		{#each [...highlight.set] as [edge, n] (edge)}
-			{#each lines(edge, n) as [x1, y1, x2, y2], i (i)}
-				<line class="hint" {x1} {y1} {x2} {y2} />
-			{/each}
+			{#if n > 0}
+				{#each lines(edge, n) as [x1, y1, x2, y2], i (i)}
+					<line class="hint" {x1} {y1} {x2} {y2} />
+				{/each}
+			{/if}
 		{/each}
 	{/if}
 	{#each counts as n, k (k)}
 		{#if n > 0}
+			<!-- (bridges a hint takes away are struck through in red) -->
+			{@const fewer = highlight?.set.has(k) && highlight.set.get(k)! < n}
 			{#each lines(k, n) as [x1, y1, x2, y2], i (i)}
-				<line class="bridge" {x1} {y1} {x2} {y2} data-edge={k} />
+				<line class="bridge" class:remove={fewer && i >= highlight!.set.get(k)!} {x1} {y1} {x2} {y2} data-edge={k} />
 			{/each}
 		{/if}
 	{/each}
@@ -183,6 +189,10 @@
 		stroke: var(--text);
 		stroke-width: 7;
 		stroke-linecap: round;
+	}
+	.bridge.remove {
+		stroke: var(--negative);
+		stroke-dasharray: 14 10;
 	}
 	.hint {
 		stroke: var(--accent);

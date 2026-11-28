@@ -112,10 +112,10 @@ export function generateBridges(level: Level, random: Random, { budgetMs = 3000 
 		// (past the budget, fewer islands: easier to make unique)
 		const late = Date.now() - start > budgetMs;
 		const target = late ? islands[0] - 2 : islands[0] + random.int(islands[1] - islands[0] + 1);
+		if (attempt > 100_000) throw new Error(`No ${size}×${size} Bridges puzzle found`);
 		const layout = randomLayout(size, target, random);
 		if (!layout) continue;
 		const puzzle = makePuzzle(size, size, layout.islands, layout.bridges);
 		if (puzzle && isUnique(puzzle, 50_000)) return puzzle;
-		if (attempt > 100_000) throw new Error(`No ${size}×${size} Bridges puzzle found`);
 	}
 }
