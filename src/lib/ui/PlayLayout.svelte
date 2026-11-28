@@ -22,7 +22,14 @@
 </div>
 
 <style>
+	/*
+	 * (nothing to select: on iOS a long press, e.g. holding a digit to lock it, would select text or
+	 * open Look Up, and the next tap only cleared that instead of filling a cell)
+	 */
 	.screen {
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
 		display: flex;
 		flex-direction: column;
 		height: calc(100dvh - var(--header-height, 4rem) - max(1rem, env(safe-area-inset-bottom)));

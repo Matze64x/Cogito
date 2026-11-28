@@ -33,6 +33,8 @@
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			held = true;
+			// (in case the long press started a selection anyway: the next tap must reach the board)
+			window.getSelection()?.removeAllRanges();
 			navigator.vibrate?.(15);
 			onlock(d);
 		}, HOLD_MS);

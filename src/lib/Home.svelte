@@ -10,6 +10,7 @@
 	import GameSettingsDialog from './GameSettingsDialog.svelte';
 	import GearIcon from './ui/GearIcon.svelte';
 	import LevelWheel from './ui/LevelWheel.svelte';
+	import ToolIcon from './ui/ToolIcon.svelte';
 	import type { Workspace } from './workspace.svelte';
 
 	let {
@@ -98,7 +99,7 @@
 		<p class="muted">Any game, at the points you pick: the more points, the longer it takes.</p>
 		<div class="new">
 			<LevelWheel levels={ALL_LEVELS} value={levelOf('random', ALL_LEVELS)} label="Points for a random game" onchange={(l) => choose('random', l)} />
-			<button class="primary" disabled={starting !== null} onclick={playRandom}>{starting && rolled ? '…' : 'Play'}</button>
+			<button class="primary play" aria-label="Play" title="Play a random game" disabled={starting !== null} onclick={playRandom}>{#if starting && rolled}…{:else}<ToolIcon name="play" />{/if}</button>
 		</div>
 	</section>
 	{#each GAMES as info (info.kind)}
@@ -207,6 +208,14 @@
 	/* (one width for every card's button: the wheels line up) */
 	.new button {
 		min-width: 4.5rem;
+	}
+	.play {
+		display: grid;
+		place-items: center;
+	}
+	.play :global(svg) {
+		width: 1.3rem;
+		height: 1.3rem;
 	}
 	.foot {
 		display: flex;
