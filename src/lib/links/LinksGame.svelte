@@ -99,7 +99,7 @@
 	/** Makes a move (`continuing`: part of the stroke already recorded for undo) */
 	function play(next: LinksProgress, continuing = false) {
 		// (solved already: the rest of a drag must not change the lines while the finishing save is on its way)
-		if (finished || isComplete(puzzle, progress) || serializeProgress(next) === saved) return;
+		if (done() || serializeProgress(next) === saved) return;
 		if (!continuing) {
 			undoStack = [...undoStack.slice(-199), progress];
 			redoStack = [];
@@ -114,9 +114,12 @@
 		save({ progress: saved }, isComplete(puzzle, next));
 	}
 
+	/** (solved, perhaps with its finishing save still on the way: nothing changes any more) */
+	const done = () => finished || isComplete(puzzle, progress);
+
 	function undo() {
 		const last = undoStack.at(-1);
-		if (!last || finished) return;
+		if (!last || done()) return;
 		undoStack = undoStack.slice(0, -1);
 		redoStack = [...redoStack, progress];
 		show(last);
@@ -124,7 +127,7 @@
 
 	function redo() {
 		const next = redoStack.at(-1);
-		if (!next || finished) return;
+		if (!next || done()) return;
 		redoStack = redoStack.slice(0, -1);
 		undoStack = [...undoStack, progress];
 		show(next);
@@ -144,7 +147,14 @@
 		if (finished) return;
 		const line = startStroke(puzzle, progress, cell);
 		stroke = line ? { line, recorded: false } : null;
-		draw();
+		// (on a dot, the old line goes only once the drag moves: a stray touch on a dot of a long line costs nothing)
+		if (puzzle.dot[cell] === -1) draw();
+	}
+
+	function onend() {
+		// a drag that ended where it began (forward and back again) leaves no undo step
+		if (stroke?.recorded && saved === serializeProgress(stroke.line.base)) undoStack = undoStack.slice(0, -1);
+		stroke = null;
 	}
 
 	function onreach(cell: number) {
@@ -171,8 +181,10 @@
 	});
 	const highlight = $derived.by((): LinksHighlight | null => {
 		if (!hint) return null;
-		if (hint.kind === 'mistake') return { color: hint.color, path: [] };
-		return { color: hint.color, path: stage === 1 ? [] : stage === 2 ? hint.path.slice(0, hint.partial + 1) : hint.path };
+		if (hint.kind === 'mistake') return { color: hint.color, path: [], dots: true };
+		// (a Trail's next stretch goes on from the player's line: its dots aren't where to look)
+		const dots = !trail || progress[0]!.length < 2;
+		return { color: hint.color, path: stage === 1 ? [] : stage === 2 ? hint.path.slice(0, hint.partial + 1) : hint.path, dots };
 	});
 	const unfilled = $derived(!finished && allConnected(puzzle, progress) && !isComplete(puzzle, progress));
 </script>
@@ -185,7 +197,7 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} name={info.name} single={trail} lines={progress} {wrong} {highlight} {onstart} {onreach} onend={() => (stroke = null)} />
+		<Board {puzzle} name={info.name} single={trail} lines={progress} {wrong} {highlight} {onstart} {onreach} {onend} />
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}

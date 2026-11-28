@@ -58,6 +58,8 @@ function isValidLine(puzzle: LinksPuzzle, color: number, line: Line): boolean {
 export function parseProgress(text: string, puzzle: LinksPuzzle): LinksProgress | null {
 	const parts = text.split('/');
 	if (parts.length !== puzzle.ends.length || !/^[\d,/]*$/.test(text)) return null;
+	// (cell numbers as written by serializeProgress: no leading zeros, no empty items)
+	if (parts.some((part) => part && !/^(0|[1-9]\d*)(,(0|[1-9]\d*))*$/.test(part))) return null;
 	const lines = parts.map((part) => (part ? part.split(',').map(Number) : []));
 	const used = new Set<number>();
 	for (let color = 0; color < lines.length; color++) {
@@ -136,13 +138,15 @@ export function startStroke(puzzle: LinksPuzzle, p: LinksProgress, cell: number)
 
 /**
  * The stroke after reaching `cell` (a neighbour of its end; anything else leaves it as it is): back
- * along its own line cuts it there; onto its other dot joins the pair; through another colour's line
+ * onto its previous cell shortens it; onto its other dot joins the pair; through another colour's line
  * cuts that one (it comes back if the stroke goes back again: other lines are taken from `base`).
  */
 export function extendStroke(puzzle: LinksPuzzle, stroke: Stroke, cell: number): Stroke {
 	const { color, line } = stroke;
-	const back = line.indexOf(cell);
-	if (back >= 0) return back === line.length - 1 ? stroke : { ...stroke, line: line.slice(0, back + 1) };
+	// back onto the previous cell shortens it by one (not onto any earlier cell next to the end: in
+	// a Trail the line runs alongside itself everywhere, and a wobble of the finger cut it back far)
+	if (line.length > 1 && cell === line[line.length - 2]) return { ...stroke, line: line.slice(0, -1) };
+	if (line.includes(cell)) return stroke;
 	if (isConnected(puzzle, line, color) || !isAdjacent(puzzle, line[line.length - 1]!, cell)) return stroke;
 	const dot = puzzle.dot[cell]!;
 	if (dot !== -1 && dot !== color) return stroke;

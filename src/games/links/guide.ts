@@ -3,7 +3,7 @@
 export const LINKS_RULES: readonly string[] = [
 	'Connect each pair of dots of the same colour with a line. Lines run through neighbouring cells (not diagonally) and never cross or share a cell.',
 	'The puzzle is solved when every pair is connected and the lines fill every cell. There is always exactly one way.',
-	'Draw a line by dragging from a dot. Drag back along a line to shorten it. Start on a line to go on from there (the rest of it goes), or on a dot to draw it anew. Drawing through another line cuts it (it comes back if you go back).',
+	'Draw a line by dragging from a dot. Drag back along a line to shorten it. Start on a line to go on from there (the rest of it goes), or drag from a dot to draw it anew. Drawing through another line cuts it (it comes back if you go back).',
 ];
 
 export const LINKS_TIPS: readonly { readonly title: string; readonly text: string }[] = [
@@ -15,11 +15,11 @@ export const LINKS_TIPS: readonly { readonly title: string; readonly text: strin
 export const TRAIL_RULES: readonly string[] = [
 	'Draw one line from one dot to the other that passes through every cell exactly once. It runs through neighbouring cells (not diagonally) and can’t cross the walls.',
 	'There is always exactly one way.',
-	'Drag from a dot to draw. Drag back along the line to shorten it; start anywhere on the line to go on from there (the rest of it goes), or on a dot to start again.',
+	'Drag from a dot to draw. Drag back along the line to shorten it; start anywhere on the line to go on from there (the rest of it goes), or drag from a dot to start again.',
 ];
 
 export const TRAIL_TIPS: readonly { readonly title: string; readonly text: string }[] = [
-	{ title: 'Corners and dead ends', text: 'A cell with only two ways in (a corner, or a cell boxed in by walls) must be passed through those two ways. Mark them in your head first.' },
+	{ title: 'Corners and dead ends', text: 'A cell with only two ways in (a corner, or a cell boxed in by walls) must be passed through those two ways, unless it holds a dot. Mark them in your head first.' },
 	{ title: 'Don’t cut the grid in two', text: 'If the line splits the empty cells into two parts, it can only ever reach one of them: back up.' },
 	{ title: 'Watch for stranded cells', text: 'An empty cell with only one free way in can only be the end of the line: if the other dot isn’t there, something has to change.' },
 ];

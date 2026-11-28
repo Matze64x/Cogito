@@ -111,7 +111,7 @@
 
 	function undo() {
 		const last = undoStack.at(-1);
-		if (!last || finished) return;
+		if (!last || finished || isComplete(puzzle, progress)) return;
 		undoStack = undoStack.slice(0, -1);
 		redoStack = [...redoStack, progress];
 		show(last);
@@ -119,7 +119,7 @@
 
 	function redo() {
 		const next = redoStack.at(-1);
-		if (!next || finished) return;
+		if (!next || finished || isComplete(puzzle, progress)) return;
 		redoStack = redoStack.slice(0, -1);
 		undoStack = [...undoStack, progress];
 		show(next);

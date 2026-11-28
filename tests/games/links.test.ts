@@ -143,7 +143,18 @@ describe('Links lines', () => {
 		expect(drag(SMALL, emptyProgress(SMALL), [4, 6])[1]).toEqual([]);
 	});
 
+	it('goes back only onto the previous cell (a wobble onto an earlier cell beside the end changes nothing)', () => {
+		// red 0 1 2 3 7 6: cell 6 sits beside 2, an earlier cell of the line
+		let stroke = startStroke(SMALL, emptyProgress(SMALL), 0)!;
+		for (const c of [1, 2, 3, 7, 6]) stroke = extendStroke(SMALL, stroke, c);
+		expect(stroke.line).toEqual([0, 1, 2, 3, 7, 6]);
+		expect(extendStroke(SMALL, stroke, 2)).toBe(stroke);
+		expect(extendStroke(SMALL, stroke, 7).line).toEqual([0, 1, 2, 3, 7]);
+	});
+
 	it('refuses stored lines that are broken or cross', () => {
+		expect(parseProgress('00,1,2,3,7,11,15//', SMALL)).toBeNull();
+		expect(parseProgress('0,,1//', SMALL)).toBeNull();
 		expect(parseProgress('0,2//', SMALL)).toBeNull();
 		expect(parseProgress('0,1/4,5,1/', SMALL)).toBeNull();
 		expect(parseProgress('0//', SMALL)).toBeNull();

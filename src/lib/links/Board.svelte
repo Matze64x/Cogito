@@ -1,7 +1,7 @@
 <!--
 	A Links or Trail puzzle as one SVG: the cells (tinted by the line through them), walls, the
-	lines, the dots, mistakes and a hint's line. It acts on the touch itself (pointer down) and reports every cell a
-	drag reaches, one neighbour at a time (a quick drag that skips cells is filled in).
+	lines, the dots, mistakes and a hint's line. It acts on the touch itself (pointer down) and reports
+	every cell the finger passes, in order, one neighbour at a time.
 -->
 <script lang="ts">
 	import type { Line, LinksProgress } from '../../games/links/progress';
@@ -11,6 +11,8 @@
 		readonly color: number;
 		/** The hint's line so far (none: only its dots are pointed out) */
 		readonly path: Line;
+		/** Ring its dots (where to look) */
+		readonly dots: boolean;
 	}
 
 	let {
@@ -62,40 +64,51 @@
 	// ---------------------------------------------------------------- pointer
 
 	let svg: SVGSVGElement;
-	let stroke: { pointer: number; last: number } | null = null;
+	/** The drag under way: the finger's last point (board units) and the cell it was in */
+	let stroke: { pointer: number; x: number; y: number; last: number } | null = null;
 
-	function cellAt(event: PointerEvent): number | null {
+	function pointOf(event: PointerEvent): DOMPoint | null {
 		const matrix = svg.getScreenCTM();
-		if (!matrix) return null;
-		const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-		const col = Math.floor(point.x / S);
-		const row = Math.floor(point.y / S);
+		return matrix ? new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()) : null;
+	}
+
+	function cellAt(x: number, y: number): number | null {
+		const col = Math.floor(x / S);
+		const row = Math.floor(y / S);
 		return col >= 0 && col < puzzle.width && row >= 0 && row < puzzle.height ? row * puzzle.width + col : null;
 	}
 
 	function down(event: PointerEvent) {
 		// (one finger at a time; no right click)
 		if (!event.isPrimary || event.button !== 0) return;
-		const c = cellAt(event);
-		if (c === null) return;
+		const point = pointOf(event);
+		const c = point && cellAt(point.x, point.y);
+		if (c === null || c === undefined) return;
 		svg.setPointerCapture(event.pointerId);
-		stroke = { pointer: event.pointerId, last: c };
+		stroke = { pointer: event.pointerId, x: point!.x, y: point!.y, last: c };
 		onstart(c);
 	}
 
 	function move(event: PointerEvent) {
 		if (!stroke || event.pointerId !== stroke.pointer) return;
-		const c = cellAt(event);
-		if (c === null || c === stroke.last) return;
-		// step by step towards the cell, along the longer distance first
-		const w = puzzle.width;
-		while (stroke.last !== c) {
-			const [r, col] = [Math.floor(stroke.last / w), stroke.last % w];
-			const [tr, tc] = [Math.floor(c / w), c % w];
-			const next = Math.abs(tc - col) >= Math.abs(tr - r) ? stroke.last + Math.sign(tc - col) : stroke.last + Math.sign(tr - r) * w;
-			stroke.last = next;
-			onreach(next);
+		const point = pointOf(event);
+		if (!point) return;
+		// the cells the finger went through since the last event, in order (sampled along the way, so a
+		// quick drag reports the cells it really crossed, not some made-up corner)
+		const { x, y } = stroke;
+		const steps = Math.max(1, Math.ceil(Math.hypot(point.x - x, point.y - y) / (S / 5)));
+		for (let i = 1; i <= steps; i++) {
+			const c = cellAt(x + ((point.x - x) * i) / steps, y + ((point.y - y) * i) / steps);
+			if (c === null || c === stroke.last) continue;
+			const w = puzzle.width;
+			const diagonal = Math.abs((c % w) - (stroke.last % w)) + Math.abs(Math.floor(c / w) - Math.floor(stroke.last / w)) > 1;
+			// (straight through a corner: by way of one of the two cells beside it)
+			if (diagonal) onreach(Math.floor(c / w) * w + (stroke.last % w));
+			stroke.last = c;
+			onreach(c);
 		}
+		stroke.x = point.x;
+		stroke.y = point.y;
 	}
 
 	function up(event: PointerEvent) {
@@ -153,7 +166,7 @@
 		{#if line.length > 1}<polyline class="path" points={points(line)} stroke={color(n)} />{/if}
 	{/each}
 	{#each dots as { c, n } (c)}
-		{#if highlight?.color === n}<circle class="ring" cx={cx(c)} cy={cy(c)} r="44" />{/if}
+		{#if highlight?.dots && highlight.color === n}<circle class="ring" cx={cx(c)} cy={cy(c)} r="44" />{/if}
 		<circle cx={cx(c)} cy={cy(c)} r="32" fill={color(n)} role="gridcell" aria-label={`${Math.floor(c / puzzle.width) + 1},${(c % puzzle.width) + 1}: ${single ? '' : `${COLOR_NAMES[n]} `}dot`} />
 	{/each}
 </svg>

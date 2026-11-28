@@ -155,17 +155,22 @@ export interface GenerateOptions {
 	readonly attempts?: number;
 }
 
-/** A puzzle of the level: the first unique one found (or, at the end of the budget, an error: never seen) */
-export function generateLinks(level: Level, random: Random, { budgetMs = 3000, attempts = 100_000 }: GenerateOptions = {}): LinksPuzzle {
+/**
+ * A puzzle of the level: the first unique one found. Each uniqueness check gets a modest node budget
+ * (an undecided one is just skipped); past the time budget an extra colour is allowed, which makes
+ * covers and unique puzzles far easier to find, so it ends soon even on a slow phone.
+ */
+export function generateLinks(level: Level, random: Random, { budgetMs = 3000, attempts = 1_000_000 }: GenerateOptions = {}): LinksPuzzle {
 	const spec = specOf(level);
 	const start = Date.now();
-	for (let attempt = 0; attempt < attempts && (attempt === 0 || Date.now() - start < budgetMs); attempt++) {
+	for (let attempt = 0; attempt < attempts; attempt++) {
+		const late = Date.now() - start > budgetMs;
 		const [min, max] = spec.colors;
-		const lines = randomLines(spec.size, min + random.int(max - min + 1), random);
+		const lines = randomLines(spec.size, min + random.int(max - min + 1) + (late ? 1 : 0), random);
 		if (!lines) continue;
 		// (shuffled colours, so the first colour isn't always the top left line)
 		const puzzle = makePuzzle(spec.size, spec.size, random.shuffle(lines));
-		if (puzzle && isUnique(puzzle)) return puzzle;
+		if (puzzle && isUnique(puzzle, 50_000)) return puzzle;
 	}
-	throw new Error(`No ${spec.size}×${spec.size} Links puzzle found in time`);
+	throw new Error(`No ${spec.size}×${spec.size} Links puzzle found`);
 }
