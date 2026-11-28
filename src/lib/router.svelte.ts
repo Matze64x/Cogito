@@ -1,11 +1,11 @@
 /**
  * The page shown, kept in the URL's hash (#/play/<id>, #/learn/<kind>[/<lesson>], #/stats, else the
- * menu), so reloading keeps it and the phone's back gesture works.
+ * menu), so reloading keeps it. Hashes that don't name a page (an unknown lesson, a typo) are
+ * replaced with what's shown.
  *
- * In-app "back" buttons go back in the history (they don't add entries), so the system back gesture
- * and the ‹ button agree. Each history entry remembers its depth (entries since the app was opened);
- * at depth 0 (opened on a deep link) "back" replaces the entry with its parent page instead. Hashes
- * that don't name a page (an unknown lesson, a typo) are replaced with what's shown.
+ * Every page replaces the current history entry: the app never adds one, so the phone's swipe back
+ * has nothing to go back to (user 2026-11-28: it fired when drawing from a dot at the left edge in
+ * Links; the ‹ buttons are the way back).
  */
 import { gameInfo, isGameKind, type GameKind } from '../games/catalog';
 import type { Id } from '../core';
@@ -39,74 +39,44 @@ export function hashOf(route: Route): string {
 	}
 }
 
-interface EntryState {
-	readonly cogitoDepth: number;
-}
-
-function stateDepth(): number | null {
-	const state = history.state as Partial<EntryState> | null;
-	return typeof state?.cogitoDepth === 'number' ? state.cogitoDepth : null;
-}
-
 const url = (hash: string) => hash || location.pathname + location.search;
 
 class Router {
 	route = $state<Route>({ page: 'home' });
-	#depth = 0;
-	/** Where a pending `history.back()`/`go(-n)` must end up (else that entry is replaced with it) */
-	#target: string | null = null;
 
-	/** Reads the URL and follows the history from now on. Returns a function to stop. */
+	/** Reads the URL and follows changes to it (a hash typed or followed). Returns a function to stop. */
 	start(): () => void {
-		this.#settle(true);
-		const onChange = () => this.#settle(false);
-		window.addEventListener('popstate', onChange);
+		this.#settle();
+		const onChange = () => this.#settle();
 		window.addEventListener('hashchange', onChange);
-		return () => {
-			window.removeEventListener('popstate', onChange);
-			window.removeEventListener('hashchange', onChange);
-		};
+		return () => window.removeEventListener('hashchange', onChange);
 	}
 
-	/** Opens a page as a new history entry */
+	/** Opens a page (in place of the current one: see the top) */
 	go(hash: string): void {
-		this.#depth++;
-		history.pushState({ cogitoDepth: this.#depth } satisfies EntryState, '', url(hash));
-		this.#show(parseRoute(hash));
+		this.replace(hash);
 	}
 
-	/** Shows a page in place of the current one (e.g. the next lesson, a new game after one solved) */
+	/** Shows a page in place of the current one */
 	replace(hash: string): void {
-		history.replaceState({ cogitoDepth: this.#depth } satisfies EntryState, '', url(hash));
+		history.replaceState(null, '', url(hash));
 		this.#show(parseRoute(hash));
 	}
 
 	/** Goes back to the parent page `to` (the ‹ button) */
 	back(to: string): void {
-		if (this.#depth === 0) return this.replace(to);
-		this.#target = to;
-		history.back();
+		this.replace(to);
 	}
 
-	/** Back to the menu, past every page opened since */
+	/** Back to the menu */
 	home(): void {
-		if (this.#depth === 0) return this.replace('');
-		this.#target = '';
-		history.go(-this.#depth);
+		this.replace('');
 	}
 
-	#settle(initial: boolean): void {
-		const depth = stateDepth();
-		if (depth === null) {
-			// a new entry the app didn't make: the start, or a hash typed or followed
-			this.#depth = initial ? 0 : this.#depth + 1;
-			history.replaceState({ cogitoDepth: this.#depth } satisfies EntryState, '', location.href);
-		} else this.#depth = depth;
-		const target = this.#target;
-		this.#target = null;
+	#settle(): void {
 		const route = parseRoute(location.hash);
-		if (target !== null && hashOf(route) !== target) return this.replace(target);
-		if (hashOf(route) !== (location.hash === '#/' ? '' : location.hash)) history.replaceState(history.state, '', url(hashOf(route)));
+		// (a hash that doesn't name a page is replaced with what's shown)
+		if (hashOf(route) !== (location.hash === '#/' ? '' : location.hash)) history.replaceState(null, '', url(hashOf(route)));
 		this.#show(route);
 	}
 

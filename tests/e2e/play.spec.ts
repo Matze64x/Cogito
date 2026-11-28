@@ -410,20 +410,23 @@ test('the Killer Sudoku learn page and the back button', async ({ page }) => {
 	await expect(page).toHaveURL(/#\/learn\/killer$/);
 	await expect(page.getByRole('heading', { name: 'Killer Sudoku: learn' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'From 1-point puzzles on', exact: true })).toBeVisible();
-	// the browser's back button returns to the menu
-	await page.goBack();
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(card(page, 'Sudoku')).toBeVisible();
 });
 
-test('the ‹ buttons go back in the history, like the phone’s back gesture', async ({ page }) => {
+test('pages add no history entries (no swipe back), and ‹ leads to the parent page', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
+	const entries = await page.evaluate(() => history.length);
 	await startGame(page, 'Sudoku');
+	await expect(page).toHaveURL(/#\/play\//);
+	expect(await page.evaluate(() => history.length)).toBe(entries);
+	// a reload stays in the game
+	await page.reload();
+	await expect(board(page)).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the menu' }).click();
 	await expect(card(page, 'Sudoku')).toBeVisible();
-	// ‹ went back (it didn't add the menu again): forward is the game
-	await page.goForward();
-	await expect(board(page)).toBeVisible();
+	expect(await page.evaluate(() => history.length)).toBe(entries);
 	// opened on a lesson's link: ‹ leads to its tutorial path in place of the lesson
 	await page.goto('/#/learn/sudoku/x-wing');
 	await page.getByRole('button', { name: 'Back to the lessons' }).click();
