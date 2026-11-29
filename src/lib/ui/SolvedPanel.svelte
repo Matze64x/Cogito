@@ -1,14 +1,13 @@
 <!--
-	The panel a solved game shows in place of its tools: the points (or, after a replay, that they
-	counted already), an optional line (e.g. moves against the fewest possible), and Play again
-	(the same puzzle from the start, user 2026-11-29: to find a better way), Menu and New game.
+	The panel a solved game shows in place of its tools: the points, an optional line (e.g. moves
+	against the fewest possible), and Play again (the same puzzle as a new game, worth its points
+	again; user 2026-11-29: to find a better way), Menu and New game.
 -->
 <script lang="ts">
 	import { plural } from '../display';
 
 	let {
 		points,
-		replay = false,
 		detail = null,
 		starting,
 		onagain,
@@ -16,8 +15,6 @@
 		onnew,
 	}: {
 		points: number;
-		/** Solved again after Play again: nothing new counts */
-		replay?: boolean;
 		detail?: string | null;
 		starting: boolean;
 		onagain: () => void;
@@ -27,12 +24,8 @@
 </script>
 
 <section class="solved" aria-live="polite">
-	<h3>{replay ? 'Solved again!' : 'Solved!'}</h3>
-	{#if replay}
-		<p class="muted">Its {plural(points, 'point')} counted the first time.</p>
-	{:else}
-		<p class="points">+{plural(points, 'point')}</p>
-	{/if}
+	<h3>Solved!</h3>
+	<p class="points">+{plural(points, 'point')}</p>
 	{#if detail}<p class="muted">{detail}</p>{/if}
 	<div class="buttons">
 		<button onclick={onagain}>Play again</button>

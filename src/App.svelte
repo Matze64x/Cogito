@@ -92,16 +92,17 @@
 	let headerHeight = $state(0);
 	let starting = $state<{ kind: GameKind; level: Level } | null>(null);
 	/**
-	 * Starts a new game; unfinished ones of the same kind are replaced (undo brings them back). Shown
-	 * when it's ready if the player is still where they asked for it (the menu, or the solved game).
+	 * Starts a new game (with `again`'s puzzle: Play again, worth its points again); unfinished ones
+	 * of the same kind are replaced (undo brings them back). Shown when it's ready if the player is
+	 * still where they asked for it (the menu, or the solved game).
 	 */
-	function newGame(kind: GameKind, level: Level) {
+	function newGame(kind: GameKind, level: Level, again?: string) {
 		if (starting) return;
 		starting = { kind, level };
 		const from = route;
 		void run(async () => {
 			try {
-				const puzzle = await puzzles.take(kind, level);
+				const puzzle = again === undefined ? await puzzles.take(kind, level) : { puzzle: again, progress: gameInfo(kind).startProgress(again) };
 				let id: Id | null = null;
 				let replaced = false;
 				await workspace.edit(`New ${gameInfo(kind).name}`, (d, now) => {
@@ -241,7 +242,7 @@
 		{#if route.page === 'play' && playing}
 			{@const Play = VIEWS[playing.kind].play}
 			{#key playing.id}
-				<Play {workspace} game={playing} starting={starting !== null} onexit={() => router.back('')} onnew={() => newGame(playing.kind, playing.level)} />
+				<Play {workspace} game={playing} starting={starting !== null} onexit={() => router.back('')} onnew={() => newGame(playing.kind, playing.level)} onagain={() => newGame(playing.kind, playing.level, playing.puzzle)} />
 			{/key}
 		{:else if route.page === 'stats'}
 			<Stats data={workspace.data} onexit={() => router.back('')} />

@@ -45,20 +45,21 @@ test('Slide: drag the hinted block where the hint shows, undo, then hints to the
 	await expect(solved).toBeVisible();
 	await expect(page.getByText(/: the fewest possible!$/)).toBeVisible();
 
-	// play again: the same puzzle from the start; solving it again counts nothing new, and the stored game stays solved
+	// play again: the same puzzle as a new game, worth its points again
+	const first = page.url();
+	const board0 = await board(page).innerHTML();
 	await page.getByRole('button', { name: 'Play again' }).click();
 	await expect(page.getByText(/^Drag the blocks/)).toBeVisible();
-	for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'Solved again!' }).isVisible()); i++) {
+	expect(page.url()).not.toBe(first);
+	for (let i = 0; i < 12 && !(await solved.isVisible()); i++) {
 		await hintButton.click();
 		await hint.getByRole('button', { name: 'Show me' }).click();
 		await hint.getByRole('button', { name: 'Show the result' }).click();
 		await hint.getByRole('button', { name: 'Apply' }).click();
 	}
-	await expect(page.getByText(/counted the first time/)).toBeVisible();
-	await page.getByRole('button', { name: 'Play again' }).click();
-	await page.reload();
 	await expect(solved).toBeVisible();
-
+	expect(await board(page).innerHTML()).toBe(board0);
+	await expect(page.getByText('+1 point')).toBeVisible();
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await openCard(page, 'Slide');
 	await card(page, 'Slide').getByRole('button', { name: 'How to play' }).click();

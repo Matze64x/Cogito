@@ -7,7 +7,7 @@
 	import { pointsOf, updateGame, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { applyHint, findHint, type LightsHint } from '../../games/lights/hints';
-	import { emptyProgress, isComplete, type LightsProgress, parseProgress, press, serializeProgress } from '../../games/lights/progress';
+	import { isComplete, type LightsProgress, parseProgress, press, serializeProgress } from '../../games/lights/progress';
 	import { parsePuzzle, solve } from '../../games/lights/puzzle';
 	import { attempt } from '../attempt';
 	import { levelText, plural } from '../display';
@@ -26,12 +26,15 @@
 		starting,
 		onexit,
 		onnew,
+		onagain,
 	}: {
 		workspace: Workspace;
 		game: Game;
 		starting: boolean;
 		onexit: () => void;
 		onnew: () => void;
+		/** The same puzzle again, as a new game */
+		onagain: () => void;
 	} = $props();
 
 	// a game's puzzle never changes; the view is recreated for another game (keyed in App)
@@ -47,10 +50,7 @@
 	let hint = $state.raw<LightsHint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	/** Playing it again from the start (after solving it): nothing is saved, nothing new counts */
-	let replaying = $state(false);
-	/** Solved: the stored game, or (replaying) this round */
-	const finished = $derived(replaying ? isComplete(progress) : game.finished !== null);
+	const finished = $derived(game.finished !== null);
 	/** The fewest taps the puzzle takes (worked out once solved) */
 	const fewest = $derived(finished ? (solve(puzzle.size, puzzle.lights)?.filter(Boolean).length ?? 0) : 0);
 
@@ -62,7 +62,7 @@
 		const stored = game.progress;
 		const storedHints = game.hints;
 		untrack(() => (hints = Math.max(hints, storedHints)));
-		if (replaying || saving > 0 || stored === saved) return;
+		if (saving > 0 || stored === saved) return;
 		saved = stored;
 		const loaded = parseProgress(stored, puzzle);
 		if (!loaded) return;
@@ -75,7 +75,6 @@
 	});
 
 	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
-		if (replaying) return;
 		const id = game.id;
 		saving++;
 		void attempt(
@@ -117,15 +116,6 @@
 		show(next);
 	}
 
-	/** The same puzzle again from the start (only once solved): to find a better way */
-	function restart() {
-		progress = emptyProgress(puzzle);
-		undoStack = [];
-		redoStack = [];
-		hint = null;
-		replaying = true;
-	}
-
 	function requestHint() {
 		if (done()) return;
 		const found = findHint(puzzle, progress);
@@ -150,7 +140,7 @@
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}
-			<SolvedPanel points={pointsOf(game)} replay={replaying} detail={`${plural(progress.taps, 'tap')}${progress.taps === fewest ? ': the fewest possible!' : ` (the fewest possible: ${fewest})`}`} {starting} onagain={restart} {onexit} {onnew} />
+			<SolvedPanel points={pointsOf(game)} detail={`${plural(progress.taps, 'tap')}${progress.taps === fewest ? ': the fewest possible!' : ` (the fewest possible: ${fewest})`}`} {starting} {onagain} {onexit} {onnew} />
 		{:else}
 			{#if hint}
 				<HintPanel {hint} {stage} onmore={() => (stage = (stage + 1) as 2 | 3)} onapply={() => hint && play(applyHint(puzzle, progress, hint))} onclose={() => (hint = null)} />

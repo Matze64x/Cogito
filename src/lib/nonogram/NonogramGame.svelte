@@ -10,7 +10,7 @@
 	import { NONOGRAM_GUIDE } from '../../games/nonogram/guide';
 	import { applyHint, findHint, type NonogramHint } from '../../games/nonogram/hints';
 	import { EMPTY, FILLED, UNKNOWN, type CellState } from '../../games/nonogram/line';
-	import { emptyProgress, isComplete, type NonogramProgress, nonogramSettings, parseProgress, serializeProgress, setCells, wrongCells } from '../../games/nonogram/progress';
+	import { isComplete, type NonogramProgress, nonogramSettings, parseProgress, serializeProgress, setCells, wrongCells } from '../../games/nonogram/progress';
 	import { parsePuzzle } from '../../games/nonogram/puzzle';
 	import { techniqueById, type TechniqueId } from '../../games/nonogram/techniques';
 	import { attempt } from '../attempt';
@@ -35,12 +35,15 @@
 		starting,
 		onexit,
 		onnew,
+		onagain,
 	}: {
 		workspace: Workspace;
 		game: Game;
 		starting: boolean;
 		onexit: () => void;
 		onnew: () => void;
+		/** The same puzzle again, as a new game */
+		onagain: () => void;
 	} = $props();
 
 	// a game's puzzle never changes; the view is recreated for another game (keyed in App)
@@ -61,10 +64,7 @@
 	let hints = $state(initial.hints);
 	let settingsOpen = $state(false);
 	let learning = $state<TechniqueId | null>(null);
-	/** Playing it again from the start (after solving it): nothing is saved, nothing new counts */
-	let replaying = $state(false);
-	/** Solved: the stored game, or (replaying) this round */
-	const finished = $derived(replaying ? isComplete(puzzle, progress) : game.finished !== null);
+	const finished = $derived(game.finished !== null);
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
 	let saving = $state(0);
@@ -74,7 +74,7 @@
 		const stored = game.progress;
 		const storedHints = game.hints;
 		untrack(() => (hints = Math.max(hints, storedHints)));
-		if (replaying || saving > 0 || stored === saved) return;
+		if (saving > 0 || stored === saved) return;
 		saved = stored;
 		const loaded = parseProgress(stored, puzzle);
 		if (!loaded) return;
@@ -87,7 +87,6 @@
 	});
 
 	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
-		if (replaying) return;
 		const id = game.id;
 		saving++;
 		void attempt(
@@ -151,15 +150,6 @@
 		stroke.recorded = true;
 	}
 
-	/** The same puzzle again from the start (only once solved): to find a better way */
-	function restart() {
-		progress = emptyProgress(puzzle);
-		undoStack = [];
-		redoStack = [];
-		hint = null;
-		replaying = true;
-	}
-
 	function requestHint() {
 		if (finished) return;
 		const found = findHint(puzzle, progress);
@@ -188,7 +178,7 @@
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}
-			<SolvedPanel points={pointsOf(game)} replay={replaying} detail={null} {starting} onagain={restart} {onexit} {onnew} />
+			<SolvedPanel points={pointsOf(game)} detail={null} {starting} {onagain} {onexit} {onnew} />
 		{:else}
 			{#if hint}
 				<HintPanel

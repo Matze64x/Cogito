@@ -12,7 +12,7 @@
 	import { levelText } from '../display';
 	import { has, type Cell, type Digit } from '../../games/sudoku/geometry';
 	import { applyHint, findHint, type Hint } from '../../games/sudoku/hints';
-	import { cellValues, conflicts, digitCounts, emptyProgress, enterDigit, erase, fillNotes, isComplete, parseProgress, serializeProgress, setNote, shownNotes, type SudokuProgress, sudokuSettings, toggleNote, wrongCells } from '../../games/sudoku/progress';
+	import { cellValues, conflicts, digitCounts, enterDigit, erase, fillNotes, isComplete, parseProgress, serializeProgress, setNote, shownNotes, type SudokuProgress, sudokuSettings, toggleNote, wrongCells } from '../../games/sudoku/progress';
 	import { parsePuzzle } from '../../games/sudoku/puzzle';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
@@ -39,6 +39,7 @@
 		starting,
 		onexit,
 		onnew,
+		onagain,
 	}: {
 		workspace: Workspace;
 		game: Game;
@@ -48,6 +49,8 @@
 		onexit: () => void;
 		/** Start a new game of this kind and level */
 		onnew: () => void;
+		/** The same puzzle again, as a new game */
+		onagain: () => void;
 	} = $props();
 
 	// a game's puzzle never changes; the view is recreated for another game (keyed in App)
@@ -74,10 +77,7 @@
 	let settingsOpen = $state(false);
 	/** The technique a hint's "How to find this yourself" shows */
 	let learning = $state<TechniqueId | null>(null);
-	/** Playing it again from the start (after solving it): nothing is saved, nothing new counts */
-	let replaying = $state(false);
-	/** Solved: the stored game, or (replaying) this round */
-	const finished = $derived(replaying ? isComplete(puzzle, progress) : game.finished !== null);
+	const finished = $derived(game.finished !== null);
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
 	let saving = $state(0);
@@ -88,7 +88,7 @@
 		const stored = game.progress;
 		const storedHints = game.hints;
 		untrack(() => (hints = Math.max(hints, storedHints)));
-		if (replaying || saving > 0 || stored === saved) return;
+		if (saving > 0 || stored === saved) return;
 		saved = stored;
 		const loaded = parseProgress(stored, puzzle);
 		if (!loaded) return;
@@ -104,7 +104,6 @@
 
 	/** Saves `changes`; `finish`: the game is solved now */
 	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
-		if (replaying) return;
 		const id = game.id;
 		saving++;
 		void attempt(
@@ -179,17 +178,6 @@
 		if (locked !== null) digit(locked, cell);
 	}
 
-	/** The same puzzle again from the start (only once solved): to find a better way */
-	function restart() {
-		progress = emptyProgress();
-		undoStack = [];
-		redoStack = [];
-		hint = null;
-		selected = puzzle.givens.findIndex((d) => d === 0);
-		locked = null;
-		replaying = true;
-	}
-
 	function requestHint() {
 		if (finished) return;
 		const found = findHint(puzzle, progress, settings.notes);
@@ -232,7 +220,7 @@
 			<!-- (always there in a Killer, one line: the board doesn't change size with the selection) -->
 			{#if killer}<CageCombos {cage} />{/if}
 			{#if finished}
-				<SolvedPanel points={pointsOf(game)} replay={replaying} detail={null} {starting} onagain={restart} {onexit} {onnew} />
+				<SolvedPanel points={pointsOf(game)} detail={null} {starting} {onagain} {onexit} {onnew} />
 			{:else}
 			{#if hint}
 				<HintPanel

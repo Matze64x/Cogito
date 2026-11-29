@@ -10,6 +10,13 @@ describe('points', () => {
 		}
 		expect(gameInfo('sudoku').levels[0]).toBeGreaterThan(gameInfo('slide').levels[0]!);
 	});
+
+	it('a puzzle played again starts as a new one did', () => {
+		for (const g of GAMES) {
+			const { puzzle, progress } = g.generate(g.levels[0]!, 1);
+			expect(g.startProgress(puzzle), g.kind).toBe(progress);
+		}
+	});
 });
 
 describe('random games', () => {

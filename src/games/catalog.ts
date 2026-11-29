@@ -57,6 +57,8 @@ export interface GameInfo {
 	isValidProgress(text: string, puzzle: string): boolean;
 	/** A new puzzle (text form) and its starting progress; slow (up to seconds): run it in a worker */
 	generate(level: Level, seed: number): { puzzle: string; progress: string };
+	/** The starting progress of a (valid) puzzle: to play it again */
+	startProgress(puzzle: string): string;
 }
 
 /**
@@ -106,6 +108,7 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 			const p = parsePuzzle(puzzle);
 			return p !== null && parseProgress(text, p) !== null;
 		},
+		startProgress: () => serializeProgress(emptyProgress()),
 		generate: (level, seed) => {
 			const random = new Random(seed);
 			const rank = rankOf(POINTS[kind], level);
@@ -127,6 +130,7 @@ const NONOGRAM: GameInfo = {
 		const p = parseNonogram(puzzle);
 		return p !== null && parseNonogramProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeNonogramProgress(emptyNonogramProgress(parseNonogram(puzzle)!)),
 	generate: (level, seed) => {
 		const { puzzle } = generateNonogram(rankOf(POINTS.nonogram, level), new Random(seed));
 		return { puzzle: serializeNonogram(puzzle), progress: serializeNonogramProgress(emptyNonogramProgress(puzzle)) };
@@ -145,6 +149,7 @@ const LINKS: GameInfo = {
 		const p = parseLinks(puzzle);
 		return p !== null && parseLinksProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeLinksProgress(emptyLinksProgress(parseLinks(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateLinks(rankOf(POINTS.links, level), new Random(seed));
 		return { puzzle: serializeLinks(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
@@ -163,6 +168,7 @@ const TRAIL: GameInfo = {
 		const p = parseTrail(puzzle);
 		return p !== null && parseLinksProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeLinksProgress(emptyLinksProgress(parseTrail(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateTrail(rankOf(POINTS.trail, level), new Random(seed));
 		return { puzzle: serializeTrail(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
@@ -185,6 +191,7 @@ const SLIDE: GameInfo = {
 		const p = parseSlide(puzzle);
 		return p !== null && parseSlideProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeSlideProgress(emptySlideProgress(parseSlide(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateSlide(rankOf(POINTS.slide, level), new Random(seed));
 		return { puzzle: serializeSlide(puzzle), progress: serializeSlideProgress(emptySlideProgress(puzzle)) };
@@ -203,6 +210,7 @@ const BRIDGES: GameInfo = {
 		const p = parseBridges(puzzle);
 		return p !== null && parseBridgesProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeBridgesProgress(emptyBridgesProgress(parseBridges(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateBridges(rankOf(POINTS.bridges, level), new Random(seed));
 		return { puzzle: serializeBridges(puzzle), progress: serializeBridgesProgress(emptyBridgesProgress(puzzle)) };
@@ -221,6 +229,7 @@ const MINES: GameInfo = {
 		const p = parseMines(puzzle);
 		return p !== null && parseMinesProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeMinesProgress(emptyMinesProgress(parseMines(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateMines(rankOf(POINTS.mines, level), new Random(seed));
 		return { puzzle: serializeMines(puzzle), progress: serializeMinesProgress(emptyMinesProgress(puzzle)) };
@@ -239,6 +248,7 @@ const LIGHTS: GameInfo = {
 		const p = parseLights(puzzle);
 		return p !== null && parseLightsProgress(text, p) !== null;
 	},
+	startProgress: (puzzle) => serializeLightsProgress(emptyLightsProgress(parseLights(puzzle)!)),
 	generate: (level, seed) => {
 		const puzzle = generateLights(rankOf(POINTS.lights, level), new Random(seed));
 		return { puzzle: serializeLights(puzzle), progress: serializeLightsProgress(emptyLightsProgress(puzzle)) };

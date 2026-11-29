@@ -26,6 +26,8 @@ export interface PlayProps {
 	starting: boolean;
 	onexit: () => void;
 	onnew: () => void;
+	/** The same puzzle again, as a new game (offered once solved) */
+	onagain: () => void;
 }
 
 export interface LearnProps {
