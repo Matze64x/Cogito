@@ -1,3 +1,4 @@
+import { isLevel } from '../games/levels';
 /**
  * Changes to the data, as pure functions (old data in, new data out). They keep the invariants the
  * file format and the merge rely on:
@@ -30,7 +31,8 @@ export interface NewGame {
 /** Adds a game; returns the data and the new game's id */
 export function addGame(data: CogitoData, game: NewGame, now: UtcSeconds): { data: CogitoData; id: Id } {
 	const info = gameInfo(game.kind);
-	if (!info.levels.includes(game.level)) throw new EditError(`Unknown level ${game.level}`);
+	// (any points value: Play again keeps a game's points even if the table has changed since)
+	if (!isLevel(game.level)) throw new EditError(`Unknown level ${game.level}`);
 	if (!info.isValidPuzzle(game.puzzle) || !info.isValidProgress(game.progress, game.puzzle)) throw new EditError('Invalid puzzle');
 	const id = newId(new Set(data.games.map((g) => g.id)));
 	// (field by field: whatever else the caller's object carries stays out of the data)

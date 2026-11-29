@@ -42,11 +42,19 @@ export function isComplete(s: PairsProgress): boolean {
 	return s.cards.every((c) => c === FOUND);
 }
 
-/** Turns a card (face-up and found ones can't be) */
+/** Most turns counted (the stored text allows five digits) */
+const MAX_TURNS = 99_999;
+
+/**
+ * Turns a card (found ones can't be). While two different cards are up, any tap turns them back
+ * first; a tap on one of them only does that.
+ */
 export function turn(p: PairsPuzzle, s: PairsProgress, card: number): PairsProgress {
-	if (s.cards[card] === UP || s.cards[card] === FOUND) return s;
+	if (s.cards[card] === FOUND) return s;
 	let cards = [...s.cards];
 	let up = cards.flatMap((c, i) => (c === UP ? [i] : []));
+	if (up.length === 2 && up.includes(card)) return { cards: cards.map((c) => (c === UP ? SEEN : c)), turns: s.turns };
+	if (up.length === 1 && up[0] === card) return s;
 	if (up.length === 2) {
 		// (two different ones from the last turn go face down first)
 		for (const i of up) cards[i] = SEEN;
@@ -58,7 +66,7 @@ export function turn(p: PairsPuzzle, s: PairsProgress, card: number): PairsProgr
 			cards[first] = FOUND;
 			cards[card] = FOUND;
 		} else cards[card] = UP;
-		return { cards, turns: s.turns + 1 };
+		return { cards, turns: Math.min(MAX_TURNS, s.turns + 1) };
 	}
 	cards[card] = UP;
 	return { cards, turns: s.turns };
@@ -80,5 +88,5 @@ export function findPair(p: PairsPuzzle, s: PairsProgress, card: number): PairsP
 	const cards = s.cards.map((c) => (c === UP ? SEEN : c));
 	cards[card] = FOUND;
 	cards[partner] = FOUND;
-	return { cards, turns: s.turns + 1 };
+	return { cards, turns: Math.min(MAX_TURNS, s.turns + 1) };
 }

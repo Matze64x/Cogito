@@ -103,7 +103,9 @@ describe('file format', () => {
 		};
 		expect(broken('"kind": "sudoku"', '"kind": "chess"')).toEqual(['games[0].kind']);
 		expect(broken('"level": 4', '"level": "insane"')).toEqual(['games[0].level']);
-		expect(broken('"level": 4', '"level": 9')).toEqual(['games[0].level']);
+		expect(broken('"level": 4', '"level": 61')).toEqual(['games[0].level']);
+		// (points the game doesn't offer (any more) are kept: the table may change between versions)
+		expect(parseCogito(text.replace('"level": 4', '"level": 9')).ok).toBe(true);
 		expect(broken('"level": 4', '"level": 4.5')).toEqual(['games[0].level']);
 		// (format 3 had ranks, and before that names: read as the points the rank gives now)
 		const v3 = text.replace('"version": 4', '"version": 3');

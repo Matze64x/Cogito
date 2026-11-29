@@ -28,7 +28,7 @@
 	<p class="points">+{plural(points, 'point')}</p>
 	{#if detail}<p class="muted">{detail}</p>{/if}
 	<div class="buttons">
-		<button onclick={onagain}>Play again</button>
+		<button disabled={starting} onclick={onagain}>Play again</button>
 		<span class="spacer"></span>
 		<button onclick={onexit}>Menu</button>
 		<button class="primary" disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New game'}</button>

@@ -1,3 +1,4 @@
+import { gameInfo } from '../../src/games/catalog';
 import { describe, expect, it } from 'vitest';
 import { generatePairs, PAIRS_LEVELS } from '../../src/games/pairs/generator';
 import { applyHint, findHint } from '../../src/games/pairs/hints';
@@ -23,7 +24,8 @@ describe('Pairs', () => {
 		s = turn(p, s, 1);
 		expect(s.cards).toEqual([UP, UP, 0, 0]);
 		expect(s.turns).toBe(1);
-		expect(turn(p, s, 0)).toBe(s); // (a face-up card can't be turned)
+		// (a tap on one of two different face-up cards turns them back, and does nothing else)
+		expect(turn(p, s, 0).cards).toEqual([SEEN, SEEN, 0, 0]);
 		s = turn(p, s, 2);
 		expect(s.cards).toEqual([SEEN, SEEN, UP, 0]);
 		s = turn(p, s, 0);
@@ -41,6 +43,21 @@ describe('Pairs', () => {
 		expect(isFresh(seen)).toBe(false);
 		expect(seen.cards.every((c) => c === SEEN)).toBe(true);
 		expect(findHint(p, seen)!.title).toBe('A pair you’ve seen');
+	});
+
+	it('a shape that comes twice has colours of different families; Play again shuffles the cards', () => {
+		const families = [0, 1, 2, 0, 0, 1, 0, 1];
+		for (let seed = 0; seed < 200; seed++) {
+			const p = generatePairs(5, new Random(seed));
+			const symbols = [...new Set(p.cards)];
+			for (const a of symbols) for (const b of symbols) if (a !== b && a % 10 === b % 10) expect(families[Math.floor(a / 10)]).not.toBe(families[Math.floor(b / 10)]);
+			expect(new Set(symbols.map((s) => s % 10)).size).toBe(10);
+		}
+		const pairs = gameInfo('pairs');
+		const { puzzle } = pairs.generate(6, 1);
+		const again = pairs.again!(puzzle, 2);
+		expect(again).not.toBe(puzzle);
+		expect([...parsePuzzle(again)!.cards].sort()).toEqual([...parsePuzzle(puzzle)!.cards].sort());
 	});
 
 	it('hints point to a pair seen twice first, and find every pair', () => {

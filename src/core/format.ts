@@ -27,7 +27,7 @@
  * gives that rank (format 4, user 2026-11-29: points ≈ minutes). Drop that when convenient.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
-import { isLevel, OLD_LEVEL_NAMES } from '../games/levels';
+import { isLevel, MAX_LEVEL, OLD_LEVEL_NAMES } from '../games/levels';
 import { formatTimestamp, MAX_YEAR, MIN_YEAR, parseTimestamp, type UtcSeconds } from './dates';
 import { parseId, type Id } from './ids';
 import {
@@ -188,8 +188,10 @@ class Parser {
 			const level = typeof rank === 'number' && Number.isInteger(rank) ? offered[rank - 1] : undefined;
 			return level ?? this.error(path, `Must be a rank from 1 to ${offered.length}`);
 		}
-		if (isLevel(value) && offered.includes(value)) return value;
-		return this.error(path, `Must be one of ${offered.join(', ')}`);
+		// (any points value: a game keeps the points it was made with when the table changes, and a
+		// device with another app version may send values this one doesn't offer)
+		if (isLevel(value)) return value;
+		return this.error(path, `Must be a whole number of points from 1 to ${MAX_LEVEL}`);
 	}
 
 	game(value: unknown, path: string, seen: Set<Id>): Game | null {

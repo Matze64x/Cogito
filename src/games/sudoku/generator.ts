@@ -47,7 +47,7 @@ const SEEN_SUDOKU: ReadonlySet<TechniqueId> = new Set(['full-house', 'hidden-sin
 const SEEN_KILLER: ReadonlySet<TechniqueId> = new Set(['full-house', 'cage-single', 'cage-last-cell', 'hidden-single']);
 
 /**
- * By level (1–8 points), a step harder each: 1–2 are quick (user 2026-11-28: solvable in 2–3
+ * By difficulty rank (1–8; their points: the catalog), a step harder each: 1–2 are quick (user 2026-11-28: solvable in 2–3
  * minutes at 1 point), the hardest stays as it was.
  */
 const SUDOKU_LEVELS: readonly SudokuLevel[] = [

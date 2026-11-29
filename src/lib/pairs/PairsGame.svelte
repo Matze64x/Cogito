@@ -56,17 +56,17 @@
 	/** Showing every card (a fresh game's start) */
 	let preview = $state(untrack(() => isFresh(progress)) && initial.finished === null);
 
-	// (a timer only while the cards are shown)
+	// (a timer only while the cards are shown; they count as seen from the start, so leaving or
+	// reloading during the look doesn't give another one)
 	$effect(() => {
 		if (!preview) return;
+		untrack(() => show(seeAll(progress)));
 		const timer = setTimeout(endPreview, PREVIEW_MS);
 		return () => clearTimeout(timer);
 	});
 
 	function endPreview() {
-		if (!preview) return;
 		preview = false;
-		show(seeAll(progress));
 	}
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */

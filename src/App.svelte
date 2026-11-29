@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Random } from './games/random';
 	import { untrack } from 'svelte';
 	import { addGame, deleteGame, type Id, type SyncReport } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
@@ -102,7 +103,9 @@
 		const from = route;
 		void run(async () => {
 			try {
-				const puzzle = again === undefined ? await puzzles.take(kind, level) : { puzzle: again, progress: gameInfo(kind).startProgress(again) };
+				const info = gameInfo(kind);
+				const replay = again === undefined ? undefined : (info.again?.(again, Random.seed()) ?? again);
+				const puzzle = replay === undefined ? await puzzles.take(kind, level) : { puzzle: replay, progress: info.startProgress(replay) };
 				let id: Id | null = null;
 				let replaced = false;
 				await workspace.edit(`New ${gameInfo(kind).name}`, (d, now) => {

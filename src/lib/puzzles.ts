@@ -9,9 +9,9 @@ import { GAMES, type GameKind, type Level } from '../games/catalog';
 import { Random } from '../games/random';
 import type { GenerateRequest, GenerateResponse } from '../workers/generate.worker';
 
-const KEY = 'cogito-puzzle-stock-v2';
+const KEY = 'cogito-puzzle-stock-v3';
 /** The level last taken per game: the slot kept stocked */
-const WANTED_KEY = 'cogito-puzzle-wanted-v1';
+const WANTED_KEY = 'cogito-puzzle-wanted-v2';
 
 export interface NewPuzzle {
 	readonly puzzle: string;
@@ -124,7 +124,8 @@ class PuzzleSupply {
 	/** Fills the wanted slots in the background (after the app started) */
 	stockUp(): void {
 		try {
-			localStorage.removeItem('cogito-puzzle-stock-v1'); // (named levels, until 2026-11-28)
+			// (named levels until 2026-11-28, then ranks until 2026-11-29: their puzzles would come out at the wrong points)
+			for (const old of ['cogito-puzzle-stock-v1', 'cogito-puzzle-stock-v2', 'cogito-puzzle-wanted-v1']) localStorage.removeItem(old);
 		} catch {
 			// (nothing to tidy then)
 		}

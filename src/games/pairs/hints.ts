@@ -16,8 +16,9 @@ export interface PairsHint {
 
 export function findHint(p: PairsPuzzle, s: PairsProgress): PairsHint | null {
 	const known = (c: number) => s.cards[c] === SEEN || s.cards[c] === UP;
-	// a card face up first (the player is in the middle of a turn), then any seen one
-	const order = [...s.cards.keys()].sort((a, b) => Number(s.cards[b] === UP) - Number(s.cards[a] === UP));
+	// mid-turn (one card up), that card first: its partner is the one to tap
+	const up = s.cards.flatMap((c, i) => (c === UP ? [i] : []));
+	const order = up.length === 1 ? [up[0]!, ...s.cards.keys()] : [...s.cards.keys()];
 	for (const c of order) {
 		if (known(c) && known(partnerOf(p, c))) {
 			return {

@@ -29,5 +29,6 @@ export function isComplete(s: LightsProgress): boolean {
 }
 
 export function press(p: LightsPuzzle, s: LightsProgress, cell: number): LightsProgress {
-	return { lights: tap(p.size, s.lights, cell), taps: s.taps + 1 };
+	// (the stored text allows five digits)
+	return { lights: tap(p.size, s.lights, cell), taps: Math.min(99_999, s.taps + 1) };
 }

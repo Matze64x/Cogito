@@ -62,12 +62,14 @@ export interface GameInfo {
 	generate(level: Level, seed: number): { puzzle: string; progress: string };
 	/** The starting progress of a (valid) puzzle: to play it again */
 	startProgress(puzzle: string): string;
+	/** The puzzle Play again gives (default: the same; Pairs shuffles its cards anew, or it'd be a test of short-term memory only) */
+	again?(puzzle: string, seed: number): string;
 }
 
 /**
  * The points per difficulty rank, game by game: estimated minutes for a fair player on a phone
  * (user 2026-11-29: 1 point ≈ 1 minute; a 1-point Sudoku was far more work than a 1-point Slide).
- * Tune here; stored games keep the points they were made with.
+ * Tune here; stored games keep the points they were made with (the data accepts any points value).
  */
 const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
 	sudoku: [4, 6, 10, 15, 20, 25, 35, 45],
@@ -272,6 +274,10 @@ const PAIRS: GameInfo = {
 		return p !== null && parsePairsProgress(text, p) !== null;
 	},
 	startProgress: (puzzle) => serializePairsProgress(emptyPairsProgress(parsePairs(puzzle)!)),
+	again: (puzzle, seed) => {
+		const p = parsePairs(puzzle)!;
+		return serializePairs({ ...p, cards: new Random(seed).shuffle([...p.cards]) });
+	},
 	generate: (level, seed) => {
 		const puzzle = generatePairs(rankOf(POINTS.pairs, level), new Random(seed));
 		return { puzzle: serializePairs(puzzle), progress: serializePairsProgress(emptyPairsProgress(puzzle)) };

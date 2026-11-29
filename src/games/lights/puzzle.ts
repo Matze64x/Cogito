@@ -79,7 +79,7 @@ export function serializePuzzle(p: LightsPuzzle): string {
 
 /** The puzzle, or null if the text isn't one (a size with one solution, some light off) */
 export function parsePuzzle(text: string): LightsPuzzle | null {
-	const match = /^(\d{1,2})x\1\/([01]+)$/.exec(text);
+	const match = /^([1-9]\d?)x\1\/([01]+)$/.exec(text);
 	if (!match) return null;
 	const size = Number(match[1]);
 	const lights = [...match[2]!].map((ch) => ch === '1');

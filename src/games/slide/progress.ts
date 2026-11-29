@@ -34,5 +34,6 @@ export function moveBlock(p: SlideProgress, block: number, to: number): SlidePro
 	if (p.at[block] === to) return p;
 	const at = [...p.at];
 	at[block] = to;
-	return { at, moves: p.moves + 1 };
+	// (the stored text allows five digits)
+	return { at, moves: Math.min(99_999, p.moves + 1) };
 }

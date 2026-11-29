@@ -20,7 +20,7 @@ interface LevelSpec {
 }
 
 /**
- * By level (1–8 points): bigger grids, and more steps that need the second group of techniques.
+ * By difficulty rank (1–8; their points: the catalog): bigger grids, and more steps that need the second group of techniques.
  * Line logic (tier 3) is rarely needed by any picture (the second group covers almost everything),
  * so only the top level allows and asks for it (the tutorial places it there); its puzzles take up
  * to the time budget to find (attempts aren't the limit).
