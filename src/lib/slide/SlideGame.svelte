@@ -7,7 +7,7 @@
 	import { pointsOf, updateGame, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { applyHint, findHint, type SlideHint } from '../../games/slide/hints';
-	import { isComplete, moveBlock, parseProgress, serializeProgress, type SlideProgress } from '../../games/slide/progress';
+	import { emptyProgress, isComplete, moveBlock, parseProgress, serializeProgress, type SlideProgress } from '../../games/slide/progress';
 	import { parsePuzzle, rangeOf } from '../../games/slide/puzzle';
 	import { bestMove } from '../../games/slide/solver';
 	import { attempt } from '../attempt';
@@ -16,6 +16,7 @@
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
+	import SolvedPanel from '../ui/SolvedPanel.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import Board, { type SlideHighlight } from './Board.svelte';
@@ -47,7 +48,10 @@
 	let hint = $state.raw<SlideHint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	const finished = $derived(game.finished !== null);
+	/** Playing it again from the start (after solving it): nothing is saved, nothing new counts */
+	let replaying = $state(false);
+	/** Solved: the stored game, or (replaying) this round */
+	const finished = $derived(replaying ? isComplete(puzzle, progress) : game.finished !== null);
 	/** The fewest moves the puzzle takes: worked out only once it's solved (a search, not for every opening) */
 	const fewest = $derived(finished ? (bestMove(puzzle, puzzle.start)?.moves ?? 0) : 0);
 
@@ -59,7 +63,7 @@
 		const stored = game.progress;
 		const storedHints = game.hints;
 		untrack(() => (hints = Math.max(hints, storedHints)));
-		if (saving > 0 || stored === saved) return;
+		if (replaying || saving > 0 || stored === saved) return;
 		saved = stored;
 		const loaded = parseProgress(stored, puzzle);
 		if (!loaded) return;
@@ -72,6 +76,7 @@
 	});
 
 	function save(changes: Omit<GameChanges, 'finished'>, finish = false) {
+		if (replaying) return;
 		const id = game.id;
 		saving++;
 		void attempt(
@@ -119,6 +124,15 @@
 		if (to >= low && to <= high) play(moveBlock(progress, block, to));
 	}
 
+	/** The same puzzle again from the start (only once solved): to find a better way */
+	function restart() {
+		progress = emptyProgress(puzzle);
+		undoStack = [];
+		redoStack = [];
+		hint = null;
+		replaying = true;
+	}
+
 	function requestHint() {
 		if (done()) return;
 		const found = findHint(puzzle, progress);
@@ -143,15 +157,7 @@
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}
-			<section class="solved" aria-live="polite">
-				<h3>Solved!</h3>
-				<p class="points">+{plural(pointsOf(game), 'point')}</p>
-				<p class="muted">{plural(progress.moves, 'move')}{progress.moves === fewest ? ': the fewest possible!' : ` (the fewest possible: ${fewest})`}</p>
-				<div class="buttons">
-					<button onclick={onexit}>Menu</button>
-					<button class="primary" disabled={starting} onclick={onnew}>{starting ? 'Making…' : 'New game'}</button>
-				</div>
-			</section>
+			<SolvedPanel points={pointsOf(game)} replay={replaying} detail={`${plural(progress.moves, 'move')}${progress.moves === fewest ? ': the fewest possible!' : ` (the fewest possible: ${fewest})`}`} {starting} onagain={restart} {onexit} {onnew} />
 		{:else}
 			{#if hint}
 				<HintPanel {hint} {stage} onmore={() => (stage = (stage + 1) as 2 | 3)} onapply={() => hint && play(applyHint(progress, hint))} onclose={() => (hint = null)} />
@@ -173,28 +179,5 @@
 		margin: 0;
 		font-size: 0.85rem;
 		text-align: center;
-	}
-	.buttons {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-		margin-top: 1rem;
-	}
-	.solved {
-		border: 1px solid var(--positive);
-		border-radius: 0.75rem;
-		padding: 0.75rem 1rem;
-	}
-	.solved h3 {
-		margin: 0;
-		color: var(--positive);
-	}
-	.solved p {
-		margin: 0.25rem 0 0;
-	}
-	.points {
-		font-size: 1.6rem;
-		font-weight: 700;
-		color: var(--accent);
 	}
 </style>

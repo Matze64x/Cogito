@@ -45,6 +45,20 @@ test('Slide: drag the hinted block where the hint shows, undo, then hints to the
 	await expect(solved).toBeVisible();
 	await expect(page.getByText(/: the fewest possible!$/)).toBeVisible();
 
+	// play again: the same puzzle from the start; solving it again counts nothing new, and the stored game stays solved
+	await page.getByRole('button', { name: 'Play again' }).click();
+	await expect(page.getByText(/^Drag the blocks/)).toBeVisible();
+	for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'Solved again!' }).isVisible()); i++) {
+		await hintButton.click();
+		await hint.getByRole('button', { name: 'Show me' }).click();
+		await hint.getByRole('button', { name: 'Show the result' }).click();
+		await hint.getByRole('button', { name: 'Apply' }).click();
+	}
+	await expect(page.getByText(/counted the first time/)).toBeVisible();
+	await page.getByRole('button', { name: 'Play again' }).click();
+	await page.reload();
+	await expect(solved).toBeVisible();
+
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await openCard(page, 'Slide');
 	await card(page, 'Slide').getByRole('button', { name: 'How to play' }).click();
