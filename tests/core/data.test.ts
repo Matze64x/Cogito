@@ -24,9 +24,9 @@ const names = (d: CogitoData) => d.games.map(nameOf).sort();
 
 describe('edits', () => {
 	it('adds, updates and deletes games, stamping changes', () => {
-		const { data, id } = addGame(EMPTY_DATA, { kind: 'killer', level: 4, puzzle: KILLER, progress: START }, T);
+		const { data, id } = addGame(EMPTY_DATA, { kind: 'killer', level: 12, puzzle: KILLER, progress: START }, T);
 		expect(data.games).toHaveLength(1);
-		expect(data.games[0]).toMatchObject({ id, kind: 'killer', level: 4, hints: 0, started: T, finished: null, edited: T });
+		expect(data.games[0]).toMatchObject({ id, kind: 'killer', level: 12, hints: 0, started: T, finished: null, edited: T });
 		const played = updateGame(data, id, { hints: 1 }, at(5));
 		expect(played.games[0]).toMatchObject({ hints: 1, edited: at(5) });
 		expect(updateGame(played, id, { hints: 1 }, at(9))).toBe(played);
@@ -36,16 +36,16 @@ describe('edits', () => {
 	});
 
 	it('keeps only the record’s own fields, and refuses an invalid finishing time', () => {
-		const extra = { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: START, junk: 1 } as Parameters<typeof addGame>[1];
+		const extra = { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START, junk: 1 } as Parameters<typeof addGame>[1];
 		const { data, id } = addGame(EMPTY_DATA, extra, T);
 		expect(Object.keys(data.games[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'puzzle', 'started']);
 		expect(() => updateGame(data, id, { finished: 1.5 as UtcSeconds }, T)).toThrow();
 	});
 
 	it('refuses invalid games and progress', () => {
-		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 1, puzzle: KILLER, progress: START }, T)).toThrow();
-		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: 'nonsense' }, T)).toThrow();
-		const { data, id } = addGame(EMPTY_DATA, { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: START }, T);
+		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: KILLER, progress: START }, T)).toThrow();
+		expect(() => addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: 'nonsense' }, T)).toThrow();
+		const { data, id } = addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, T);
 		expect(() => updateGame(data, id, { hints: -1 }, T)).toThrow();
 	});
 
@@ -102,15 +102,20 @@ describe('file format', () => {
 			return result.ok ? [] : result.errors.map((e) => e.path);
 		};
 		expect(broken('"kind": "sudoku"', '"kind": "chess"')).toEqual(['games[0].kind']);
-		expect(broken('"level": 1', '"level": "insane"')).toEqual(['games[0].level']);
-		expect(broken('"level": 1', '"level": 9')).toEqual(['games[0].level']);
-		expect(broken('"level": 1', '"level": 1.5')).toEqual(['games[0].level']);
-		// (the old level names are read as their points)
-		const old = parseCogito(text.replace('"level": 1', '"level": "hard"'));
-		expect(old.ok && old.data.games[0]!.level).toBe(4);
+		expect(broken('"level": 4', '"level": "insane"')).toEqual(['games[0].level']);
+		expect(broken('"level": 4', '"level": 9')).toEqual(['games[0].level']);
+		expect(broken('"level": 4', '"level": 4.5')).toEqual(['games[0].level']);
+		// (format 3 had ranks, and before that names: read as the points the rank gives now)
+		const v3 = text.replace('"version": 4', '"version": 3');
+		const ranked = parseCogito(v3.replace('"level": 4', '"level": 2'));
+		expect(ranked.ok && ranked.data.games[0]!.level).toBe(6);
+		const named = parseCogito(v3.replace('"level": 4', '"level": "hard"'));
+		expect(named.ok && named.data.games[0]!.level).toBe(15);
+		expect(parseCogito(v3.replace('"level": 4', '"level": 9')).ok).toBe(false);
 		expect(broken(`"puzzle": "${SUDOKU}"`, `"puzzle": "${SUDOKU.replace(/\d/, '0')}"`)).toEqual(['games[0].puzzle']);
 		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['games[0].hints']);
-		expect(broken('"version": 3', '"version": 4')).toEqual(['version']);
+		expect(broken('"version": 4', '"version": 5')).toEqual(['version']);
+		expect(broken('"version": 4', '"version": 2')).toEqual(['version']);
 		expect(broken('"dayStart": 0', '"dayStart": 45')).toEqual(['preferences.dayStart']);
 		expect(parseCogito('not json').ok).toBe(false);
 	});

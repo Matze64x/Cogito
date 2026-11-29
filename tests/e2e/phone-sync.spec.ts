@@ -132,7 +132,7 @@ test('a phone pairs with a PC by its code, syncs both ways, and reconnects by it
 
 		// the PC's data arrives
 		await openCard(page, 'Killer Sudoku');
-		await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
+		await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
 		await expect(syncState).toHaveText('1 connected');
 		expect(pc.paired).toHaveLength(1);
 

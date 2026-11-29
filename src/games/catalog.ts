@@ -41,7 +41,10 @@ export interface GameInfo {
 	readonly name: string;
 	/** One line for the menu */
 	readonly tagline: string;
-	/** The levels it offers, ascending: each is the points solving such a puzzle is worth (hints don't change it) */
+	/**
+	 * The levels it offers, ascending: each is the points solving such a puzzle is worth, about its
+	 * minutes (hints don't change it); the n-th is its generator's difficulty rank n
+	 */
 	readonly levels: readonly Level[];
 	/** What the player can set for this game (on its screen) */
 	readonly settings: readonly SettingDef[];
@@ -53,12 +56,42 @@ export interface GameInfo {
 	generate(level: Level, seed: number): { puzzle: string; progress: string };
 }
 
+/**
+ * The points per difficulty rank, game by game: estimated minutes for a fair player on a phone
+ * (user 2026-11-29: 1 point ≈ 1 minute; a 1-point Sudoku was far more work than a 1-point Slide).
+ * Tune here; stored games keep the points they were made with.
+ */
+const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
+	sudoku: [4, 6, 10, 15, 20, 25, 35, 45],
+	killer: [5, 8, 12, 18, 25, 30, 40, 50],
+	nonogram: [1, 3, 5, 6, 8, 10, 15, 20],
+	links: [1, 2, 3, 4, 5],
+	trail: [1, 2, 3, 5, 8],
+	slide: [1, 2, 4, 6, 10],
+	bridges: [2, 3, 5, 7, 10],
+	mines: [1, 2, 3, 4, 6],
+};
+
+/** A game's points by rank, checked against its generator's ranks */
+function pointsFor(kind: GameKind, ranks: readonly number[]): readonly Level[] {
+	const points = POINTS[kind];
+	if (points.length !== ranks.length) throw new Error(`${kind}: ${points.length} point values for ${ranks.length} difficulty ranks`);
+	return points;
+}
+
+/** The difficulty rank (1, 2, …) of one of a game's levels */
+export function rankOf(levels: readonly Level[], level: Level): number {
+	const rank = levels.indexOf(level) + 1;
+	if (!rank) throw new Error(`No such level: ${level}`);
+	return rank;
+}
+
 function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boolean): GameInfo {
 	return {
 		kind,
 		name,
 		tagline,
-		levels: [1, 2, 3, 4, 5, 6, 7, 8],
+		levels: POINTS[kind],
 		settings: sudokuSettingDefs(killer),
 		lessons: techniquesFor(killer).map((t) => t.id),
 		isValidPuzzle: (text) => {
@@ -71,7 +104,8 @@ function sudokuFamily(kind: GameKind, name: string, tagline: string, killer: boo
 		},
 		generate: (level, seed) => {
 			const random = new Random(seed);
-			const { puzzle } = killer ? generateKiller(level, random) : generateSudoku(level, random);
+			const rank = rankOf(POINTS[kind], level);
+			const { puzzle } = killer ? generateKiller(rank, random) : generateSudoku(rank, random);
 			return { puzzle: serializePuzzle(puzzle), progress: serializeProgress(emptyProgress()) };
 		},
 	};
@@ -81,7 +115,7 @@ const NONOGRAM: GameInfo = {
 	kind: 'nonogram',
 	name: 'Nonogram',
 	tagline: 'Fill the cells the numbers describe, line by line: a picture appears.',
-	levels: NONOGRAM_LEVELS,
+	levels: pointsFor('nonogram', NONOGRAM_LEVELS),
 	settings: NONOGRAM_SETTINGS,
 	lessons: NONOGRAM_LESSONS,
 	isValidPuzzle: (text) => parseNonogram(text) !== null,
@@ -90,7 +124,7 @@ const NONOGRAM: GameInfo = {
 		return p !== null && parseNonogramProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const { puzzle } = generateNonogram(level, new Random(seed));
+		const { puzzle } = generateNonogram(rankOf(POINTS.nonogram, level), new Random(seed));
 		return { puzzle: serializeNonogram(puzzle), progress: serializeNonogramProgress(emptyNonogramProgress(puzzle)) };
 	},
 };
@@ -99,7 +133,7 @@ const LINKS: GameInfo = {
 	kind: 'links',
 	name: 'Links',
 	tagline: 'Connect the pairs of dots so the lines fill every cell.',
-	levels: LINKS_LEVELS,
+	levels: pointsFor('links', LINKS_LEVELS),
 	settings: LINKS_SETTINGS,
 	lessons: [],
 	isValidPuzzle: (text) => parseLinks(text) !== null,
@@ -108,7 +142,7 @@ const LINKS: GameInfo = {
 		return p !== null && parseLinksProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const puzzle = generateLinks(level, new Random(seed));
+		const puzzle = generateLinks(rankOf(POINTS.links, level), new Random(seed));
 		return { puzzle: serializeLinks(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
 	},
 };
@@ -117,7 +151,7 @@ const TRAIL: GameInfo = {
 	kind: 'trail',
 	name: 'Trail',
 	tagline: 'One line through the maze, from dot to dot, through every cell.',
-	levels: TRAIL_LEVELS,
+	levels: pointsFor('trail', TRAIL_LEVELS),
 	settings: LINKS_SETTINGS,
 	lessons: [],
 	isValidPuzzle: (text) => parseTrail(text) !== null,
@@ -126,7 +160,7 @@ const TRAIL: GameInfo = {
 		return p !== null && parseLinksProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const puzzle = generateTrail(level, new Random(seed));
+		const puzzle = generateTrail(rankOf(POINTS.trail, level), new Random(seed));
 		return { puzzle: serializeTrail(puzzle), progress: serializeLinksProgress(emptyLinksProgress(puzzle)) };
 	},
 };
@@ -135,7 +169,7 @@ const SLIDE: GameInfo = {
 	kind: 'slide',
 	name: 'Slide',
 	tagline: 'Slide the blocks out of the way until the marked one gets out.',
-	levels: SLIDE_LEVELS,
+	levels: pointsFor('slide', SLIDE_LEVELS),
 	settings: [],
 	lessons: [],
 	isValidPuzzle: (text) => {
@@ -148,7 +182,7 @@ const SLIDE: GameInfo = {
 		return p !== null && parseSlideProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const puzzle = generateSlide(level, new Random(seed));
+		const puzzle = generateSlide(rankOf(POINTS.slide, level), new Random(seed));
 		return { puzzle: serializeSlide(puzzle), progress: serializeSlideProgress(emptySlideProgress(puzzle)) };
 	},
 };
@@ -157,7 +191,7 @@ const BRIDGES: GameInfo = {
 	kind: 'bridges',
 	name: 'Bridges',
 	tagline: 'Join the islands with bridges: as many at each as its number, all in one group.',
-	levels: BRIDGES_LEVELS,
+	levels: pointsFor('bridges', BRIDGES_LEVELS),
 	settings: [],
 	lessons: [],
 	isValidPuzzle: (text) => parseBridges(text) !== null,
@@ -166,7 +200,7 @@ const BRIDGES: GameInfo = {
 		return p !== null && parseBridgesProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const puzzle = generateBridges(level, new Random(seed));
+		const puzzle = generateBridges(rankOf(POINTS.bridges, level), new Random(seed));
 		return { puzzle: serializeBridges(puzzle), progress: serializeBridgesProgress(emptyBridgesProgress(puzzle)) };
 	},
 };
@@ -175,7 +209,7 @@ const MINES: GameInfo = {
 	kind: 'mines',
 	name: 'Mines',
 	tagline: 'Open every cell that isn’t a mine: the numbers tell, no guessing needed.',
-	levels: MINES_LEVELS,
+	levels: pointsFor('mines', MINES_LEVELS),
 	settings: [],
 	lessons: [],
 	isValidPuzzle: (text) => parseMines(text) !== null,
@@ -184,7 +218,7 @@ const MINES: GameInfo = {
 		return p !== null && parseMinesProgress(text, p) !== null;
 	},
 	generate: (level, seed) => {
-		const puzzle = generateMines(level, new Random(seed));
+		const puzzle = generateMines(rankOf(POINTS.mines, level), new Random(seed));
 		return { puzzle: serializeMines(puzzle), progress: serializeMinesProgress(emptyMinesProgress(puzzle)) };
 	},
 };
@@ -217,9 +251,19 @@ export const CHOICES: readonly Choice[] = GAMES.flatMap((g) => g.levels.map((lev
 /** The levels some game offers, ascending (what a random game can be asked to be worth) */
 export const ALL_LEVELS: readonly Level[] = [...new Set(CHOICES.map((c) => c.level))].sort((a, b) => a - b);
 
-/** A game at `level`, picked at random among those that offer it (null if none does) */
+/** How far off a random game's points may be from those asked for (a factor either way) */
+const RANDOM_SPREAD = 1.3;
+
+/**
+ * A game worth about `level` points, picked at random: each game at its level nearest to that, if
+ * within `RANDOM_SPREAD` (so 7 points can be a 7-point Bridges, a 6-point Sudoku or an 8-point
+ * Trail); null if none is that close
+ */
 export function randomChoice(level: Level, random: () => number = Math.random): Choice | null {
-	const fitting = CHOICES.filter((c) => c.level === level);
+	const fitting = GAMES.flatMap((g) => {
+		const nearest = g.levels.reduce((a, b) => (Math.abs(Math.log(b / level)) < Math.abs(Math.log(a / level)) ? b : a));
+		return Math.max(nearest / level, level / nearest) <= RANDOM_SPREAD ? [{ kind: g.kind, level: nearest }] : [];
+	});
 	return fitting.length ? fitting[Math.floor(random() * fitting.length)]! : null;
 }
 

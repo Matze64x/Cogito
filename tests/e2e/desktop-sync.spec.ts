@@ -12,7 +12,7 @@ import { addGame, completeLesson, EMPTY_DATA, PeerSession, setSetting, type Cogi
 import { START, SUDOKU } from '../core/random-data';
 
 /** A Sudoku started on another device (core edit, as that device would) */
-const started = (now: number) => addGame(EMPTY_DATA, { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: START }, now as UtcSeconds).data;
+const started = (now: number) => addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, now as UtcSeconds).data;
 
 /** How many digits the fixture's Killer Sudoku (2 at first) has in another device's data */
 const killerDigits = (data: CogitoData) => data.games.find((g) => g.id === '1002')!.progress.split('/')[0]!.replace(/\./g, '').length;

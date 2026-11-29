@@ -17,14 +17,14 @@ test('the installed app works offline, with its data', async ({ page, context })
 	await (await chooser).setFiles(FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await openCard(page, 'Killer Sudoku');
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
 
 	await context.setOffline(true);
 	// served by the service worker (Firefox's offline mode would also serve the HTTP cache)
 	const response = await page.reload();
 	expect(response?.fromServiceWorker()).toBe(true);
 	await openCard(page, 'Killer Sudoku');
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
 
 	// playing offline: a move is kept
 	await openCard(page, 'Killer Sudoku');

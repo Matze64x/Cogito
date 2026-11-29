@@ -9,7 +9,7 @@ const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 /** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
 async function expectImported(page: Page, lessons = 1) {
 	await openCard(page, 'Killer Sudoku');
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 2 points');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
 	await openCard(page, 'Sudoku');
 	await expect(card(page, 'Sudoku')).toContainText('1 solved');
 	await openCard(page, 'Sudoku');
@@ -232,7 +232,7 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await storeWorking(page, fixtureText().replace('"version": 3', '"version": 99'));
+	await storeWorking(page, fixtureText().replace('"version": 4', '"version": 99'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText('newer version of Cogito');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
@@ -243,7 +243,7 @@ test("data from a newer version: update the app, clearing isn't offered", async 
 test('stored data the app can no longer read (an old format) can be cleared to start over', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	await storeWorking(page, fixtureText().replace('"version": 3', '"version": 2'));
+	await storeWorking(page, fixtureText().replace('"version": 4', '"version": 2'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
 	await expect(page.getByRole('alert')).toContainText('To start over, clear it in Settings.');
@@ -285,4 +285,29 @@ test('data stored by the app before games had their own keys is taken over, and 
 	expect(keys.filter((k) => k.startsWith('cogito-game-v2:')).length).toBe(3);
 	expect(keys).toContain('cogito-workspace-v2');
 	expect(keys).not.toContain('cogito-workspace-v1');
+});
+
+test('stored data of format 3 (levels as ranks) loads with the points they give now, and is stored anew in full', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	// the fixture as format 3 stored it: the games under their own keys, levels as ranks (Sudoku 1, Killer 2)
+	const v3 = fixtureText().replace('"version": 4', '"version": 3').replace('"kind": "sudoku", "level": 4', '"kind": "sudoku", "level": 1').replace('"kind": "killer", "level": 8', '"kind": "killer", "level": 2');
+	const lines = v3.split('\n').filter((l) => l.startsWith('\t\t{"id"'));
+	const withoutGames = v3.replace(/\n\t"games": \[\n[\s\S]*?\n\t\],\n/, '\n\t"games": [],\n');
+	const games = Object.fromEntries(lines.map((l) => [`cogito-game-v2:${JSON.parse(l.replace(/,$/, '')).id}`, l.replace(/,$/, '')]));
+	await store(page, { 'cogito-workspace-v2': { withoutGames, fileName: null, revision: 5 }, ...games });
+	await page.reload();
+	await waitForApp(page);
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
+	// a change saves everything in format 4: after a reload, still 8 points (not rank 8 read as points)
+	await continueButton(page, 'Killer Sudoku').click();
+	await enterDigit(page);
+	await backToMenu(page);
+	await page.reload();
+	await waitForApp(page);
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toHaveText('Continue · 8 points');
+	await openCard(page, 'Sudoku');
+	await expect(card(page, 'Sudoku')).toContainText('1 solved');
 });

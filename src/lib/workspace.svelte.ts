@@ -16,6 +16,7 @@ import {
 	gameToJson,
 	hashText,
 	nowUtcSeconds,
+	FORMAT_VERSION,
 	parseCogito,
 	planImport,
 	serializeCogito,
@@ -180,7 +181,9 @@ export class Workspace implements SyncStore {
 				this.#beforeImport = null;
 				damaged = true;
 			}
-			if (!stored.old) {
+			// (data of an older format is written anew in full: its game lines alone would read differently now)
+			const current = stored.current.working.startsWith(`{\n\t"version": ${FORMAT_VERSION},`);
+			if (!stored.old && current) {
 				this.#storedWorking = this.#current.working;
 				if (!damaged) this.#storedBeforeImport = this.#beforeImport;
 			}

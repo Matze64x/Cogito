@@ -37,32 +37,32 @@ describe('days', () => {
 describe('statistics', () => {
 	it('adds up points by level, per day, week and in total, and counts streaks', () => {
 		let data = EMPTY_DATA;
-		data = solved(data, 1, local(2026, 11, 20)); // Fri, before a gap
-		data = solved(data, 4, local(2026, 11, 24)); // Tue
-		data = solved(data, 8, local(2026, 11, 25)); // Wed
-		data = solved(data, 2, local(2026, 11, 26)); // Thu
-		data = solved(data, 2, local(2026, 11, 26, 18));
+		data = solved(data, 4, local(2026, 11, 20)); // Fri, before a gap
+		data = solved(data, 10, local(2026, 11, 24)); // Tue
+		data = solved(data, 20, local(2026, 11, 25)); // Wed
+		data = solved(data, 6, local(2026, 11, 26)); // Thu
+		data = solved(data, 6, local(2026, 11, 26, 18));
 		// unfinished games bring nothing
-		data = addGame(data, { kind: 'killer', level: 8, puzzle: KILLER, progress: START }, local(2026, 11, 26)).data;
+		data = addGame(data, { kind: 'killer', level: 50, puzzle: KILLER, progress: START }, local(2026, 11, 26)).data;
 		const s = statistics(data, '2026-11-27' as CivilDate);
 		expect(s.today).toBe(0);
-		expect(s.week).toBe(4 + 8 + 4); // the week starts on Monday the 23rd
-		expect(s.total).toBe(1 + 4 + 8 + 4);
+		expect(s.week).toBe(10 + 20 + 12); // the week starts on Monday the 23rd
+		expect(s.total).toBe(4 + 10 + 20 + 12);
 		expect(s.puzzles).toBe(5);
 		// nothing yet today: the streak still counts up to yesterday
 		expect(s.streak).toBe(3);
 		expect(s.bestStreak).toBe(3);
 		expect(s.recent).toHaveLength(28);
 		expect(s.recent.at(-1)).toEqual({ day: '2026-11-27', points: 0, puzzles: 0 });
-		expect(s.recent.at(-2)).toEqual({ day: '2026-11-26', points: 4, puzzles: 2 });
+		expect(s.recent.at(-2)).toEqual({ day: '2026-11-26', points: 12, puzzles: 2 });
 		expect(s.levels.map((l) => [l.level, l.puzzles, l.points])).toEqual([
-			[1, 1, 1],
-			[2, 2, 4],
 			[4, 1, 4],
-			[8, 1, 8],
+			[6, 2, 12],
+			[10, 1, 10],
+			[20, 1, 20],
 		]);
 		// a week starting on Sunday the 22nd counts the same days here; the streak breaks after a day without
-		expect(statistics(setPreferences(data, { weekStart: 7 }, local(2026, 11, 27)), '2026-11-27' as CivilDate).week).toBe(16);
+		expect(statistics(setPreferences(data, { weekStart: 7 }, local(2026, 11, 27)), '2026-11-27' as CivilDate).week).toBe(42);
 		expect(statistics(data, '2026-11-29' as CivilDate).streak).toBe(0);
 	});
 
@@ -77,8 +77,8 @@ describe('statistics', () => {
 
 describe('statistics with a clock running ahead', () => {
 	it('counts a puzzle finished "tomorrow" (another device’s clock) in the total only', () => {
-		const data = solved(EMPTY_DATA, 8, local(2026, 11, 28));
+		const data = solved(EMPTY_DATA, 20, local(2026, 11, 28));
 		const s = statistics(data, '2026-11-27' as CivilDate);
-		expect([s.today, s.week, s.streak, s.total]).toEqual([0, 0, 0, 8]);
+		expect([s.today, s.week, s.streak, s.total]).toEqual([0, 0, 0, 20]);
 	});
 });

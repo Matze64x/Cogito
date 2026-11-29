@@ -57,8 +57,11 @@ export async function chooseLevel(region: Locator, points: number) {
 		.click();
 }
 
-/** Starts a new game from the menu (its wheel at `points`) and waits for its board */
-export async function startGame(page: Page, game: GameName, points = 1, tap = false) {
+/** Each game's lowest points (its easiest puzzles) */
+export const LOWEST: Readonly<Record<GameName, number>> = { Sudoku: 4, 'Killer Sudoku': 5, Nonogram: 1, Links: 1, Trail: 1, Slide: 1, Bridges: 2, Mines: 1 };
+
+/** Starts a new game from the menu (its wheel at `points`, by default its easiest) and waits for its board */
+export async function startGame(page: Page, game: GameName, points = LOWEST[game], tap = false) {
 	await openCard(page, game);
 	await chooseLevel(card(page, game), points);
 	const button = page.getByRole('button', { name: `New ${game}, ${points} ${points === 1 ? 'point' : 'points'}` });

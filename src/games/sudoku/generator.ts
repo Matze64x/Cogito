@@ -77,7 +77,7 @@ function levelSpec<T>(levels: readonly T[], level: Level): T {
 	return spec;
 }
 
-/** The first level whose puzzles may need techniques of `tier` (where the tutorial places them) */
+/** The first difficulty rank whose puzzles may need techniques of `tier` (where the tutorial places them; its points: the catalog) */
 export function firstLevelOfTier(tier: Tier, killer: boolean): Level {
 	return (killer ? KILLER_LEVELS : SUDOKU_LEVELS).findIndex((l) => l.maxTier >= tier) + 1;
 }

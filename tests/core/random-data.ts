@@ -1,3 +1,4 @@
+import { gameInfo } from '../../src/games/catalog';
 /**
  * Test data: fixed puzzles, games that carry a readable name (for sync and merge scenarios), and
  * seeded random data and edits (for property tests).
@@ -26,7 +27,7 @@ export function nameOf(game: Game): string {
 }
 
 export function addNamed(data: CogitoData, name: string, now: UtcSeconds): CogitoData {
-	const added = addGame(data, { kind: 'sudoku', level: 1, puzzle: SUDOKU, progress: START }, now);
+	const added = addGame(data, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, now);
 	return updateGame(added.data, added.id, { hints: code(name) }, now);
 }
 
@@ -76,5 +77,5 @@ export function randomEdit(data: CogitoData, seed: number): CogitoData {
 
 function randomNew(random: Random) {
 	const killer = random.next() < 0.5;
-	return { kind: killer ? ('killer' as const) : ('sudoku' as const), level: random.pick([1, 2, 4, 8]), puzzle: killer ? KILLER : SUDOKU, progress: START };
+	return { kind: killer ? ('killer' as const) : ('sudoku' as const), level: random.pick(gameInfo(killer ? 'killer' : 'sudoku').levels), puzzle: killer ? KILLER : SUDOKU, progress: START };
 }

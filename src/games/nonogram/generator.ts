@@ -44,7 +44,7 @@ function specOf(level: Level): LevelSpec {
 	return spec;
 }
 
-/** The first level whose puzzles need techniques of `tier` (where the tutorial places them) */
+/** The first difficulty rank whose puzzles need techniques of `tier` (where the tutorial places them; its points: the catalog) */
 export function firstLevelOfTier(tier: Tier): Level {
 	return LEVELS.findIndex((l) => l.tier >= tier) + 1;
 }

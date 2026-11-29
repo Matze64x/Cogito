@@ -3,7 +3,7 @@
  * devices send each other when they sync.
  *
  * {
- * 	"version": 3,
+ * 	"version": 4,
  * 	"preferences": {"dayStart": 240, "weekStart": 1, "edited": "2026-11-27T09:00:00Z"},
  * 	"settings": [
  * 		{"kind": "killer", "values": {"mistakes": "off", "notes": "manual"}, "edited": "2026-11-27T10:00:00Z"}
@@ -22,7 +22,9 @@
  * catalog (`games/catalog.ts`) declares may change between app versions, so a setting it no longer
  * declares (or an option it no longer offers) and a lesson it no longer has are dropped with a
  * warning, and a setting it newly declares gets its default. Stored data then still loads.
- * Older versions aren't read: while the app is being developed, the format changes freely.
+ * Older versions aren't read (while the app is being developed, the format changes freely), except
+ * format 3, whose levels were difficulty ranks (1, 2, …): they're read as the points the game now
+ * gives that rank (format 4, user 2026-11-29: points ≈ minutes). Drop that when convenient.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
 import { isLevel, OLD_LEVEL_NAMES } from '../games/levels';
@@ -46,7 +48,9 @@ import {
 	type Preferences,
 } from './model';
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
+/** The older format still read (levels as ranks) */
+const RANKS_VERSION = 3;
 
 export interface Issue {
 	/** Location in the file, e.g. `games[3].elapsed` */
@@ -174,10 +178,17 @@ class Parser {
 		return { kind, lesson, completed };
 	}
 
-	/** A level the game offers (the points it's worth; the old names are read as their points) */
+	/** Format 3: levels are ranks (1 = a game's easiest), written as numbers or the old names */
+	ranks = false;
+
+	/** A level the game offers (the points it's worth) */
 	level(value: unknown, offered: readonly Level[], path: string): Level | null {
-		const level = typeof value === 'string' ? OLD_LEVEL_NAMES[value] : value;
-		if (isLevel(level) && offered.includes(level)) return level;
+		if (this.ranks) {
+			const rank = typeof value === 'string' ? OLD_LEVEL_NAMES[value] : value;
+			const level = typeof rank === 'number' && Number.isInteger(rank) ? offered[rank - 1] : undefined;
+			return level ?? this.error(path, `Must be a rank from 1 to ${offered.length}`);
+		}
+		if (isLevel(value) && offered.includes(value)) return value;
 		return this.error(path, `Must be one of ${offered.join(', ')}`);
 	}
 
@@ -227,7 +238,8 @@ export function parseCogito(content: string): ParseResult {
 		return failed();
 	}
 	const version = root['version'];
-	if (version !== FORMAT_VERSION) {
+	p.ranks = version === RANKS_VERSION;
+	if (version !== FORMAT_VERSION && !p.ranks) {
 		p.error(
 			'version',
 			typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION

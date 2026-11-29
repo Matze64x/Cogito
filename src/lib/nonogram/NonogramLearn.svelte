@@ -10,7 +10,7 @@
 	let { data, kind, onexit, onlesson }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
 	const groups = ([1, 2, 3] as const satisfies readonly Tier[])
 		.map((tier) => ({
-			heading: `From ${firstLevelOfTier(tier)}-point puzzles on`,
+			heading: `From ${gameInfo(kind).levels[firstLevelOfTier(tier) - 1]}-point puzzles on`,
 			lessons: TECHNIQUES.filter((t) => t.tier === tier).map((t) => ({ id: t.id, name: t.name, summary: NONOGRAM_GUIDE[t.id].summary })),
 		}))
 		.filter((g) => g.lessons.length);

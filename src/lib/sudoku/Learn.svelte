@@ -14,7 +14,7 @@
 	const groups = $derived(
 		([1, 2, 3, 4] as const satisfies readonly Tier[])
 			.map((tier) => ({
-				heading: `From ${firstLevelOfTier(tier, killer)}-point puzzles on`,
+				heading: `From ${gameInfo(kind).levels[firstLevelOfTier(tier, killer) - 1]}-point puzzles on`,
 				lessons: lessons.filter((id) => techniqueById(id).tier === tier).map((id) => ({ id, name: techniqueById(id).name, summary: GUIDE[id].summary })),
 			}))
 			.filter((g) => g.lessons.length),
