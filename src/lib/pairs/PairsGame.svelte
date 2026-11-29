@@ -49,7 +49,8 @@
 	let hint = $state.raw<PairsHint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	const finished = $derived(game.finished !== null);
+	// (solved here at once: the finishing save may still be on its way, and nothing waits for it)
+	const finished = $derived(game.finished !== null || isComplete(progress));
 
 	/** How long a fresh game shows every card: longer for more cards */
 	const PREVIEW_MS = 2000 + puzzle.cards.length * 250;

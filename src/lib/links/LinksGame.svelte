@@ -56,7 +56,8 @@
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
 	let settingsOpen = $state(false);
-	const finished = $derived(game.finished !== null);
+	// (solved here at once: the finishing save may still be on its way, and nothing waits for it)
+	const finished = $derived(game.finished !== null || isComplete(puzzle, progress));
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
 	let saving = $state(0);

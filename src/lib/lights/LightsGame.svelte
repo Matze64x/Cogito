@@ -50,7 +50,8 @@
 	let hint = $state.raw<LightsHint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	const finished = $derived(game.finished !== null);
+	// (solved here at once: the finishing save may still be on its way, and nothing waits for it)
+	const finished = $derived(game.finished !== null || isComplete(progress));
 	/** The fewest taps the puzzle takes (worked out once solved) */
 	const fewest = $derived(finished ? (solve(puzzle.size, puzzle.lights)?.filter(Boolean).length ?? 0) : 0);
 

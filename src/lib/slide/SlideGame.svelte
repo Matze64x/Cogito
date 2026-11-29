@@ -51,7 +51,8 @@
 	let hint = $state.raw<SlideHint | null>(null);
 	let stage = $state<1 | 2 | 3>(1);
 	let hints = $state(initial.hints);
-	const finished = $derived(game.finished !== null);
+	// (solved here at once: the finishing save may still be on its way, and nothing waits for it)
+	const finished = $derived(game.finished !== null || isComplete(puzzle, progress));
 	/** The fewest moves the puzzle takes: worked out only once it's solved (a search, not for every opening) */
 	const fewest = $derived(finished ? (bestMove(puzzle, puzzle.start)?.moves ?? 0) : 0);
 

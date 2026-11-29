@@ -77,7 +77,8 @@
 	let settingsOpen = $state(false);
 	/** The technique a hint's "How to find this yourself" shows */
 	let learning = $state<TechniqueId | null>(null);
-	const finished = $derived(game.finished !== null);
+	// (solved here at once: the finishing save may still be on its way, and nothing waits for it)
+	const finished = $derived(game.finished !== null || isComplete(puzzle, progress));
 
 	/** Saves under way: while any is, the stored progress lags behind what's shown */
 	let saving = $state(0);
