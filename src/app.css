@@ -37,6 +37,9 @@
 	/* Slide: the blocks (the marked one is in the accent) */
 	--block: #d6d0e6;
 	--block-edge: #a7a0be;
+	/* Lights: a light that is on */
+	--lit: #ffd54a;
+	--lit-edge: #e0a800;
 	/* Links: the lines' colours (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
 	--link-0: #e5484d;
 	--link-1: #3b82f6;
@@ -93,6 +96,8 @@
 		--cell-wrong: #4a1c1c;
 		--block: #3a3850;
 		--block-edge: #5d5a72;
+		--lit: #ffd54a;
+		--lit-edge: #fff1b8;
 	}
 }
 

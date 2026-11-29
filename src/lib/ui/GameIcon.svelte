@@ -68,6 +68,13 @@
 		<rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
 		<path d="M21 27V19.5" stroke-width="1.8" />
 		<path d="M21 19.5l5.5 2.2L21 24z" class="accent-fill accent" stroke-width="1.2" />
+	{:else if kind === 'lights'}
+		<!-- a 3×3 of lights: a plus of them on -->
+		{#each [0, 1, 2] as row (row)}
+			{#each [0, 1, 2] as col (col)}
+				<rect x={3.5 + col * 8.5} y={3.5 + row * 8.5} width="7.5" height="7.5" rx="2" class:accent-fill={row === 1 || col === 1} stroke-width="1.6" class:lit-off={row !== 1 && col !== 1} />
+			{/each}
+		{/each}
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />
@@ -88,6 +95,9 @@
 	}
 	.accent-fill {
 		fill: var(--accent);
+	}
+	.lit-off {
+		opacity: 0.45;
 	}
 	.on-accent {
 		stroke: var(--accent-text);

@@ -33,8 +33,11 @@ import { parsePuzzle as parseBridges, serializePuzzle as serializeBridges } from
 import { generateMines, MINES_LEVELS } from './mines/generator';
 import { emptyProgress as emptyMinesProgress, parseProgress as parseMinesProgress, serializeProgress as serializeMinesProgress } from './mines/progress';
 import { parsePuzzle as parseMines, serializePuzzle as serializeMines } from './mines/puzzle';
+import { generateLights, LIGHTS_LEVELS } from './lights/generator';
+import { emptyProgress as emptyLightsProgress, parseProgress as parseLightsProgress, serializeProgress as serializeLightsProgress } from './lights/progress';
+import { parsePuzzle as parseLights, serializePuzzle as serializeLights } from './lights/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines' | 'lights';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -70,6 +73,7 @@ const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
 	slide: [1, 2, 4, 6, 10],
 	bridges: [2, 3, 5, 7, 10],
 	mines: [1, 2, 3, 4, 6],
+	lights: [1, 2, 3, 5, 8],
 };
 
 /** A game's points by rank, checked against its generator's ranks */
@@ -223,6 +227,24 @@ const MINES: GameInfo = {
 	},
 };
 
+const LIGHTS: GameInfo = {
+	kind: 'lights',
+	name: 'Lights',
+	tagline: 'Each tap switches a light and its neighbours: turn them all off.',
+	levels: pointsFor('lights', LIGHTS_LEVELS),
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseLights(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseLights(puzzle);
+		return p !== null && parseLightsProgress(text, p) !== null;
+	},
+	generate: (level, seed) => {
+		const puzzle = generateLights(rankOf(POINTS.lights, level), new Random(seed));
+		return { puzzle: serializeLights(puzzle), progress: serializeLightsProgress(emptyLightsProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
@@ -232,6 +254,7 @@ export const GAMES: readonly GameInfo[] = [
 	SLIDE,
 	BRIDGES,
 	MINES,
+	LIGHTS,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);
