@@ -75,6 +75,14 @@
 				<rect x={3.5 + col * 8.5} y={3.5 + row * 8.5} width="7.5" height="7.5" rx="2" class:accent-fill={row === 1 || col === 1} stroke-width="1.6" class:lit-off={row !== 1 && col !== 1} />
 			{/each}
 		{/each}
+	{:else if kind === 'pairs'}
+		<!-- two cards turned: the same symbol; two face down -->
+		<rect x="3" y="3" width="12" height="12" rx="2.5" stroke-width="2" />
+		<rect x="17" y="17" width="12" height="12" rx="2.5" stroke-width="2" />
+		<path d="M9 5.8L11.8 11.2H6.2Z" class="accent-fill" stroke="none" />
+		<path d="M23 19.8L25.8 25.2H20.2Z" class="accent-fill" stroke="none" />
+		<rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
+		<rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

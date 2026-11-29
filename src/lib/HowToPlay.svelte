@@ -7,6 +7,7 @@
 	import { BRIDGES_RULES, BRIDGES_TIPS } from '../games/bridges/guide';
 	import { MINES_RULES, MINES_TIPS } from '../games/mines/guide';
 	import { LIGHTS_RULES, LIGHTS_TIPS } from '../games/lights/guide';
+	import { PAIRS_RULES, PAIRS_TIPS } from '../games/pairs/guide';
 	import PageBar from './ui/PageBar.svelte';
 
 	let { kind, onexit }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
@@ -19,6 +20,7 @@
 		bridges: { rules: BRIDGES_RULES, tips: BRIDGES_TIPS },
 		mines: { rules: MINES_RULES, tips: MINES_TIPS },
 		lights: { rules: LIGHTS_RULES, tips: LIGHTS_TIPS },
+		pairs: { rules: PAIRS_RULES, tips: PAIRS_TIPS },
 	};
 	const guide = $derived(GUIDES[kind] ?? { rules: [], tips: [] });
 </script>

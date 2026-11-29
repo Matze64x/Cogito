@@ -32,7 +32,7 @@ export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo i
 
 // ------------------------------------------------------------------------------------ the games
 
-export type GameName = 'Sudoku' | 'Killer Sudoku' | 'Nonogram' | 'Links' | 'Trail' | 'Slide' | 'Bridges' | 'Mines' | 'Lights';
+export type GameName = 'Sudoku' | 'Killer Sudoku' | 'Nonogram' | 'Links' | 'Trail' | 'Slide' | 'Bridges' | 'Mines' | 'Lights' | 'Pairs';
 
 /** A game's card in the menu (folded to its name until opened: see `openCard`) */
 export const card = (page: Page, game: GameName | 'Random game') => page.getByRole('region', { name: game, exact: true });
@@ -58,7 +58,7 @@ export async function chooseLevel(region: Locator, points: number) {
 }
 
 /** Each game's lowest points (its easiest puzzles) */
-export const LOWEST: Readonly<Record<GameName, number>> = { Sudoku: 4, 'Killer Sudoku': 5, Nonogram: 1, Links: 1, Trail: 1, Slide: 1, Bridges: 2, Mines: 1, Lights: 1 };
+export const LOWEST: Readonly<Record<GameName, number>> = { Sudoku: 4, 'Killer Sudoku': 5, Nonogram: 1, Links: 1, Trail: 1, Slide: 1, Bridges: 2, Mines: 1, Lights: 1, Pairs: 1 };
 
 /** Starts a new game from the menu (its wheel at `points`, by default its easiest) and waits for its board */
 export async function startGame(page: Page, game: GameName, points = LOWEST[game], tap = false) {
