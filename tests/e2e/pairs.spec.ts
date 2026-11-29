@@ -10,6 +10,10 @@ test('Pairs: turn cards, two different ones go face down at the next tap, hints 
 	const cells = board(page).getByRole('gridcell');
 	await expect(cells).toHaveCount(12);
 	const down = board(page).getByRole('gridcell', { name: /: face down$/ });
+	// at first every card is shown, then they turn face down by themselves
+	await expect(down).toHaveCount(0);
+	await expect(page.getByText(/Remember where everything is/)).toBeVisible();
+	await expect(down).toHaveCount(12, { timeout: 10_000 });
 	// two cards: face up (a pair by luck, or two different ones that stay up until the next tap)
 	await cells.nth(0).click();
 	await cells.nth(1).click();
@@ -32,5 +36,18 @@ test('Pairs: turn cards, two different ones go face down at the next tap, hints 
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await openCard(page, 'Pairs');
 	await card(page, 'Pairs').getByRole('button', { name: 'How to play' }).click();
-	await expect(page.getByText(/each symbol is on exactly two/)).toBeVisible();
+	await expect(page.getByText(/Each symbol is on exactly two cards/)).toBeVisible();
+});
+
+test('Pairs: a tap ends the first look at the cards at once; a reload doesn’t show them again', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Pairs', 6);
+	const down = board(page).getByRole('gridcell', { name: /: face down$/ });
+	await expect(down).toHaveCount(0);
+	await board(page).getByRole('gridcell').first().click();
+	await expect(down).toHaveCount(36);
+	await page.reload();
+	await expect(down).toHaveCount(36);
+	await expect(page.getByText(/Remember where everything is/)).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 /** How to play Pairs, and a few tips. */
 
 export const PAIRS_RULES: readonly string[] = [
-	'All cards lie face down; each symbol is on exactly two of them. Tap two cards to turn them over.',
+	'Each symbol is on exactly two cards. At the start every card is shown for a few seconds: remember what you can (or tap to start at once). Then they lie face down; tap two cards to turn them over.',
 	'The same symbol twice: the pair stays face up. Two different ones stay face up until your next tap, then turn back.',
 	'Find every pair. The turns you took are shown at the end.',
 ];

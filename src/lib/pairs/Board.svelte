@@ -1,6 +1,7 @@
 <!--
-	A Pairs game as one SVG: cards face down, face up (their symbol) or found (faded). A tap turns a
-	card (acted on at the touch itself). A hint rings the cards it points to.
+	A Pairs game as one SVG: cards face down, face up (their symbol) or found (faded); `reveal` shows
+	every card (a fresh game's start). A tap turns a card (acted on at the touch itself). A hint rings
+	the cards it points to.
 -->
 <script lang="ts">
 	import { FOUND, UP, type CardState } from '../../games/pairs/progress';
@@ -11,12 +12,15 @@
 		puzzle,
 		cards,
 		highlight = [],
+		reveal = false,
 		solved = false,
 		ontap,
 	}: {
 		puzzle: PairsPuzzle;
 		cards: readonly CardState[];
 		highlight?: readonly number[];
+		/** Show every card face up */
+		reveal?: boolean;
 		solved?: boolean;
 		ontap: (card: number) => void;
 	} = $props();
@@ -57,7 +61,7 @@
 		const where = `${Math.floor(c / puzzle.cols) + 1},${(c % puzzle.cols) + 1}`;
 		const s = puzzle.cards[c]!;
 		const what = `${COLOR_NAMES[colorOf(s)]} ${SHAPE_NAMES[shapeOf(s)]}`;
-		return cards[c] === FOUND ? `${where}: ${what}, found` : cards[c] === UP ? `${where}: ${what}` : `${where}: face down`;
+		return cards[c] === FOUND ? `${where}: ${what}, found` : reveal || cards[c] === UP ? `${where}: ${what}` : `${where}: face down`;
 	}
 </script>
 
@@ -75,7 +79,7 @@
 	onpointerdown={down}
 >
 	{#each all as c (c)}
-		{@const open = cards[c] === UP || cards[c] === FOUND}
+		{@const open = reveal || cards[c] === UP || cards[c] === FOUND}
 		<g class="card" class:open class:found={cards[c] === FOUND} class:hinted={highlight.includes(c)}>
 			<rect x={x(c) + 6} y={y(c) + 6} width={S - 12} height={S - 12} rx="14" role="gridcell" aria-label={label(c)} />
 			{#if open}

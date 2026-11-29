@@ -64,6 +64,16 @@ export function turn(p: PairsPuzzle, s: PairsProgress, card: number): PairsProgr
 	return { cards, turns: s.turns };
 }
 
+/** A fresh game: no card turned yet (it starts by showing every card for a while) */
+export function isFresh(s: PairsProgress): boolean {
+	return s.turns === 0 && s.cards.every((c) => c === UNSEEN);
+}
+
+/** After the cards were all shown: every card counts as seen (hints may then point to any pair) */
+export function seeAll(s: PairsProgress): PairsProgress {
+	return { cards: s.cards.map((c) => (c === UNSEEN ? SEEN : c)), turns: s.turns };
+}
+
 /** Finds a pair at once (a hint): both cards found, as one turn */
 export function findPair(p: PairsPuzzle, s: PairsProgress, card: number): PairsProgress {
 	const partner = partnerOf(p, card);

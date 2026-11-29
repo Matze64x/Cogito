@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generatePairs, PAIRS_LEVELS } from '../../src/games/pairs/generator';
 import { applyHint, findHint } from '../../src/games/pairs/hints';
-import { emptyProgress, FOUND, isComplete, parseProgress, SEEN, serializeProgress, turn, UP } from '../../src/games/pairs/progress';
+import { emptyProgress, FOUND, isComplete, isFresh, parseProgress, seeAll, SEEN, serializeProgress, turn, UP } from '../../src/games/pairs/progress';
 import { parsePuzzle, partnerOf, serializePuzzle } from '../../src/games/pairs/puzzle';
 import { Random } from '../../src/games/random';
 
@@ -31,6 +31,16 @@ describe('Pairs', () => {
 		expect(parseProgress(serializeProgress(s), p)).toEqual(s);
 		expect(parseProgress('o.../0', p)).toBeNull(); // a found card without its partner
 		expect(parseProgress('uuu./0', p)).toBeNull();
+	});
+
+	it('a fresh game: after the first look, every card counts as seen', () => {
+		const p = generatePairs(1, new Random(2));
+		const s = emptyProgress(p);
+		expect(isFresh(s)).toBe(true);
+		const seen = seeAll(s);
+		expect(isFresh(seen)).toBe(false);
+		expect(seen.cards.every((c) => c === SEEN)).toBe(true);
+		expect(findHint(p, seen)!.title).toBe('A pair you’ve seen');
 	});
 
 	it('hints point to a pair seen twice first, and find every pair', () => {
