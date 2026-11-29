@@ -23,8 +23,8 @@ export function findHint(p: LightsPuzzle, s: LightsProgress): LightsHint | null 
 	return {
 		title: 'Where to tap',
 		technique: null,
-		nudge: `From here it takes ${needed.length} ${needed.length === 1 ? 'tap' : 'taps'}. Turn off one row after another: tap below each light still on, then look at what’s left in the bottom row.`,
-		explanation: 'Tap the marked lights, each once, in any order: together they switch every light that’s on an odd number of times and every other one an even number, so all go off.',
+		nudge: `From here it takes ${needed.length} ${needed.length === 1 ? 'tap' : 'taps'}. Light one row after another: tap below each light still off, then look at what’s left in the bottom row.`,
+		explanation: 'Tap the marked lights, each once, in any order: together they switch every light that’s off an odd number of times and every other one an even number, so all come on.',
 		result: `Tap ${cellName(p.size, cell)}.`,
 		tip: null,
 		needed,

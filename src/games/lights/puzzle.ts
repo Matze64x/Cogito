@@ -1,6 +1,6 @@
 /**
  * Lights: a square of lights, some on. Tapping a light switches it and its four neighbours (up,
- * down, left, right); turn every light off. Only sizes where every pattern has exactly one set of
+ * down, left, right); turn every light on (user 2026-11-29: all lit is the nicer goal). Only sizes where every pattern has exactly one set of
  * lights to tap are used (3, 6, 7, 8 and 10: on 4×4, 5×5 or 9×9 several sets do the same), so the
  * puzzle has one solution, and the order of the taps doesn't matter.
  *
@@ -35,10 +35,15 @@ export function tap(size: number, lights: readonly boolean[], c: number): boolea
 }
 
 /**
- * The taps that turn every light off (each cell tapped or not: tapping twice undoes itself), by
+ * The taps that turn every light on (each cell tapped or not: tapping twice undoes itself), by
  * elimination over the two values on/off. Null if none (never for the sizes used).
  */
 export function solve(size: number, lights: readonly boolean[]): boolean[] | null {
+	return switchOff(size, lights.map((l) => !l));
+}
+
+/** The taps that switch exactly the given lights (`on`): the same as turning them all off */
+function switchOff(size: number, lights: readonly boolean[]): boolean[] | null {
 	const n = size * size;
 	// rows: for each light, which taps switch it, and whether it's on
 	const rows = Array.from({ length: n }, (_, c) => {
@@ -72,13 +77,13 @@ export function serializePuzzle(p: LightsPuzzle): string {
 	return `${p.size}x${p.size}/${p.lights.map((l) => (l ? '1' : '0')).join('')}`;
 }
 
-/** The puzzle, or null if the text isn't one (a size with one solution, some light on) */
+/** The puzzle, or null if the text isn't one (a size with one solution, some light off) */
 export function parsePuzzle(text: string): LightsPuzzle | null {
 	const match = /^(\d{1,2})x\1\/([01]+)$/.exec(text);
 	if (!match) return null;
 	const size = Number(match[1]);
 	const lights = [...match[2]!].map((ch) => ch === '1');
-	if (!SIZES.includes(size) || lights.length !== size * size || !lights.some(Boolean)) return null;
+	if (!SIZES.includes(size) || lights.length !== size * size || lights.every(Boolean)) return null;
 	return { size, lights };
 }
 

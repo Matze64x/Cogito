@@ -1,5 +1,5 @@
 <!--
-	A Lights puzzle as one SVG: lights on (bright) and off. A tap switches a light and its neighbours
+	A Lights puzzle as one SVG: lights on (bright) and off; the goal is all on. A tap switches a light and its neighbours
 	(acted on at the touch itself). A hint rings the lights still to tap, and the one to tap now.
 -->
 <script lang="ts">

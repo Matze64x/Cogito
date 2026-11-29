@@ -230,7 +230,7 @@ const MINES: GameInfo = {
 const LIGHTS: GameInfo = {
 	kind: 'lights',
 	name: 'Lights',
-	tagline: 'Each tap switches a light and its neighbours: turn them all off.',
+	tagline: 'Each tap switches a light and its neighbours: turn them all on.',
 	levels: pointsFor('lights', LIGHTS_LEVELS),
 	settings: [],
 	lessons: [],

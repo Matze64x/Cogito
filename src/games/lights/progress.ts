@@ -23,8 +23,9 @@ export function parseProgress(text: string, p: LightsPuzzle): LightsProgress | n
 	return { lights: [...match[1]!].map((ch) => ch === '1'), taps: Number(match[2]) };
 }
 
+/** Solved: every light on */
 export function isComplete(s: LightsProgress): boolean {
-	return !s.lights.some(Boolean);
+	return s.lights.every(Boolean);
 }
 
 export function press(p: LightsPuzzle, s: LightsProgress, cell: number): LightsProgress {

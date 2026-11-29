@@ -1,5 +1,5 @@
 /**
- * Making Lights puzzles: taps at random cells, played backwards from all lights off. The taps are
+ * Making Lights puzzles: taps at random cells, played backwards from all lights on. The taps are
  * the one solution (the sizes used have only one), so their number is the fewest taps it takes.
  */
 import type { Level } from '../levels';
@@ -28,7 +28,7 @@ export function generateLights(level: Level, random: Random): LightsPuzzle {
 	const { size, taps } = spec;
 	const count = taps[0] + random.int(taps[1] - taps[0] + 1);
 	const cells = random.shuffle(Array.from({ length: size * size }, (_, c) => c)).slice(0, count);
-	let lights = new Array<boolean>(size * size).fill(false);
+	let lights = new Array<boolean>(size * size).fill(true);
 	for (const c of cells) lights = tap(size, lights, c);
 	return { size, lights };
 }

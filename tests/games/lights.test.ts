@@ -13,7 +13,7 @@ describe('Lights', () => {
 		expect(tap(3, tap(3, off, 4), 4)).toEqual(off);
 	});
 
-	it('solves every pattern of the sizes used, in exactly one way, with the fewest taps', () => {
+	it('lights every pattern of the sizes used, in exactly one way, with the fewest taps', () => {
 		const random = new Random(3);
 		for (const size of SIZES) {
 			for (let i = 0; i < 20; i++) {
@@ -21,12 +21,12 @@ describe('Lights', () => {
 				const taps = solve(size, lights)!;
 				let check = lights;
 				taps.forEach((t, c) => t && (check = tap(size, check, c)));
-				expect(check.some(Boolean)).toBe(false);
+				expect(check.every(Boolean)).toBe(true);
 			}
 		}
 		// (5×5 isn't used: some patterns can't be solved there)
-		const corner = new Array<boolean>(25).fill(false);
-		corner[0] = true;
+		const corner = new Array<boolean>(25).fill(true);
+		corner[0] = false;
 		expect(solve(5, corner)).toBeNull();
 	});
 
@@ -36,8 +36,8 @@ describe('Lights', () => {
 			expect(parsePuzzle(serializePuzzle(p))).toEqual(p);
 			expect(solve(p.size, p.lights)!.filter(Boolean).length).toBeGreaterThanOrEqual(3);
 		}
-		expect(parsePuzzle('5x5/' + '1'.repeat(25))).toBeNull();
-		expect(parsePuzzle('3x3/000000000')).toBeNull();
+		expect(parsePuzzle('5x5/' + '0'.repeat(25))).toBeNull();
+		expect(parsePuzzle('3x3/111111111')).toBeNull();
 	});
 
 	it('stores lights and taps; hints lead the way out in the fewest taps', () => {

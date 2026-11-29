@@ -31,5 +31,5 @@ test('Lights: a tap switches the plus around it, undo, hints to the end', async 
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await openCard(page, 'Lights');
 	await card(page, 'Lights').getByRole('button', { name: 'How to play' }).click();
-	await expect(page.getByText(/Chase the lights down/)).toBeVisible();
+	await expect(page.getByText(/Chase the dark down/)).toBeVisible();
 });
