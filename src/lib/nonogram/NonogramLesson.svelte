@@ -12,10 +12,8 @@
 	import { checkLesson, lessonFor } from '../../games/nonogram/lessons';
 	import { setCells, type NonogramProgress } from '../../games/nonogram/progress';
 	import { techniqueById, type TechniqueId } from '../../games/nonogram/techniques';
-	import { attempt } from '../attempt';
-	import { notices } from '../notices.svelte';
+	import { attempt, Modal, notices } from 'keel/ui';
 	import HintPanel from '../ui/HintPanel.svelte';
-	import Modal from '../ui/Modal.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import TechniqueCard from '../ui/TechniqueCard.svelte';

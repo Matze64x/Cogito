@@ -3,14 +3,13 @@
 	import { untrack } from 'svelte';
 	import { addGame, deleteGame, type Id, type SyncReport } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
-	import { errorMessage } from './lib/errors';
+	import { errorMessage, notices } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { router } from './lib/router.svelte';
 	import { VIEWS } from './lib/views';
 	import { clock } from './lib/clock.svelte';
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
-	import { notices } from './lib/notices.svelte';
 	import { puzzles } from './lib/puzzles';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
 	import GearIcon from './lib/ui/GearIcon.svelte';

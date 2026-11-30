@@ -9,9 +9,8 @@
 	import { applyHint, findHint, type BridgesHint } from '../../games/bridges/hints';
 	import { type BridgesProgress, cycle, isComplete, parseProgress, serializeProgress } from '../../games/bridges/progress';
 	import { bridgesAt, isConnected, parsePuzzle } from '../../games/bridges/puzzle';
-	import { attempt } from '../attempt';
+	import { attempt, notices } from 'keel/ui';
 	import { levelText } from '../display';
-	import { notices } from '../notices.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';

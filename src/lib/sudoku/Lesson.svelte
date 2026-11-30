@@ -14,8 +14,7 @@
 	import { cellValues, digitCounts, enterDigit, erase, setNote, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
-	import { attempt } from '../attempt';
-	import { notices } from '../notices.svelte';
+	import { attempt, Modal, notices } from 'keel/ui';
 	import Board from './Board.svelte';
 	import CageCombos from './CageCombos.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
@@ -24,7 +23,6 @@
 	import TechniqueCard from './TechniqueCard.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
-	import Modal from '../ui/Modal.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';
 	import { cageAt, highlightFor, type Stage } from './view';
 

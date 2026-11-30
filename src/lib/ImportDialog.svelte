@@ -2,7 +2,7 @@
 	import type { ChangeCounts, ConflictReason, MergeResult } from '../core';
 	import { gameInfo } from '../games/catalog';
 	import { formatDay, levelText, plural } from './display';
-	import Modal from './ui/Modal.svelte';
+	import { Modal } from 'keel/ui';
 	import type { ImportCandidate } from './workspace.svelte';
 
 	let { candidate, onapply, onclose }: { candidate: ImportCandidate; onapply: () => void; onclose: () => void } = $props();

@@ -9,9 +9,8 @@
 	import { applyHint, findHint, type LightsHint } from '../../games/lights/hints';
 	import { isComplete, type LightsProgress, parseProgress, press, serializeProgress } from '../../games/lights/progress';
 	import { parsePuzzle, solve } from '../../games/lights/puzzle';
-	import { attempt } from '../attempt';
+	import { attempt, notices } from 'keel/ui';
 	import { levelText, plural } from '../display';
-	import { notices } from '../notices.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';

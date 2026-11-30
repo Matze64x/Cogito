@@ -16,11 +16,9 @@
 	import { parsePuzzle } from '../../games/sudoku/puzzle';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
-	import { attempt } from '../attempt';
+	import { attempt, Modal, notices } from 'keel/ui';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
-	import { notices } from '../notices.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
-	import Modal from '../ui/Modal.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import SolvedPanel from '../ui/SolvedPanel.svelte';

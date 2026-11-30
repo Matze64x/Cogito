@@ -10,10 +10,9 @@
 	import { applyHint, findHint, type LinksHint } from '../../games/links/hints';
 	import { allConnected, extendStroke, isComplete, type LinksProgress, linksSettings, parseProgress, serializeProgress, startStroke, type Stroke, withStroke, wrongCells } from '../../games/links/progress';
 	import { parsePuzzle, parseTrail } from '../../games/links/puzzle';
-	import { attempt } from '../attempt';
+	import { attempt, notices } from 'keel/ui';
 	import { levelText } from '../display';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
-	import { notices } from '../notices.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';

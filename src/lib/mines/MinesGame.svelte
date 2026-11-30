@@ -9,9 +9,8 @@
 	import { applyHint, findHint, type MinesHint } from '../../games/mines/hints';
 	import { chord, HIDDEN, isComplete, minesLeft, type MinesProgress, OPEN, parseProgress, reveal, serializeProgress, toggleFlag } from '../../games/mines/progress';
 	import { parsePuzzle } from '../../games/mines/puzzle';
-	import { attempt } from '../attempt';
+	import { attempt, notices } from 'keel/ui';
 	import { levelText } from '../display';
-	import { notices } from '../notices.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
