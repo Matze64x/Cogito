@@ -22,11 +22,11 @@ export default defineConfig({
 			url: 'http://localhost:5298/Cogito/',
 			reuseExistingServer: false,
 		},
-		// two published builds of different versions, for updates (tests/e2e/update-server.mjs): one
+		// two published builds of different versions, for updates (Keel's update-server.mjs): one
 		// server per project (5398 Firefox, 5399 iPhone), since publishing switches a whole server
 		{
 			command:
-				'export COGITO_BASE=/Cogito/ && npx vite build --outDir dist-update/first --emptyOutDir && COGITO_VERSION_SUFFIX=next npx vite build --outDir dist-update/next --emptyOutDir && (node tests/e2e/update-server.mjs 5399 & node tests/e2e/update-server.mjs 5398)',
+				'export COGITO_BASE=/Cogito/ && npx vite build --outDir dist-update/first --emptyOutDir && COGITO_VERSION_SUFFIX=next npx vite build --outDir dist-update/next --emptyOutDir && (node node_modules/keel/src/updates/update-server.mjs 5399 /Cogito/ dist-update & node node_modules/keel/src/updates/update-server.mjs 5398 /Cogito/ dist-update)',
 			url: 'http://127.0.0.1:5398/Cogito/',
 			reuseExistingServer: false,
 		},
