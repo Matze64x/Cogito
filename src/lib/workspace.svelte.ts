@@ -12,7 +12,6 @@ import {
 	EMPTY_DATA,
 	FORMAT_VERSION,
 	gameToJson,
-	hashText,
 	nowUtcSeconds,
 	parseCogito,
 	planImport,
@@ -23,6 +22,7 @@ import {
 	type ImportPlan,
 	type UtcSeconds,
 } from '../core';
+import { hashText } from 'keel/sync';
 import { files } from './desktop';
 import { settings } from './settings.svelte';
 

@@ -9,6 +9,7 @@
 import { deepEqual } from './equal';
 import { byId, merge, type MergeResult } from './merge';
 import { GAMES } from '../games/catalog';
+import { FORMAT_VERSION, parseCogito, serializeCogito } from './format';
 import { EMPTY_DATA, lessonKey, settingsOf, type CogitoData } from './model';
 
 export interface ChangeCounts {
@@ -62,3 +63,20 @@ export function planImport(working: CogitoData, theirs: CogitoData): ImportPlan 
 	const result = merge(null, working, theirs);
 	return { merge: result, changes: summarizeChanges(working, result.data), next: result.data };
 }
+
+/**
+ * The data format as sync between devices needs it (keel/sync's `SyncFormat`; kept here, not in
+ * `lib/sync.ts`, so Node-side tests can build a `PeerSession` with it). The version is sent in
+ * `hello`: synced devices must have the same.
+ */
+export const syncFormat = {
+	version: FORMAT_VERSION,
+	parse: parseCogito,
+	serialize: serializeCogito,
+	merge: (base: CogitoData | null, ours: CogitoData, theirs: CogitoData) => {
+		const r = merge(base, ours, theirs);
+		return { data: r.data, conflicts: r.conflicts.games.length };
+	},
+	summarize: summarizeChanges,
+	total: totalChanges,
+};
