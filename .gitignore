@@ -35,3 +35,6 @@ test-results/
 
 # a backup file the desktop app was pointed at while developing (personal data)
 /cogito-backup.json
+
+# Local plans and ideas: never committed
+/Puzzle App Ideas.md
