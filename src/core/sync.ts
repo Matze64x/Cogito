@@ -6,6 +6,7 @@
  * base to tell a deletion from a game that was never there. Syncing between devices (which does
  * carry deletions) keeps a merge base per device instead.
  */
+import type { SyncFormat } from 'keel/sync/types';
 import { deepEqual } from './equal';
 import { byId, merge, type MergeResult } from './merge';
 import { GAMES } from '../games/catalog';
@@ -79,4 +80,4 @@ export const syncFormat = {
 	},
 	summarize: summarizeChanges,
 	total: totalChanges,
-};
+} satisfies SyncFormat<CogitoData, ChangeSummary>;
