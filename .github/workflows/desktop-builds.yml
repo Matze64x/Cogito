@@ -8,7 +8,7 @@ on:
 
 jobs:
   app:
-    uses: Matze64x/Keel/.github/workflows/app-desktop-builds.yml@88414593ffb4dc8cb78c00d9e3a037904f2912de
+    uses: Matze64x/Keel/.github/workflows/app-desktop-builds.yml@fde128ac6737b46a89081b40975da9341c4ae40a
     with:
       name: Cogito
     permissions:
