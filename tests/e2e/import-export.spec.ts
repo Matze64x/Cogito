@@ -251,7 +251,11 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	const settings = await openSettings(page);
 	await expect(settings.getByRole('button', { name: 'Import' })).toBeDisabled();
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
+	// (the app reloads itself after clearing data it couldn't load: wait for that page, or the checks
+	// below also have to cover its loading, which took a busy iPhone run over 5 s)
+	const reloaded = page.waitForEvent('load');
 	await page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
+	await reloaded;
 	await expectEmpty(page);
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	await page.reload();
