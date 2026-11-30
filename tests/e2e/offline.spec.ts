@@ -1,9 +1,13 @@
 /** The build exactly as published on GitHub Pages (below /Cogito/), see playwright.config.ts. */
 import { expect, test } from '@playwright/test';
+import { e2eUrls } from 'keel/test/playwright';
 import { backToMenu, continueButton, enterDigit, fileAction, filled, openCard, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
-const PUBLISHED = 'http://localhost:5431/Cogito/';
+let PUBLISHED = '';
+test.beforeEach(({}, testInfo) => {
+	PUBLISHED = e2eUrls(testInfo).published;
+});
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
 test('the installed app works offline, with its data', async ({ page, context }) => {

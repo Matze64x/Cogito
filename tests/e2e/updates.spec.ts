@@ -1,9 +1,10 @@
 /**
  * Updates of the installed web app, against published builds (with their service worker): the
- * update server (update-server.mjs) serves the "next" build once it's published, as GitHub Pages
+ * update server (keel-update-server) serves the "next" build once it's published, as GitHub Pages
  * would. One server per project; the tests here run one after the other (they switch it).
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { e2eUrls } from 'keel/test/playwright';
 import { closeSettings, enterDigit, filled, openSettings, startGame, waitForApp } from './app';
 
 // (serial: they switch the server; slow: they wait for downloads and installs on purpose)
@@ -12,8 +13,9 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 let server = '';
 let PUBLISHED = '';
 test.beforeEach(async ({ request }, testInfo) => {
-	server = `http://127.0.0.1:${testInfo.project.name === 'iphone' ? 5439 : 5438}`;
-	PUBLISHED = `${server}/Cogito/`;
+	const urls = e2eUrls(testInfo);
+	server = urls.updateServer;
+	PUBLISHED = server + urls.base;
 	await request.get(`${server}/publish/first`);
 });
 
