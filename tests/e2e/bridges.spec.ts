@@ -28,7 +28,7 @@ test('Bridges: tap the water to build, drag from an island, undo, hints to the e
 	await undo.click();
 	await expect(board(page).locator('line.bridge')).toHaveCount(0);
 
-	// a drag from an island towards a neighbour builds there too
+	// a drag from an island toward a neighbor builds there too
 	const islands = board(page).locator('g.island circle');
 	const first = (await islands.first().boundingBox())!;
 	const size = (await board(page).boundingBox())!.width / 7;

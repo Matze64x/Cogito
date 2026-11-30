@@ -1,7 +1,7 @@
 <!--
 	A Bridges puzzle as one SVG: the islands (numbers; ticked off once they have their bridges, red
 	with too many) and the bridges. A tap on the water between two islands, or a drag from an island
-	towards a neighbour, changes that bridge (none → one → two → none). A hint marks an island and the
+	toward a neighbor, changes that bridge (none → one → two → none). A hint marks an island and the
 	bridges it leads to.
 -->
 <script lang="ts">
@@ -109,7 +109,7 @@
 		const forward = horizontal ? dx > 0 : dy > 0;
 		const i = press.island;
 		const edge = puzzle.edges.findIndex((e) => e.horizontal === horizontal && (forward ? e.a === i : e.b === i));
-		// (no neighbour that way: the press may still turn towards one)
+		// (no neighbor that way: the press may still turn toward one)
 		if (edge < 0) return;
 		press.done = true;
 		onedge(edge);

@@ -165,7 +165,7 @@ export function generateSudoku(level: Level, random: Random, { budgetMs = 4000, 
 	return best.value;
 }
 
-function neighbours(cell: Cell): Cell[] {
+function neighbors(cell: Cell): Cell[] {
 	const result: Cell[] = [];
 	if (cell >= 9) result.push(cell - 9);
 	if (cell < 72) result.push(cell + 9);
@@ -182,7 +182,7 @@ function partition(solution: readonly Digit[], sizes: readonly number[], random:
 	const grow = (cage: Cell[], target: number) => {
 		while (cage.length < target) {
 			const digits = new Set(cage.map((c) => solution[c]));
-			const frontier = [...new Set(cage.flatMap(neighbours))].filter((n) => owner[n] === -1 && !digits.has(solution[n]));
+			const frontier = [...new Set(cage.flatMap(neighbors))].filter((n) => owner[n] === -1 && !digits.has(solution[n]));
 			if (!frontier.length) return;
 			const next = random.pick(frontier);
 			owner[next] = owner[cage[0]!]!;
@@ -196,12 +196,12 @@ function partition(solution: readonly Digit[], sizes: readonly number[], random:
 		cages.push(cage);
 		grow(cage, random.pick(sizes));
 	}
-	// single cells that weren't meant to be: join a neighbouring cage that has room and lacks the digit
+	// single cells that weren't meant to be: join a neighboring cage that has room and lacks the digit
 	const wantSingles = sizes.includes(1);
 	for (const cage of cages) {
 		if (cage.length !== 1 || (wantSingles && random.next() < 0.5)) continue;
 		const cell = cage[0]!;
-		const hosts = neighbours(cell)
+		const hosts = neighbors(cell)
 			.map((n) => cages[owner[n]!]!)
 			.filter((h) => h !== cage && h.length > 0 && h.length < maxSize && !h.some((c) => solution[c] === solution[cell]));
 		if (!hosts.length) continue;
@@ -217,7 +217,7 @@ function partition(solution: readonly Digit[], sizes: readonly number[], random:
 function split(cage: readonly Cell[], random: Random): Cell[][] {
 	const inside = new Set(cage);
 	const order: Cell[] = [random.pick(cage)];
-	for (let i = 0; i < order.length; i++) for (const n of neighbours(order[i]!)) if (inside.has(n) && !order.includes(n)) order.push(n);
+	for (let i = 0; i < order.length; i++) for (const n of neighbors(order[i]!)) if (inside.has(n) && !order.includes(n)) order.push(n);
 	const first = order.slice(0, Math.floor(cage.length / 2));
 	const rest = new Set(cage.filter((c) => !first.includes(c)));
 	const parts = [first];
@@ -226,7 +226,7 @@ function split(cage: readonly Cell[], random: Random): Cell[][] {
 		const part = [start];
 		rest.delete(start);
 		for (let i = 0; i < part.length; i++) {
-			for (const n of neighbours(part[i]!)) {
+			for (const n of neighbors(part[i]!)) {
 				if (rest.has(n)) {
 					rest.delete(n);
 					part.push(n);

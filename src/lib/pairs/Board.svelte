@@ -31,7 +31,7 @@
 	const y = (c: number) => Math.floor(c / puzzle.cols) * S;
 	const COLOR_NAMES = ['red', 'blue', 'green', 'yellow', 'orange', 'cyan', 'pink', 'purple'];
 
-	/** A shape's outline in a 100-unit card, centred */
+	/** A shape's outline in a 100-unit card, centered */
 	const SHAPE_PATHS: readonly string[] = [
 		'M50 22a28 28 0 1 1 0 56a28 28 0 1 1 0-56Z',
 		'M26 26H74V74H26Z',

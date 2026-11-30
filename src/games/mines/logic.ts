@@ -1,7 +1,7 @@
 /**
  * Solving Mines like a person, from the open cells' numbers: a number whose mines are all found
- * clears the rest of its neighbours; a number with just enough hidden neighbours makes them all
- * mines; two numbers sharing neighbours tell about the cells only one of them sees. Grades and
+ * clears the rest of its neighbors; a number with just enough hidden neighbors makes them all
+ * mines; two numbers sharing neighbors tell about the cells only one of them sees. Grades and
  * generates puzzles, and gives hints.
  */
 import { around, cellName, type MinesPuzzle } from './puzzle';
@@ -38,7 +38,7 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 		const n = cellName(p, f.cell);
 		if (f.mines === 0 && rules.has('all-found')) {
 			const why = p.count[f.cell] === 0 ? `The 0 at ${n} has no mine around it` : `The ${p.count[f.cell]} at ${n} already has all its mines flagged (or found)`;
-			return { rule: 'all-found', from: [f.cell], safe: f.cells, mines: [], explanation: `${why}: its other hidden neighbours are safe.` };
+			return { rule: 'all-found', from: [f.cell], safe: f.cells, mines: [], explanation: `${why}: its other hidden neighbors are safe.` };
 		}
 		if (f.mines === f.cells.length && rules.has('all-mines')) {
 			return {
@@ -46,7 +46,7 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 				from: [f.cell],
 				safe: [],
 				mines: f.cells,
-				explanation: `The ${p.count[f.cell]} at ${n} needs ${plural(f.mines, 'more mine')} and has exactly ${plural(f.cells.length, 'hidden neighbour')}: ${f.cells.length === 1 ? 'it is a mine' : 'all are mines'}.`,
+				explanation: `The ${p.count[f.cell]} at ${n} needs ${plural(f.mines, 'more mine')} and has exactly ${plural(f.cells.length, 'hidden neighbor')}: ${f.cells.length === 1 ? 'it is a mine' : 'all are mines'}.`,
 			};
 		}
 	}
@@ -78,7 +78,7 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 					from: [a.cell, b.cell],
 					safe: onlyB,
 					mines: [],
-					explanation: `All hidden neighbours of the ${p.count[a.cell]} at ${cellName(p, a.cell)} are also next to the ${p.count[b.cell]} at ${cellName(p, b.cell)}, and both need ${plural(a.mines, 'more mine')}: those mines are the ${p.count[b.cell]}'s too, so its other hidden cells are safe.`,
+					explanation: `All hidden neighbors of the ${p.count[a.cell]} at ${cellName(p, a.cell)} are also next to the ${p.count[b.cell]} at ${cellName(p, b.cell)}, and both need ${plural(a.mines, 'more mine')}: those mines are the ${p.count[b.cell]}'s too, so its other hidden cells are safe.`,
 				};
 			}
 		}
@@ -88,7 +88,7 @@ export function findStep(p: MinesPuzzle, open: readonly boolean[], known: readon
 
 export const ALL_RULES: ReadonlySet<Rule> = new Set(['all-found', 'all-mines', 'pair']);
 
-/** Opens a cell (and, from a 0, its neighbours, on and on), never those `skip` says (flags) */
+/** Opens a cell (and, from a 0, its neighbors, on and on), never those `skip` says (flags) */
 export function flood(p: MinesPuzzle, open: boolean[], cell: number, skip?: (c: number) => boolean): void {
 	const stack = [cell];
 	while (stack.length) {

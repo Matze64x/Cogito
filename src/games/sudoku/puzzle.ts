@@ -68,8 +68,8 @@ function isConnected(cells: readonly Cell[]): boolean {
 	const queue = [cells[0]!];
 	while (queue.length) {
 		const c = queue.pop()!;
-		const neighbours = [c - 9, c + 9, columnOf(c) > 0 ? c - 1 : -1, columnOf(c) < 8 ? c + 1 : -1];
-		for (const n of neighbours) if (inside.has(n) && !seen.has(n)) seen.add(n), queue.push(n);
+		const neighbors = [c - 9, c + 9, columnOf(c) > 0 ? c - 1 : -1, columnOf(c) < 8 ? c + 1 : -1];
+		for (const n of neighbors) if (inside.has(n) && !seen.has(n)) seen.add(n), queue.push(n);
 	}
 	return seen.size === cells.length;
 }

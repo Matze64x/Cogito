@@ -56,7 +56,7 @@
 			{#each stats.recent as d (d.day)}
 				<button class="col" class:chosen={d.day === shown.day} aria-label={`${dayLabel(d.day)}: ${plural(d.points, 'point')}`} aria-pressed={d.day === shown.day} onclick={() => (chosen = d.day)}>
 					<span class="barline" class:today={d.day === clock.today} style={`height: ${(d.points / max) * 100}%`}></span>
-					<!-- (only each week's first day is labelled, with its day of the month: more wouldn't fit on a phone) -->
+					<!-- (only each week's first day is labeled, with its day of the month: more wouldn't fit on a phone) -->
 					<span class="day">{weekday(d.day) === data.preferences.weekStart ? dateParts(d.day).day : ''}</span>
 				</button>
 			{/each}

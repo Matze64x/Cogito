@@ -1,5 +1,5 @@
 /**
- * A cage's dashed outline: drawn a little inside its cells, so neighbouring cages and the grid lines
+ * A cage's dashed outline: drawn a little inside its cells, so neighboring cages and the grid lines
  * stay apart. Board coordinates: cells are 100 units wide.
  */
 import { columnOf, rowOf, type Cell } from '../../games/sudoku/geometry';
@@ -16,9 +16,9 @@ export function cageOutline(cells: readonly Cell[]): string {
 		const [r, c] = [rowOf(cell), columnOf(cell)];
 		const [x0, y0] = [c * SIZE, r * SIZE];
 		// Where an edge ends: at the inset corner (the border turns here), at the cell's edge (it goes
-		// on straight into the neighbour) or beyond it (an inner corner: it meets the neighbour's edge)
+		// on straight into the neighbor) or beyond it (an inner corner: it meets the neighbor's edge)
 		const end = (along: boolean, diagonal: boolean) => (!along ? INSET : diagonal ? -INSET : 0);
-		// top edge: runs left to right; its neighbours along it are left and right
+		// top edge: runs left to right; its neighbors along it are left and right
 		if (!at(r - 1, c)) {
 			const a = end(at(r, c - 1), at(r - 1, c - 1));
 			const b = end(at(r, c + 1), at(r - 1, c + 1));

@@ -1,5 +1,5 @@
 <!--
-	A Nonogram as one SVG: the clues above the columns and left of the rows (greyed out once a line
+	A Nonogram as one SVG: the clues above the columns and left of the rows (grayed out once a line
 	matches), the cells (filled, crossed out), lines every five cells, mistakes and hint highlights.
 	It acts on the touch itself (pointer down), and a drag stays on the row or column it started in,
 	reporting each cell it reaches. Once solved, only the picture is shown (no crosses).
@@ -12,7 +12,7 @@
 
 	export interface NonogramHighlight {
 		readonly line: LineRef | null;
-		/** Cells the hint fills / crosses out (shown in the accent colour) */
+		/** Cells the hint fills / crosses out (shown in the accent color) */
 		readonly fill: readonly number[];
 		readonly empty: readonly number[];
 	}

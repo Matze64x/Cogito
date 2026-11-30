@@ -1,7 +1,7 @@
 <!--
 	A Links or Trail puzzle as one SVG: the cells (tinted by the line through them), walls, the
 	lines, the dots, mistakes and a hint's line. It acts on the touch itself (pointer down) and reports
-	every cell the finger passes, in order, one neighbour at a time.
+	every cell the finger passes, in order, one neighbor at a time.
 -->
 <script lang="ts">
 	import { stopTouchDefaults } from 'keel/ui';
@@ -30,7 +30,7 @@
 		puzzle: LinksPuzzle;
 		/** The game's name (for the board's label) */
 		name: string;
-		/** One line only (Trail): drawn in the accent colour, its dots named start-or-end free */
+		/** One line only (Trail): drawn in the accent color, its dots named start-or-end free */
 		single?: boolean;
 		lines: LinksProgress;
 		/** Cells to mark as mistakes */
@@ -38,7 +38,7 @@
 		highlight?: LinksHighlight | null;
 		/** A press on a cell */
 		onstart: (cell: number) => void;
-		/** The drag reached a neighbour of the last cell reported */
+		/** The drag reached a neighbor of the last cell reported */
 		onreach: (cell: number) => void;
 		onend: () => void;
 	} = $props();

@@ -1,7 +1,7 @@
 <!--
 	A Mines grid as one SVG: hidden cells raised, open ones with their numbers, flags, mines opened by
 	mistake (red), and once solved every mine. A tap acts by the mode (open or flag); holding a cell
-	flags it; a tap on a number whose mines are flagged opens its other neighbours. A hint marks the
+	flags it; a tap on a number whose mines are flagged opens its other neighbors. A hint marks the
 	numbers it reasons from and, at the end, the cells it decides.
 -->
 <script lang="ts">
@@ -43,7 +43,7 @@
 	const safe = $derived(new Set(highlight?.safe ?? []));
 	const mines = $derived(new Set(highlight?.mines ?? []));
 	const wrong = $derived(new Set(highlight?.wrong ?? []));
-	/** Number colours: the usual 1 blue, 2 green, 3 red… */
+	/** Number colors: the usual 1 blue, 2 green, 3 red… */
 	const NUMBER = ['', 'var(--link-1)', 'var(--link-2)', 'var(--link-0)', 'var(--link-7)', 'var(--link-8)', 'var(--link-11)', 'var(--text)', 'var(--muted)'];
 
 	function label(c: number): string {

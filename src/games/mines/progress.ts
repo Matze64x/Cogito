@@ -37,7 +37,7 @@ export function isComplete(p: MinesPuzzle, s: MinesProgress): boolean {
 	return p.mine.every((m, c) => m || s[c] === OPEN);
 }
 
-/** Opens a hidden cell (from a 0, its neighbours too); a mine is shown as a mistake */
+/** Opens a hidden cell (from a 0, its neighbors too); a mine is shown as a mistake */
 export function reveal(p: MinesPuzzle, s: MinesProgress, cell: number): MinesProgress {
 	if (s[cell] !== HIDDEN) return s;
 	if (p.mine[cell]) return s.map((v, c) => (c === cell ? BLOWN : v));
@@ -52,7 +52,7 @@ export function toggleFlag(s: MinesProgress, cell: number): MinesProgress {
 	return s.map((v, c) => (c === cell ? (v === FLAG ? HIDDEN : FLAG) : v));
 }
 
-/** On an open number with as many flags (or opened mines) around: opens its other hidden neighbours */
+/** On an open number with as many flags (or opened mines) around: opens its other hidden neighbors */
 export function chord(p: MinesPuzzle, s: MinesProgress, cell: number): MinesProgress {
 	if (s[cell] !== OPEN || p.count[cell] === 0) return s;
 	const near = around(p, cell);

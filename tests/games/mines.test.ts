@@ -96,7 +96,7 @@ describe('Mines progress and hints', () => {
 		expect(reveal(p, flagged, aMine)).toBe(flagged);
 	});
 
-	it('a number with its mines flagged opens its other neighbours', () => {
+	it('a number with its mines flagged opens its other neighbors', () => {
 		let s = emptyProgress(p);
 		const number = s.findIndex((v, c) => v === OPEN && p.count[c]! > 0 && around(p, c).some((n) => s[n] === HIDDEN && !p.mine[n]));
 		expect(number).toBeGreaterThanOrEqual(0);

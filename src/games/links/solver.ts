@@ -1,10 +1,10 @@
 /**
- * Search for Links solutions (to check that a puzzle has exactly one): every colour's line grows
+ * Search for Links solutions (to check that a puzzle has exactly one): every color's line grows
  * from both its dots, always at the end with the fewest ways on, until both halves meet and every
  * cell is used. Pruned by what no solution can have: an empty cell with fewer than two ways to
  * be passed through, a line that can't reach its dot any more, an empty area no line can pass.
  */
-import { neighbours, type LinksPuzzle } from './puzzle';
+import { neighbors, type LinksPuzzle } from './puzzle';
 
 export interface CountResult {
 	/** Solutions found, up to the limit asked for */
@@ -17,8 +17,8 @@ export interface CountResult {
 export function countSolutions(puzzle: LinksPuzzle, limit = 2, maxNodes = 200_000): CountResult {
 	const size = puzzle.width * puzzle.height;
 	const colors = puzzle.ends.length;
-	const near = Array.from({ length: size }, (_, c) => neighbours(puzzle, c));
-	/** Per cell: the colour of the line through it so far, or -1 */
+	const near = Array.from({ length: size }, (_, c) => neighbors(puzzle, c));
+	/** Per cell: the color of the line through it so far, or -1 */
 	const owner = new Array<number>(size).fill(-1);
 	const head = puzzle.ends.map(([a]) => a);
 	const target = puzzle.ends.map(([, b]) => b);
@@ -34,7 +34,7 @@ export function countSolutions(puzzle: LinksPuzzle, limit = 2, maxNodes = 200_00
 	const area = new Int32Array(size);
 	const queue = new Int32Array(size);
 
-	/** The cells a colour's line can go on to from one of its ends: empty ones, or its other end */
+	/** The cells a color's line can go on to from one of its ends: empty ones, or its other end */
 	function moves(color: number, side: number): number[] {
 		const [from, to] = side === 0 ? [head[color]!, target[color]!] : [target[color]!, head[color]!];
 		return near[from]!.filter((n) => owner[n] === -1 || n === to);
@@ -42,7 +42,7 @@ export function countSolutions(puzzle: LinksPuzzle, limit = 2, maxNodes = 200_00
 
 	/** Whether the position can still be completed, as far as the cheap checks tell */
 	function viable(): boolean {
-		// an empty cell needs two neighbours a line can come from or go to
+		// an empty cell needs two neighbors a line can come from or go to
 		for (let c = 0; c < size; c++) {
 			if (owner[c] !== -1) continue;
 			let ways = 0;
@@ -97,7 +97,7 @@ export function countSolutions(puzzle: LinksPuzzle, limit = 2, maxNodes = 200_00
 
 	function search(): boolean {
 		if (++nodes > maxNodes) return true;
-		// the line end (either end of any unfinished colour) with the fewest ways on
+		// the line end (either end of any unfinished color) with the fewest ways on
 		let best = -1;
 		let bestSide = 0;
 		let bestMoves: number[] = [];

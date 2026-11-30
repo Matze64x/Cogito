@@ -115,7 +115,7 @@ export const GUIDE: Readonly<Record<TechniqueId, TechniqueGuide>> = {
 		spot: ['Harder to see than naked subsets. Check, per house, the cells each missing digit can use, and look for three digits confined to the same three cells.'],
 	},
 	'rule-of-45-multi': {
-		summary: 'Two or three neighbouring rows (or columns) add up to 90 or 135; the rule of 45 works on them too.',
+		summary: 'Two or three neighboring rows (or columns) add up to 90 or 135; the rule of 45 works on them too.',
 		why: ['The same arithmetic as for one house: subtract the cages entirely inside the rows from 90 (or 135) to get the cells left over, or take the excess of the cages sticking out.'],
 		spot: ['When single houses give nothing, look at a band of two or three rows or columns: cages often fit a band better than a single row.'],
 	},

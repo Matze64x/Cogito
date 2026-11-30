@@ -45,7 +45,7 @@ describe('Pairs', () => {
 		expect(findHint(p, seen)!.title).toBe('A pair you’ve seen');
 	});
 
-	it('a shape that comes twice has colours of different families; Play again shuffles the cards', () => {
+	it('a shape that comes twice has colors of different families; Play again shuffles the cards', () => {
 		const families = [0, 1, 2, 0, 0, 1, 0, 1];
 		for (let seed = 0; seed < 200; seed++) {
 			const p = generatePairs(5, new Random(seed));

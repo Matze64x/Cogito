@@ -1,6 +1,6 @@
 /**
  * Hints, in order: too many bridges somewhere (compared with the solution); else an island that
- * needs certain bridges whatever happens (all it can still get, or more than its other neighbours
+ * needs certain bridges whatever happens (all it can still get, or more than its other neighbors
  * can give; bridges that would close a group off from the rest don't count as possible); else one
  * bridge of the solution.
  */
@@ -88,7 +88,7 @@ export function findHint(p: BridgesPuzzle, counts: BridgesProgress): BridgesHint
 		}
 		if (!set.size) continue;
 		const all = need === capacity;
-		const neighbours = [...rooms.values()].filter((r) => r > 0).length;
+		const neighbors = [...rooms.values()].filter((r) => r > 0).length;
 		const cut = mine.find((k) => isolating.has(k));
 		const because =
 			cut === undefined
@@ -101,8 +101,8 @@ export function findHint(p: BridgesPuzzle, counts: BridgesProgress): BridgesHint
 			nudge: `Look at ${islandName(p, i)}: it still needs ${plural(need, 'bridge')}.`,
 			explanation:
 				(all
-					? `${neighbours === 1 ? 'Its one neighbour' : `Its ${neighbours} neighbours`} can give it at most ${capacity} more: exactly what it needs, so it gets every one.`
-					: `Its neighbours can give it at most ${capacity} more (2 each at most, fewer where a neighbour is nearly done or a bridge is in the way): whichever way it goes, some are certain.`) + because,
+					? `${neighbors === 1 ? 'Its one neighbor' : `Its ${neighbors} neighbors`} can give it at most ${capacity} more: exactly what it needs, so it gets every one.`
+					: `Its neighbors can give it at most ${capacity} more (2 each at most, fewer where a neighbor is nearly done or a bridge is in the way): whichever way it goes, some are certain.`) + because,
 			result: [...set.values()].reduce((sum, n, j) => sum + n - counts[[...set.keys()][j]!]!, 0) === 1 ? 'Build the highlighted bridge.' : 'Build the highlighted bridges.',
 			tip: null,
 			island: i,

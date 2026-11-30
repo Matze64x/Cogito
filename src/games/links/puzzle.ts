@@ -1,11 +1,11 @@
 /**
  * Links and Trail share this engine: pairs of dots on a grid, each pair joined by a line through
- * neighbouring cells; the lines never cross and together fill every cell. Links has several
- * coloured pairs; Trail has one pair and walls between some cells that lines can't cross.
+ * neighboring cells; the lines never cross and together fill every cell. Links has several
+ * colored pairs; Trail has one pair and walls between some cells that lines can't cross.
  *
- * The puzzle is its solution (each colour's line). Text forms:
- * - Links: `<width>x<height>/<cells>`, row by row, one letter per cell: `a`… is the colour, upper
- *   case for a dot. A line never runs alongside itself, so the colours alone say where it goes.
+ * The puzzle is its solution (each color's line). Text forms:
+ * - Links: `<width>x<height>/<cells>`, row by row, one letter per cell: `a`… is the color, upper
+ *   case for a dot. A line never runs alongside itself, so the colors alone say where it goes.
  * - Trail: `<width>x<height>/<walls>/<start>/<moves>`: per cell a digit (1: a wall on its right,
  *   2: below it, 3: both), the first dot's cell number, then the line as moves `r` `d` `l` `u`.
  */
@@ -15,13 +15,13 @@ export interface LinksPuzzle {
 	readonly height: number;
 	/** Per cell: walls on its right (1) and below it (2) */
 	readonly walls: readonly number[];
-	/** Per colour: its line in the solution, from its first dot (`ends[color][0]`) to the other */
+	/** Per color: its line in the solution, from its first dot (`ends[color][0]`) to the other */
 	readonly paths: readonly (readonly number[])[];
-	/** Per cell: the colour of the line through it in the solution */
+	/** Per cell: the color of the line through it in the solution */
 	readonly solution: readonly number[];
-	/** Per colour: its two dots (the lower cell number first) */
+	/** Per color: its two dots (the lower cell number first) */
 	readonly ends: readonly (readonly [number, number])[];
-	/** Per cell: the colour of its dot, or -1 */
+	/** Per cell: the color of its dot, or -1 */
 	readonly dot: readonly number[];
 }
 
@@ -34,11 +34,11 @@ export const MAX_COLORS = 12;
 export const WALL_RIGHT = 1;
 export const WALL_DOWN = 2;
 
-/** For hints ("the blue line"); the board's colours are `--link-<n>` in app.css, in this order */
-export const COLOR_NAMES: readonly string[] = ['red', 'blue', 'green', 'yellow', 'orange', 'cyan', 'pink', 'purple', 'brown', 'grey', 'lime', 'teal'];
+/** For hints ("the blue line"); the board's colors are `--link-<n>` in app.css, in this order */
+export const COLOR_NAMES: readonly string[] = ['red', 'blue', 'green', 'yellow', 'orange', 'cyan', 'pink', 'purple', 'brown', 'gray', 'lime', 'teal'];
 
 /** The cells next to `c` that a line can step to (not across a wall) */
-export function neighbours(p: Grid, c: number): number[] {
+export function neighbors(p: Grid, c: number): number[] {
 	const x = c % p.width;
 	const y = Math.floor(c / p.width);
 	const wall = (cell: number, side: number) => ((p.walls?.[cell] ?? 0) & side) !== 0;
@@ -50,7 +50,7 @@ export function neighbours(p: Grid, c: number): number[] {
 	return result;
 }
 
-/** Whether a line can step from `a` to `b` (neighbours, no wall between) */
+/** Whether a line can step from `a` to `b` (neighbors, no wall between) */
 export function isAdjacent(p: Grid, a: number, b: number): boolean {
 	const d = Math.abs(a - b);
 	if (d !== p.width && !(d === 1 && Math.floor(a / p.width) === Math.floor(b / p.width))) return false;
@@ -63,7 +63,7 @@ export function cellName(p: Pick<LinksPuzzle, 'width'>, c: number): string {
 	return `R${Math.floor(c / p.width) + 1}C${(c % p.width) + 1}`;
 }
 
-/** The solution's line for a colour, from the dot `from` (default its first) */
+/** The solution's line for a color, from the dot `from` (default its first) */
 export function pathOf(p: LinksPuzzle, color: number, from?: number): readonly number[] {
 	const path = p.paths[color]!;
 	return from === undefined || from === path[0] ? path : [...path].reverse();
@@ -71,7 +71,7 @@ export function pathOf(p: LinksPuzzle, color: number, from?: number): readonly n
 
 /**
  * Builds the puzzle from its lines (and walls), or null if they don't make one: every cell on
- * exactly one line, each line through neighbouring cells, not across a wall
+ * exactly one line, each line through neighboring cells, not across a wall
  */
 export function makePuzzle(width: number, height: number, lines: readonly (readonly number[])[], walls?: readonly number[]): LinksPuzzle | null {
 	const cells = width * height;
@@ -143,21 +143,21 @@ function parseLinks(text: string): LinksPuzzle | null {
 	for (let color = 0; color < colors; color++) {
 		const dots = cells.flatMap((ch, c) => (solution[c] === color && ch !== ch.toLowerCase() ? [c] : []));
 		if (dots.length !== 2) return null;
-		// follow the colour from its first dot: each cell must have exactly one way on
+		// follow the color from its first dot: each cell must have exactly one way on
 		const [start, goal] = dots as [number, number];
 		const line = [start];
 		let previous = -1;
 		for (let current = start; current !== goal; ) {
-			const next = neighbours(grid, current).filter((n) => n !== previous && solution[n] === color);
+			const next = neighbors(grid, current).filter((n) => n !== previous && solution[n] === color);
 			if (next.length !== 1) return null;
 			previous = current;
 			current = next[0]!;
 			line.push(current);
 		}
-		// (every cell of the colour is on it, and no two cells of it touch unless they follow each other)
+		// (every cell of the color is on it, and no two cells of it touch unless they follow each other)
 		if (line.length !== solution.filter((s) => s === color).length) return null;
 		for (let i = 0; i < line.length; i++) {
-			const touching = neighbours(grid, line[i]!).filter((n) => solution[n] === color).length;
+			const touching = neighbors(grid, line[i]!).filter((n) => solution[n] === color).length;
 			if (touching > (i === 0 || i === line.length - 1 ? 1 : 2)) return null;
 		}
 		lines.push(line);
@@ -189,7 +189,7 @@ export function parseTrail(text: string): LinksPuzzle | null {
 		const line = [Number(match[4])];
 		const step = [1, width, -1, -width];
 		for (const m of match[5]!) line.push(line[line.length - 1]! + step[MOVES.indexOf(m)]!);
-		// (a move off the side of the grid shows up as a step between cells that aren't neighbours)
+		// (a move off the side of the grid shows up as a step between cells that aren't neighbors)
 		return makePuzzle(width, height, [line], walls);
 	});
 }

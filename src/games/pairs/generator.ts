@@ -11,7 +11,7 @@ const LEVELS: readonly { readonly rows: number; readonly cols: number }[] = [
 	{ rows: 6, cols: 6 },
 ];
 
-/** The colours (`--link-0…7`: red, blue, green, yellow, orange, cyan, pink, purple) by family: warm, cool, green */
+/** The colors (`--link-0…7`: red, blue, green, yellow, orange, cyan, pink, purple) by family: warm, cool, green */
 const FAMILY: readonly number[] = [0, 1, 2, 0, 0, 1, 0, 1];
 
 export const PAIRS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
@@ -21,7 +21,7 @@ export function generatePairs(level: Level, random: Random): PairsPuzzle {
 	if (!spec) throw new Error(`No such level: ${level}`);
 	const pairs = (spec.rows * spec.cols) / 2;
 	// every shape once before any comes again (at most twice: 18 pairs, 10 shapes); a shape's second
-	// colour is from another family than its first, so the two can't be mistaken for each other
+	// color is from another family than its first, so the two can't be mistaken for each other
 	const shapes = random.shuffle(Array.from({ length: SHAPES }, (_, s) => s));
 	const first = new Map<number, number>();
 	const symbols: number[] = [];

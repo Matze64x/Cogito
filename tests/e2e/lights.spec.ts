@@ -1,4 +1,4 @@
-/** Lights: a tap switches a light and its neighbours, undo, hints to the end. */
+/** Lights: a tap switches a light and its neighbors, undo, hints to the end. */
 import { expect, test } from '@playwright/test';
 import { board, card, openCard, startGame, waitForApp } from './app';
 

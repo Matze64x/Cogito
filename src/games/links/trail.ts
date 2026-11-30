@@ -6,7 +6,7 @@
  */
 import type { Level } from '../levels';
 import type { Random } from '../random';
-import { makePuzzle, neighbours, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from './puzzle';
+import { makePuzzle, neighbors, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from './puzzle';
 import { isUnique } from './solver';
 
 interface LevelSpec {
@@ -51,9 +51,9 @@ export function randomTrail(size: number, random: Random): number[] {
 		if (random.next() < 0.5) reverse(0, cells - 1);
 		const last = cells - 1;
 		const end = path[last]!;
-		const options = neighbours(grid, end).filter((n) => n !== path[last - 1]);
+		const options = neighbors(grid, end).filter((n) => n !== path[last - 1]);
 		if (!options.length) continue;
-		// join the end to a neighbour on the line; the part after that neighbour turns round
+		// join the end to a neighbor on the line; the part after that neighbor turns round
 		reverse(at[random.pick(options)]! + 1, last);
 	}
 	return path;

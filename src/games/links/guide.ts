@@ -1,7 +1,7 @@
 /** How to play Links and Trail, and a few tips (no lessons: they're the light games). */
 
 export const LINKS_RULES: readonly string[] = [
-	'Connect each pair of dots of the same colour with a line. Lines run through neighbouring cells (not diagonally) and never cross or share a cell.',
+	'Connect each pair of dots of the same color with a line. Lines run through neighboring cells (not diagonally) and never cross or share a cell.',
 	'The puzzle is solved when every pair is connected and the lines fill every cell. There is always exactly one way.',
 	'Draw a line by dragging from a dot. Drag back along a line to shorten it. Start on a line to go on from there (the rest of it goes), or drag from a dot to draw it anew. Drawing through another line cuts it (it comes back if you go back).',
 ];
@@ -13,7 +13,7 @@ export const LINKS_TIPS: readonly { readonly title: string; readonly text: strin
 ];
 
 export const TRAIL_RULES: readonly string[] = [
-	'Draw one line from one dot to the other that passes through every cell exactly once. It runs through neighbouring cells (not diagonally) and can’t cross the walls.',
+	'Draw one line from one dot to the other that passes through every cell exactly once. It runs through neighboring cells (not diagonally) and can’t cross the walls.',
 	'There is always exactly one way.',
 	'Drag from a dot to draw. Drag back along the line to shorten it; start anywhere on the line to go on from there (the rest of it goes), or drag from a dot to start again.',
 ];

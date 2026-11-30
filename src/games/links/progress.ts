@@ -1,6 +1,6 @@
 /**
- * The player's lines: per colour, the cells of its line in order, starting at one of its dots
- * (empty: not drawn). Text form: the colours' lines separated by `/`, each a comma-separated list of
+ * The player's lines: per color, the cells of its line in order, starting at one of its dots
+ * (empty: not drawn). Text form: the colors' lines separated by `/`, each a comma-separated list of
  * cell numbers (a line of a single dot is stored as not drawn).
  */
 import type { SettingDef, SettingValues } from '../settings';
@@ -37,7 +37,7 @@ export function serializeProgress(p: LinksProgress): string {
 	return p.map((line) => (line.length > 1 ? line.join(',') : '')).join('/');
 }
 
-/** Whether a line could be drawn for `color`: from one of its dots, through neighbouring cells, never twice through one, no other dot, ending at its other dot at most */
+/** Whether a line could be drawn for `color`: from one of its dots, through neighboring cells, never twice through one, no other dot, ending at its other dot at most */
 function isValidLine(puzzle: LinksPuzzle, color: number, line: Line): boolean {
 	if (!line.length) return true;
 	const [a, b] = puzzle.ends[color]!;
@@ -73,14 +73,14 @@ export function parseProgress(text: string, puzzle: LinksPuzzle): LinksProgress 
 	return lines;
 }
 
-/** Per cell: the colour of the line through it (or of its dot), else -1 */
+/** Per cell: the color of the line through it (or of its dot), else -1 */
 export function ownersOf(puzzle: LinksPuzzle, p: LinksProgress): number[] {
 	const owner = [...puzzle.dot];
 	p.forEach((line, color) => line.forEach((c) => (owner[c] = color)));
 	return owner;
 }
 
-/** Whether a colour's line joins its two dots */
+/** Whether a color's line joins its two dots */
 export function isConnected(puzzle: LinksPuzzle, line: Line, color: number): boolean {
 	if (line.length < 2) return false;
 	const [a, b] = puzzle.ends[color]!;
@@ -97,7 +97,7 @@ export function allConnected(puzzle: LinksPuzzle, p: LinksProgress): boolean {
 	return p.every((line, color) => isConnected(puzzle, line, color));
 }
 
-/** Where a colour's line leaves the solution's way (from the dot it starts at): an index into it, or -1 */
+/** Where a color's line leaves the solution's way (from the dot it starts at): an index into it, or -1 */
 export function strayIndex(puzzle: LinksPuzzle, line: Line, color: number): number {
 	if (!line.length) return -1;
 	const path = pathOf(puzzle, color, line[0]);
@@ -116,7 +116,7 @@ export function wrongCells(puzzle: LinksPuzzle, p: LinksProgress): Set<number> {
 
 // ------------------------------------------------------------------ drawing
 
-/** A line being drawn: its colour and cells so far, over the lines as they were when the stroke began */
+/** A line being drawn: its color and cells so far, over the lines as they were when the stroke began */
 export interface Stroke {
 	readonly color: number;
 	readonly line: Line;
@@ -137,8 +137,8 @@ export function startStroke(puzzle: LinksPuzzle, p: LinksProgress, cell: number)
 }
 
 /**
- * The stroke after reaching `cell` (a neighbour of its end; anything else leaves it as it is): back
- * onto its previous cell shortens it; onto its other dot joins the pair; through another colour's line
+ * The stroke after reaching `cell` (a neighbor of its end; anything else leaves it as it is): back
+ * onto its previous cell shortens it; onto its other dot joins the pair; through another color's line
  * cuts that one (it comes back if the stroke goes back again: other lines are taken from `base`).
  */
 export function extendStroke(puzzle: LinksPuzzle, stroke: Stroke, cell: number): Stroke {
@@ -164,7 +164,7 @@ export function withStroke(stroke: Stroke): LinksProgress {
 	});
 }
 
-/** Sets a colour's line (a hint's), cutting others where it crosses them */
+/** Sets a color's line (a hint's), cutting others where it crosses them */
 export function setLine(p: LinksProgress, color: number, line: Line): LinksProgress {
 	return withStroke({ color, line, base: p });
 }

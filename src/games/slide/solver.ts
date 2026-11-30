@@ -47,7 +47,7 @@ export function applyMove(at: Positions, move: Move): number[] {
  * Visits the positions next to `code` (one move away): calls `visit(next, block, to)` for each.
  * `pos` and `grid` are scratch space.
  */
-function neighbours(puzzle: Pick<SlidePuzzle, 'blocks'>, code: number, pos: Int8Array, grid: Int8Array, pow: readonly number[], visit: (next: number, block: number, to: number) => boolean | void): boolean {
+function neighbors(puzzle: Pick<SlidePuzzle, 'blocks'>, code: number, pos: Int8Array, grid: Int8Array, pow: readonly number[], visit: (next: number, block: number, to: number) => boolean | void): boolean {
 	const blocks = puzzle.blocks;
 	let rest = code;
 	for (let i = 0; i < blocks.length; i++) {
@@ -94,7 +94,7 @@ export function explore(puzzle: Pick<SlidePuzzle, 'blocks'>, start: Positions, l
 		if (queue.length > limit) return { distance: new Map(), truncated: true };
 		const code = queue[i]!;
 		if (code % SIZE === out) solved.push(code);
-		neighbours(puzzle, code, pos, grid, pow, (next) => {
+		neighbors(puzzle, code, pos, grid, pow, (next) => {
 			if (!distance.has(next)) {
 				distance.set(next, -1);
 				queue.push(next);
@@ -104,7 +104,7 @@ export function explore(puzzle: Pick<SlidePuzzle, 'blocks'>, start: Positions, l
 	for (const code of solved) distance.set(code, 0);
 	for (let i = 0; i < solved.length; i++) {
 		const d = distance.get(solved[i]!)! + 1;
-		neighbours(puzzle, solved[i]!, pos, grid, pow, (next) => {
+		neighbors(puzzle, solved[i]!, pos, grid, pow, (next) => {
 			if (distance.get(next) === -1) {
 				distance.set(next, d);
 				solved.push(next);
@@ -128,7 +128,7 @@ export function bestMove(puzzle: Pick<SlidePuzzle, 'blocks'>, at: Positions): { 
 		const next: number[] = [];
 		for (const code of layer) {
 			const via = first.get(code)!;
-			const hit = neighbours(puzzle, code, pos, grid, pow, (to, block, position) => {
+			const hit = neighbors(puzzle, code, pos, grid, pow, (to, block, position) => {
 				if (first.has(to)) return false;
 				const move = via < 0 ? block * 8 + position : via;
 				first.set(to, move);

@@ -1,10 +1,10 @@
 /**
- * Mines: a grid with hidden mines. Opening a cell shows how many of its eight neighbours are mines;
+ * Mines: a grid with hidden mines. Opening a cell shows how many of its eight neighbors are mines;
  * open every safe cell. Every puzzle can be solved by reasoning alone from its opening area (no
  * guessing).
  *
  * Text form: `<width>x<height>/<start>/<cells>`: the cell the game opens at, then row by row `.` safe
- * or `*` a mine. The start and its neighbours are always safe.
+ * or `*` a mine. The start and its neighbors are always safe.
  */
 
 export interface MinesPuzzle {
@@ -12,7 +12,7 @@ export interface MinesPuzzle {
 	readonly height: number;
 	readonly start: number;
 	readonly mine: readonly boolean[];
-	/** Per cell: how many neighbours are mines */
+	/** Per cell: how many neighbors are mines */
 	readonly count: readonly number[];
 	readonly mines: number;
 }

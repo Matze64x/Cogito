@@ -25,7 +25,7 @@ export function findHint(puzzle: SlidePuzzle, p: SlideProgress): SlideHint | nul
 	return {
 		title: 'The next move',
 		technique: null,
-		nudge: `From here it takes ${plural(best.moves, 'move')} at the fewest. Work backwards: what blocks the marked block’s way, and what blocks that?`,
+		nudge: `From here it takes ${plural(best.moves, 'move')} at the fewest. Work backward: what blocks the marked block’s way, and what blocks that?`,
 		explanation: block === 0 ? 'The marked block itself moves next.' : 'The highlighted block moves next.',
 		result: `Slide it ${way} as shown.`,
 		tip: null,

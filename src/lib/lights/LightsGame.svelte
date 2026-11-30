@@ -151,7 +151,7 @@
 				<button class="primary tool" aria-label="Hint" title="Hint" disabled={hint !== null} onclick={requestHint}><ToolIcon name="hint" /></button>
 			</div>
 			{#if !hint}
-				<p class="tip muted" aria-live="polite">{progress.taps ? plural(progress.taps, 'tap') : 'Tap a light: it and its neighbours switch. Turn them all on.'}</p>
+				<p class="tip muted" aria-live="polite">{progress.taps ? plural(progress.taps, 'tap') : 'Tap a light: it and its neighbors switch. Turn them all on.'}</p>
 			{/if}
 		{/if}
 	{/snippet}

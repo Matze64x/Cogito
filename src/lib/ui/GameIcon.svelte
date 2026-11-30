@@ -1,6 +1,6 @@
 <!--
 	A small picture of each game (and of the random game: a die), so the menu can be scanned without
-	reading. Lines in the text colour, the telling detail in the accent; sized by the surrounding CSS.
+	reading. Lines in the text color, the telling detail in the accent; sized by the surrounding CSS.
 -->
 <script lang="ts">
 	import type { GameKind } from '../../games/catalog';

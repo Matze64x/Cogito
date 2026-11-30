@@ -2,8 +2,8 @@
  * Pairs: cards face down in a grid, each symbol on exactly two of them. Turn two at a time; a pair
  * stays face up, two different ones turn back. Find every pair.
  *
- * A symbol is a shape (0–9) in a colour (0–7). Text form: `<rows>x<cols>/<cards>`, row by row, two
- * digits per card: its shape, then its colour.
+ * A symbol is a shape (0–9) in a color (0–7). Text form: `<rows>x<cols>/<cards>`, row by row, two
+ * digits per card: its shape, then its color.
  */
 
 export const SHAPES = 10;
@@ -13,7 +13,7 @@ export const SHAPE_NAMES: readonly string[] = ['circle', 'square', 'triangle', '
 export interface PairsPuzzle {
 	readonly rows: number;
 	readonly cols: number;
-	/** Per card: its symbol (shape + colour × SHAPES) */
+	/** Per card: its symbol (shape + color × SHAPES) */
 	readonly cards: readonly number[];
 }
 

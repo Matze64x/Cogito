@@ -65,7 +65,7 @@
 				</ul>
 			</details>
 		{/if}
-		<p class="hint">You can undo the import afterwards.</p>
+		<p class="hint">You can undo the import afterward.</p>
 		<div class="buttons">
 			<button onclick={onclose}>Cancel</button>
 			<!-- svelte-ignore a11y_autofocus -->

@@ -4,7 +4,7 @@ import { board, card, openCard, startGame, waitForApp } from './app';
 
 const cell = (page: Page, row: number, column: number) => board(page).getByRole('gridcell', { name: new RegExp(`^${row},${column}: `) });
 
-async function centre(page: Page, row: number, column: number) {
+async function center(page: Page, row: number, column: number) {
 	const box = (await cell(page, row, column).boundingBox())!;
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
@@ -30,8 +30,8 @@ test('a Nonogram: tap to fill and clear, cross out, drag along a row as one move
 	await page.getByRole('button', { name: 'Fill', exact: true }).click();
 
 	// a drag along row 2 fills it; one undo takes the whole drag back
-	const from = await centre(page, 2, 1);
-	const to = await centre(page, 2, 5);
+	const from = await center(page, 2, 1);
+	const to = await center(page, 2, 5);
 	await page.mouse.move(from.x, from.y);
 	await page.mouse.down();
 	await page.mouse.move(to.x, to.y + 30, { steps: 8 }); // (a little off the row: the drag stays on it)

@@ -56,7 +56,7 @@ export interface GenerateOptions {
 	readonly attempts?: number;
 }
 
-/** A random picture: noise, mirrored left to right, smoothed once (each cell takes its neighbourhood's majority) */
+/** A random picture: noise, mirrored left to right, smoothed once (each cell takes its neighborhood's majority) */
 function picture(size: number, random: Random): boolean[] {
 	const density = 0.5 + random.next() * 0.12;
 	const noise = new Array<boolean>(size * size);

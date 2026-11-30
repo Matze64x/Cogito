@@ -85,13 +85,13 @@ describe('file format', () => {
 	it('still loads data written for another catalog: unknown lessons and settings are dropped, new settings get defaults', () => {
 		const text = serializeCogito(completeLesson(setSetting(addNamed(EMPTY_DATA, 'x', T), 'killer', 'notes', 'manual', T), 'sudoku', 'x-wing', T))
 			.replace('"lesson": "x-wing"', '"lesson": "gone-technique"')
-			.replace('{"mistakes": "conflicts", "notes": "manual"}', '{"notes": "manual", "colour": "red"}');
+			.replace('{"mistakes": "conflicts", "notes": "manual"}', '{"notes": "manual", "color": "red"}');
 		const parsed = parseCogito(text);
 		expect(parsed.ok).toBe(true);
 		if (!parsed.ok) return;
 		expect(parsed.data.lessons).toEqual([]);
 		expect(settingsOf(parsed.data, 'killer')).toEqual({ mistakes: 'conflicts', notes: 'manual' });
-		expect(parsed.warnings.map((w) => w.path).sort()).toEqual(['lessons[0].lesson', 'settings[0].values.colour']);
+		expect(parsed.warnings.map((w) => w.path).sort()).toEqual(['lessons[0].lesson', 'settings[0].values.color']);
 	});
 
 	it('reports problems with their location', () => {

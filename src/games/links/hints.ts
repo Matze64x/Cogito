@@ -21,12 +21,12 @@ export interface LinksHint {
 	readonly keep: Line;
 }
 
-const name = (color: number) => COLOR_NAMES[color] ?? `colour ${color + 1}`;
+const name = (color: number) => COLOR_NAMES[color] ?? `color ${color + 1}`;
 /** "the blue line", or with a single line (Trail) just "the line" */
 const theLine = (puzzle: LinksPuzzle, color: number) => (puzzle.ends.length === 1 ? 'the line' : `the ${name(color)} line`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The solution's line for a colour, from the dot the player's line starts at (if any) */
+/** The solution's line for a color, from the dot the player's line starts at (if any) */
 function solutionLine(puzzle: LinksPuzzle, p: LinksProgress, color: number): readonly number[] {
 	return pathOf(puzzle, color, p[color]![0]);
 }

@@ -1,6 +1,6 @@
 :root {
-	/* Cogito's colours (user 2026-11-27): the icon's ink #11121a and "soft purple" #9a5cf5 as the
-	   accent, with greys tinted toward the ink. Light mode uses a darker purple, so white text on it
+	/* Cogito's colors (user 2026-11-27): the icon's ink #11121a and "soft purple" #9a5cf5 as the
+	   accent, with grays tinted toward the ink. Light mode uses a darker purple, so white text on it
 	   and purple text on white stay readable (4.5:1). */
 	--bg: #f5f4f9;
 	--surface: #ffffff;
@@ -37,7 +37,7 @@
 	/* Lights: a light that is on */
 	--lit: #ffd54a;
 	--lit-edge: #e0a800;
-	/* Links: the lines' colours (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
+	/* Links: the lines' colors (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
 	--link-0: #e5484d;
 	--link-1: #3b82f6;
 	--link-2: #22a55a;

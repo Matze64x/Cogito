@@ -76,7 +76,7 @@ def c4_thin(bg, fg, ac):
     return tile(bg, c_arc(fg, r=160, w=36, open_deg=50) + f'<path d="{star(262, 256, 112, 0.15)}" fill="{ac}"/>')
 
 # --- round 5: D, the spark kept clear of the C, in different shapes -------------------------------
-# A spark shape takes (cx, cy, r, colour) and returns SVG
+# A spark shape takes (cx, cy, r, color) and returns SVG
 def sh_classic(cx, cy, r, c):
     return f'<path d="{star(cx, cy, r, 0.16)}" fill="{c}"/>'
 
@@ -117,12 +117,12 @@ ROUND5 = [
     ('d5rounded', 'C. Rounded tips', 'Same shape, the points slightly rounded: friendlier.', d_variant(sh_rounded)),
     ('d5soft', 'D. Soft sparkle', 'Fuller, softer curves.', d_variant(sh_soft)),
     ('d5eight', 'E. Eight points', 'A long four-point star over a short one: a glint.', d_variant(sh_eight)),
-    ('d5burst', 'F. Burst', 'Rays around an empty centre: a flash of insight.', d_variant(sh_burst)),
+    ('d5burst', 'F. Burst', 'Rays around an empty center: a flash of insight.', d_variant(sh_burst)),
     ('d5twinkle', 'G. Twinkle', 'Plump, rounded arms: a twinkle of light.', d_variant(sh_twinkle)),
 ]
 
 def scaled(draw, factor):
-    # the whole composition scaled about its own centre (its content spans about x 57–454, y 60–457)
+    # the whole composition scaled about its own center (its content spans about x 57–454, y 60–457)
     def out(bg, fg, ac):
         svg = draw(bg, fg, ac)
         head, rest = svg.split('/>', 1)
@@ -206,7 +206,7 @@ def knot(bg, fg, ac):
     return tile(bg, f'<path d="{left}" fill="none" stroke="{fg}" stroke-width="48" stroke-linecap="round"/><path d="{right}" fill="none" stroke="{ac}" stroke-width="48" stroke-linecap="round"/>')
 
 def die(bg, fg, ac):
-    # a die, slightly turned, centre pip lit: "games"
+    # a die, slightly turned, center pip lit: "games"
     pips = [(196, 196), (316, 196), (256, 256), (196, 316), (316, 316)]
     body = f'<rect x="136" y="136" width="240" height="240" rx="52" fill="{fg}"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="24" fill="{ac if (x, y) == (256, 256) else bg}"/>' for x, y in pips)
     return tile(bg, f'<g transform="rotate(-12 256 256)">{body}</g>')
@@ -218,7 +218,7 @@ def blocks(bg, fg, ac):
                     f'<g transform="rotate(14 330 150)"><rect x="268" y="76" width="124" height="124" rx="30" fill="{ac}"/></g>')
 
 def maze(bg, fg, ac):
-    # a round maze with its centre lit: finding the way
+    # a round maze with its center lit: finding the way
     return tile(bg, f'<path d="M256 96A160 160 0 1 1 112 186" fill="none" stroke="{fg}" stroke-width="34" stroke-linecap="round"/>'
                     f'<path d="M256 166A90 90 0 1 0 344 236" fill="none" stroke="{fg}" stroke-width="34" stroke-linecap="round"/>'
                     f'<circle cx="256" cy="256" r="30" fill="{ac}"/>')
@@ -233,9 +233,9 @@ CONCEPTS = [
     ('cspark', 'C with a spark', 'Round 1’s C, now with a spark instead of a game cell.', c_spark),
     ('cdot', 'C with a dot', 'The C as a pure monogram, its end lit.', c_dot),
     ('knot', 'Endless loop', 'Thinking in circles until it clicks; half lit.', knot),
-    ('die', 'Die', 'Says "games" directly; the centre pip lit.', die),
+    ('die', 'Die', 'Says "games" directly; the center pip lit.', die),
     ('blocks', 'Coming together', 'Blocks, the last one dropping into place.', blocks),
-    ('maze', 'Maze', 'A round maze with its centre lit: finding the way.', maze),
+    ('maze', 'Maze', 'A round maze with its center lit: finding the way.', maze),
 ]
 
 out = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cogito icon drafts</title>',
@@ -253,9 +253,9 @@ h1{margin:0 0 4px}h2{margin:0;font-size:18px}.muted{color:#5b6270}
 .phone svg{width:58px;height:58px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 </style>''',
        '<h1>Cogito: icon drafts</h1><p class="muted">Generic marks for puzzles, thinking and games (no particular game), in the indigo scheme: each on an ink tile and on an indigo tile. Sizes: 120 px, home screen 60 px, 32 px and the 16 px browser tab. Round 1 is in <code>round1/</code>.</p>',
-       '<h2 style="margin-top:20px">Round 7: colours (C at 112 %, ink tile)</h2>']
-def colour_section():
-    out.append('<p class="muted">Accent (the large spark, and the app’s highlight colour) on the ink tile:</p><div class="row">')
+       '<h2 style="margin-top:20px">Round 7: colors (C at 112 %, ink tile)</h2>']
+def color_section():
+    out.append('<p class="muted">Accent (the large spark, and the app’s highlight color) on the ink tile:</p><div class="row">')
     for ac, name in ACCENTS:
         svg = C112(INK, WHITE, ac)
         open(f'c7-{ac[1:]}.svg', 'w').write(svg)
@@ -265,7 +265,7 @@ def colour_section():
         svg = C112(bg, WHITE, '#8f60ff')
         out.append(f'<div class="card" style="padding:10px"><div class="row" style="margin:0"><div class="big">{svg}</div><div class="home">{svg}</div><div class="small">{svg}</div></div><div class="label"><b>{name}</b> <code>{bg}</code></div></div>')
     out.append('</div><div class="phone">' + ''.join(f'<div>{C112(INK, WHITE, ac)}<span>{n}</span></div>' for ac, n in ACCENTS) + ''.join(f'<div>{C112(bg, WHITE, "#8f60ff")}<span>{n}</span></div>' for bg, n in TILES[1:]) + '</div>')
-colour_section()
+color_section()
 out.append('<h2 style="margin-top:28px">Round 6: C at different sizes</h2><div class="grid">')
 def section(items):
   for key, title, text, fn in items:

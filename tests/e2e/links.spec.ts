@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { board, card, openCard, startGame, waitForApp } from './app';
 
-/** The dots: 0-based row and column, and colour */
+/** The dots: 0-based row and column, and color */
 async function dots(page: Page) {
 	const labels = await board(page).getByRole('gridcell').evaluateAll((cells) => cells.map((c) => c.getAttribute('aria-label') ?? ''));
 	return labels.map((label) => {
@@ -19,7 +19,7 @@ test('Links: drag a line from a dot, undo it, hints to the end', async ({ page }
 	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(await overflow()).toBeLessThanOrEqual(0);
 
-	// a drag from a dot to a free neighbouring cell draws a line: one move to undo
+	// a drag from a dot to a free neighboring cell draws a line: one move to undo
 	const all = await dots(page);
 	const taken = new Set(all.map((d) => `${d.row},${d.column}`));
 	const size = 6;

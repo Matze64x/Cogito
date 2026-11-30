@@ -1,5 +1,5 @@
 /**
- * Lights: a square of lights, some on. Tapping a light switches it and its four neighbours (up,
+ * Lights: a square of lights, some on. Tapping a light switches it and its four neighbors (up,
  * down, left, right); turn every light on (user 2026-11-29: all lit is the nicer goal). Only sizes where every pattern has exactly one set of
  * lights to tap are used (3, 6, 7, 8 and 10: on 4×4, 5×5 or 9×9 several sets do the same), so the
  * puzzle has one solution, and the order of the taps doesn't matter.
@@ -15,7 +15,7 @@ export interface LightsPuzzle {
 	readonly lights: readonly boolean[];
 }
 
-/** The cells a tap on `c` switches: itself and its neighbours */
+/** The cells a tap on `c` switches: itself and its neighbors */
 export function reach(size: number, c: number): number[] {
 	const x = c % size;
 	const y = Math.floor(c / size);

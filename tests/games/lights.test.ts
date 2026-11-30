@@ -6,7 +6,7 @@ import { parsePuzzle, reach, serializePuzzle, SIZES, solve, tap } from '../../sr
 import { Random } from '../../src/games/random';
 
 describe('Lights', () => {
-	it('a tap switches the light and its neighbours, twice undoes it', () => {
+	it('a tap switches the light and its neighbors, twice undoes it', () => {
 		expect(reach(3, 4).sort()).toEqual([1, 3, 4, 5, 7]);
 		expect(reach(3, 0).sort()).toEqual([0, 1, 3]);
 		const off = new Array<boolean>(9).fill(false);

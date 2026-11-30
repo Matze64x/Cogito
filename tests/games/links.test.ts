@@ -13,7 +13,7 @@ import {
 	type LinksProgress,
 	type Stroke,
 } from '../../src/games/links/progress';
-import { makePuzzle, neighbours, parsePuzzle, parseTrail, pathOf, serializePuzzle, serializeTrail, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../src/games/links/puzzle';
+import { makePuzzle, neighbors, parsePuzzle, parseTrail, pathOf, serializePuzzle, serializeTrail, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../src/games/links/puzzle';
 import { generateTrail, randomTrail, TRAIL_LEVELS } from '../../src/games/links/trail';
 import { countSolutions } from '../../src/games/links/solver';
 import { Random } from '../../src/games/random';
@@ -29,7 +29,7 @@ function bruteForce(p: LinksPuzzle, limit: number): number {
 			return;
 		}
 		const target = p.ends[color]![1];
-		for (const n of neighbours(p, at)) {
+		for (const n of neighbors(p, at)) {
 			if (n === target) grow(color + 1, color + 1 < p.ends.length ? p.ends[color + 1]![0] : -1);
 			else if (owner[n] === -1) {
 				owner[n] = color;
@@ -66,7 +66,7 @@ const SMALL = puzzleFrom(4, [
 ]);
 
 describe('Links puzzles', () => {
-	it('round-trips the text form and finds each line from the colours alone', () => {
+	it('round-trips the text form and finds each line from the colors alone', () => {
 		expect(SMALL).not.toBeNull();
 		const text = serializePuzzle(SMALL);
 		expect(text).toBe('4x4/AaaaBbbacCbaCBbA');
@@ -137,7 +137,7 @@ describe('Links lines', () => {
 		expect(later[1]).toEqual([4, 5]);
 	});
 
-	it('never runs through another colour’s dot, and only steps to neighbours', () => {
+	it('never runs through another color’s dot, and only steps to neighbors', () => {
 		const p = drag(SMALL, emptyProgress(SMALL), [4, 8, 9]);
 		expect(p[1]).toEqual([4, 8]);
 		expect(drag(SMALL, emptyProgress(SMALL), [4, 6])[1]).toEqual([]);
@@ -186,8 +186,8 @@ describe('Links hints', () => {
 		const puzzle = generateLinks(1, new Random(3));
 		const [a] = puzzle.ends[0]!;
 		const path = pathOf(puzzle, 0);
-		// a step off the solution's way, if there is a free neighbour to step to
-		const off = neighbours(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
+		// a step off the solution's way, if there is a free neighbor to step to
+		const off = neighbors(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
 		if (off === undefined) return;
 		const p = drag(puzzle, emptyProgress(puzzle), [a, path[1]!, off]);
 		expect(wrongCells(puzzle, p)).toEqual(new Set([off]));
@@ -219,7 +219,7 @@ describe('Trail', () => {
 		const stroke = startStroke(SNAKE, emptyProgress(SNAKE), 0)!;
 		expect(extendStroke(SNAKE, stroke, 4)).toBe(stroke);
 		expect(extendStroke(SNAKE, stroke, 1).line).toEqual([0, 1]);
-		expect(neighbours(SNAKE, 5)).toEqual([6, 4]);
+		expect(neighbors(SNAKE, 5)).toEqual([6, 4]);
 	});
 
 	it('a random line passes every cell once', () => {
@@ -274,7 +274,7 @@ describe('Trail', () => {
 		expect(hints).toBeGreaterThan(2);
 		// a wrong turn is cut back
 		const path = pathOf(puzzle, 0);
-		const off = neighbours(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
+		const off = neighbors(puzzle, path[1]!).find((n) => n !== path[0] && n !== path[2] && puzzle.dot[n] === -1);
 		if (off === undefined) return;
 		const wrong = drag(puzzle, emptyProgress(puzzle), [path[0]!, path[1]!, off]);
 		const fix = findHint(puzzle, wrong)!;

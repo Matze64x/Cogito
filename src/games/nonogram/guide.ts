@@ -20,7 +20,7 @@ export const NONOGRAM_GUIDE: Readonly<Record<TechniqueId, TechniqueGuide>> = {
 	'finished-line': {
 		summary: 'Once a line’s filled cells match its clue, every other cell in it is empty.',
 		why: ['Each block of the clue is already there, so no further cell can be filled without making a block too long or adding one too many.'],
-		spot: ['Clues whose line is done are greyed out. Cross out their remaining cells: those crosses help the lines across.'],
+		spot: ['Clues whose line is done are grayed out. Cross out their remaining cells: those crosses help the lines across.'],
 	},
 	overlap: {
 		summary: 'Push a line’s blocks all the way to one end, then to the other: where a block covers the same cells both times, they’re filled.',

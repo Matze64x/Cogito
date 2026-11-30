@@ -1,5 +1,5 @@
 /**
- * Making Lights puzzles: taps at random cells, played backwards from all lights on. The taps are
+ * Making Lights puzzles: taps at random cells, played backward from all lights on. The taps are
  * the one solution (the sizes used have only one), so their number is the fewest taps it takes.
  */
 import type { Level } from '../levels';

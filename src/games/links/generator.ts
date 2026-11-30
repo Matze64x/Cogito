@@ -1,16 +1,16 @@
 /**
- * Making Links puzzles: every cell starts as its own little line; neighbouring line ends are joined
- * at random (never so that a line runs alongside itself) until the level's number of colours is
+ * Making Links puzzles: every cell starts as its own little line; neighboring line ends are joined
+ * at random (never so that a line runs alongside itself) until the level's number of colors is
  * left. The search then makes sure the dots allow no other way to fill the grid.
  */
 import type { Level } from '../levels';
 import type { Random } from '../random';
-import { makePuzzle, neighbours, type LinksPuzzle } from './puzzle';
+import { makePuzzle, neighbors, type LinksPuzzle } from './puzzle';
 import { isUnique } from './solver';
 
 interface LevelSpec {
 	readonly size: number;
-	/** How many colours (fewer: longer lines, harder) */
+	/** How many colors (fewer: longer lines, harder) */
 	readonly colors: readonly [min: number, max: number];
 }
 
@@ -34,19 +34,19 @@ function specOf(level: Level): LevelSpec {
 	return spec;
 }
 
-/** Shortest line allowed (two neighbouring dots would be no puzzle at all) */
+/** Shortest line allowed (two neighboring dots would be no puzzle at all) */
 const MIN_LENGTH = 3;
 
 /**
  * A random cover of the grid by `colors` lines (one more is fine) that never run alongside
  * themselves, or null if this try got stuck. Lines are first walked out from the cells with the
- * fewest free neighbours (so no cell is left stranded), then neighbouring line ends are joined
+ * fewest free neighbors (so no cell is left stranded), then neighboring line ends are joined
  * until few enough lines are left. (Exported for tests.)
  */
 export function randomLines(size: number, colors: number, random: Random): number[][] | null {
 	const cells = size * size;
 	const grid = { width: size, height: size };
-	const near = Array.from({ length: cells }, (_, c) => neighbours(grid, c));
+	const near = Array.from({ length: cells }, (_, c) => neighbors(grid, c));
 	/** Lines by id (null once joined into another); each cell's line id (-1: free) */
 	const lines: (number[] | null)[] = [];
 	const lineOf = new Array<number>(cells).fill(-1);
@@ -55,7 +55,7 @@ export function randomLines(size: number, colors: number, random: Random): numbe
 	/** Whether line `id` can take cell `c` at its end `end`: no other cell of the line touches it */
 	const canTake = (id: number, c: number, end: number) => near[c]!.every((n) => n === end || lineOf[n] !== id);
 
-	// walk lines out, a little shorter than the target, starting where the fewest neighbours are free
+	// walk lines out, a little shorter than the target, starting where the fewest neighbors are free
 	const length = Math.max(MIN_LENGTH, Math.round((cells / colors) * (0.5 + random.next() * 0.4)));
 	for (;;) {
 		const open = Array.from({ length: cells }, (_, c) => c).filter(free);
@@ -83,7 +83,7 @@ export function randomLines(size: number, colors: number, random: Random): numbe
 	}
 	const endsOf = (l: readonly number[]) => (l.length === 1 ? [l[0]!] : [l[0]!, l[l.length - 1]!]);
 
-	/** Moves one end cell of some line to a neighbouring line's end (false if none can) */
+	/** Moves one end cell of some line to a neighboring line's end (false if none can) */
 	function steal(): boolean {
 		const moves: { aId: number; bId: number; y: number }[] = [];
 		lines.forEach((a, aId) => {
@@ -132,7 +132,7 @@ export function randomLines(size: number, colors: number, random: Random): numbe
 			}
 		});
 		if (!joins.length) {
-			// stuck: a line end takes the neighbouring end cell of a longer line, to shuffle the ends around
+			// stuck: a line end takes the neighboring end cell of a longer line, to shuffle the ends around
 			if (++steals > 200 || !steal()) break;
 			continue;
 		}
@@ -157,7 +157,7 @@ export interface GenerateOptions {
 
 /**
  * A puzzle of the level: the first unique one found. Each uniqueness check gets a modest node budget
- * (an undecided one is just skipped); past the time budget an extra colour is allowed, which makes
+ * (an undecided one is just skipped); past the time budget an extra color is allowed, which makes
  * covers and unique puzzles far easier to find, so it ends soon even on a slow phone.
  */
 export function generateLinks(level: Level, random: Random, { budgetMs = 3000, attempts = 1_000_000 }: GenerateOptions = {}): LinksPuzzle {
@@ -168,7 +168,7 @@ export function generateLinks(level: Level, random: Random, { budgetMs = 3000, a
 		const [min, max] = spec.colors;
 		const lines = randomLines(spec.size, min + random.int(max - min + 1) + (late ? 1 : 0), random);
 		if (!lines) continue;
-		// (shuffled colours, so the first colour isn't always the top left line)
+		// (shuffled colors, so the first color isn't always the top left line)
 		const puzzle = makePuzzle(spec.size, spec.size, random.shuffle(lines));
 		if (puzzle && isUnique(puzzle, 50_000)) return puzzle;
 	}
