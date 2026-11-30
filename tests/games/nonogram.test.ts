@@ -119,6 +119,21 @@ describe('puzzles', () => {
 		expect(solveLogically(easy, 1).solved).toBe(true);
 	}, 30_000);
 
+	it("aren't dull at the easy levels: few full or empty lines, and some Overlap steps", () => {
+		for (const [level, overlaps] of [
+			[1, 1],
+			[2, 4],
+		] as const) {
+			for (let seed = 1; seed <= 10; seed++) {
+				const { puzzle } = generateNonogram(level, new Random(seed));
+				const { rows, columns } = cluesOf(puzzle);
+				const dull = [...rows, ...columns].filter((c) => c.length === 0 || (c.length === 1 && c[0] === puzzle.width));
+				expect(dull.length).toBeLessThanOrEqual(Math.floor(puzzle.width / 4));
+				expect(solveLogically(puzzle, 1).uses.get('overlap') ?? 0).toBeGreaterThanOrEqual(overlaps);
+			}
+		}
+	}, 30_000);
+
 	it('makes the same puzzle from the same seed', () => {
 		const options = { budgetMs: Infinity, attempts: 2 };
 		expect(generateNonogram(4, new Random(3), options).puzzle).toEqual(generateNonogram(4, new Random(3), options).puzzle);

@@ -7,7 +7,7 @@ import type { Level } from '../levels';
 import type { Random } from '../random';
 import { UNKNOWN } from './line';
 import { solveLogically, type SolveResult } from './logic';
-import type { NonogramPuzzle } from './puzzle';
+import { cluesOf, type NonogramPuzzle } from './puzzle';
 import { techniqueById, type TechniqueId, type Tier } from './techniques';
 
 interface LevelSpec {
@@ -17,6 +17,8 @@ interface LevelSpec {
 	readonly maxTier: Tier;
 	readonly tier: Tier;
 	readonly steps: number;
+	/** Steps of Overlap it needs at least (levels without the second group: else most are full and empty lines) */
+	readonly overlaps?: number;
 }
 
 /**
@@ -26,8 +28,8 @@ interface LevelSpec {
  * to the time budget to find (attempts aren't the limit).
  */
 const LEVELS: readonly LevelSpec[] = [
-	{ size: 5, maxTier: 1, tier: 1, steps: 0 },
-	{ size: 8, maxTier: 1, tier: 1, steps: 0 },
+	{ size: 5, maxTier: 1, tier: 1, steps: 0, overlaps: 1 },
+	{ size: 8, maxTier: 1, tier: 1, steps: 0, overlaps: 4 },
 	{ size: 10, maxTier: 2, tier: 2, steps: 1 },
 	{ size: 10, maxTier: 2, tier: 2, steps: 10 },
 	{ size: 12, maxTier: 2, tier: 2, steps: 12 },
@@ -83,10 +85,21 @@ function picture(size: number, random: Random): boolean[] {
 	});
 }
 
-function quality(result: SolveResult, target: LevelSpec): number {
+/** How many full or empty lines a picture may have: more make a dull puzzle (whole rows of 8, the columns following) */
+const maxDull = (size: number) => Math.floor(size / 4);
+
+/** Full and empty lines (clue = the whole line, or nothing) */
+function dullLines(puzzle: NonogramPuzzle): number {
+	const { rows, columns } = cluesOf(puzzle);
+	return [...rows, ...columns].filter((clue) => clue.length === 0 || (clue.length === 1 && clue[0] === puzzle.width)).length;
+}
+
+/** How well a solvable puzzle fits the level: the tier and its steps first, then how far it is from dull (0: not at all) */
+function quality(puzzle: NonogramPuzzle, result: SolveResult, target: LevelSpec): number {
 	let steps = 0;
 	for (const [technique, n] of result.uses) if (techniqueById(technique).tier >= target.tier) steps += n;
-	return Math.min(result.tier, target.tier) * 100 + Math.min(steps, target.steps);
+	const dull = Math.max(0, dullLines(puzzle) - maxDull(target.size)) + Math.max(0, (target.overlaps ?? 0) - (result.uses.get('overlap') ?? 0));
+	return (Math.min(result.tier, target.tier) * 100 + Math.min(steps, target.steps)) * 1000 - dull;
 }
 
 export interface Generated {
@@ -98,7 +111,7 @@ export interface Generated {
 export function generateNonogram(level: Level, random: Random, { budgetMs = 3000, attempts = 5000 }: GenerateOptions = {}, allowed?: ReadonlySet<TechniqueId>): Generated {
 	const target = specOf(level);
 	const { size } = target;
-	const goal = target.tier * 100 + target.steps;
+	const goal = (target.tier * 100 + target.steps) * 1000;
 	let best: Generated | null = null;
 	let bestQuality = -1;
 	const deadline = Date.now() + budgetMs;
@@ -110,7 +123,7 @@ export function generateNonogram(level: Level, random: Random, { budgetMs = 3000
 			const puzzle: NonogramPuzzle = { width: size, height: size, solution: [...solution] };
 			const result = solveLogically(puzzle, target.maxTier, allowed);
 			if (result.solved) {
-				const q = quality(result, target);
+				const q = quality(puzzle, result, target);
 				if (q > bestQuality) [best, bestQuality] = [{ puzzle, tier: result.tier }, q];
 				break;
 			}
