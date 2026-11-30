@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { backToMenu, continueButton, enterDigit, fileAction, filled, openCard, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
-const PUBLISHED = 'http://localhost:5298/Cogito/';
+const PUBLISHED = 'http://localhost:5431/Cogito/';
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
 test('the installed app works offline, with its data', async ({ page, context }) => {
