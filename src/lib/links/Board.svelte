@@ -4,7 +4,7 @@
 	every cell the finger passes, in order, one neighbour at a time.
 -->
 <script lang="ts">
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 	import type { Line, LinksProgress } from '../../games/links/progress';
 	import { COLOR_NAMES, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../games/links/puzzle';
 

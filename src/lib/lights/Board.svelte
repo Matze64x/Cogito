@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import type { LightsPuzzle } from '../../games/lights/puzzle';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	export interface LightsHighlight {
 		readonly needed: readonly number[];

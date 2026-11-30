@@ -4,7 +4,7 @@
 	tapped again (tapping another digit locks that one instead).
 -->
 <script lang="ts">
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 	import { DIGITS, type Digit } from '../../games/sudoku/geometry';
 
 	let {

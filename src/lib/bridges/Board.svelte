@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { bridgesAt, type BridgesPuzzle } from '../../games/bridges/puzzle';
 	import type { BridgesProgress } from '../../games/bridges/progress';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	export interface BridgesHighlight {
 		readonly island: number | null;

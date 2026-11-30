@@ -5,7 +5,7 @@
 	reporting each cell it reaches. Once solved, only the picture is shown (no crosses).
 -->
 <script lang="ts">
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 	import { EMPTY, FILLED, type CellState } from '../../games/nonogram/line';
 	import { lineDone } from '../../games/nonogram/progress';
 	import { cluesOf, lineCells, type LineRef, type NonogramPuzzle } from '../../games/nonogram/puzzle';

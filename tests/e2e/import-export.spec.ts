@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { backToMenu, card, closeSettings, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { EMPTY_DATA, hashText, serializeCogito, serializeWithoutGames } from '../../src/core';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
@@ -265,6 +266,54 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
+});
+
+/** The workspace's keys in IndexedDB (not the puzzle stock's or phone sync's), with their values */
+async function stored(page: Page): Promise<Record<string, unknown>> {
+	return page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const s = db.transaction('keyval').objectStore('keyval');
+		const read = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve) => (r.onsuccess = () => resolve(r.result)));
+		const [keys, values] = await Promise.all([read(s.getAllKeys()), read(s.getAll())]);
+		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('cogito-') && !k.includes('stock') && !k.startsWith('cogito-sync')));
+	});
+}
+
+// The keys are on the users' devices: a typo in the workspace's options would read as lost data.
+test('data stored under the literal keys (head, games, before import, a base) loads, and saves go back to them', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	const text = fixtureText();
+	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
+	const withoutGames = text.replace(/\n\t"games": \[\n[\s\S]*?\n\t\],\n/, '\n\t"games": [],\n');
+	const games = Object.fromEntries(lines.map((l) => [`cogito-game-v2:${JSON.parse(l).id}`, l]));
+	expect(Object.keys(games).length).toBe(2);
+	await store(page, {
+		'cogito-workspace-v2': { withoutGames, fileName: 'seeded.json', revision: 5 },
+		...games,
+		'cogito-before-import-v2': { working: serializeCogito(EMPTY_DATA), fileName: null },
+		'cogito-base-v1:peer-1': { text, hash: hashText(text), previous: null },
+	});
+	await page.reload();
+	await expectImported(page);
+	const settings = await openSettings(page);
+	await expect(settings).toContainText('Last file: seeded.json');
+	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeVisible();
+	await closeSettings(page);
+	// the base is read (it's found, parses and its hash matches)
+	const baseHash = await page.evaluate(() =>
+		(window as never as { __cogitoTest: { workspace: { transact(peer: string, change: (w: unknown, b: { hash: string } | null) => unknown): Promise<string | null> } } }).__cogitoTest.workspace.transact('peer-1', (working, base) => ({ working, base, value: base?.hash ?? null })),
+	);
+	expect(baseHash).toBe(hashText(text));
+
+	// undoing the import brings back the snapshot before it: everything goes, under the same keys
+	await fileAction(page, 'Undo import');
+	await expectEmpty(page);
+	const after = await stored(page);
+	expect(Object.keys(after).sort()).toEqual(['cogito-base-v1:peer-1', 'cogito-workspace-v2']);
+	expect(after['cogito-workspace-v2']).toEqual({ withoutGames: serializeWithoutGames(EMPTY_DATA), fileName: null, revision: 6 });
+	await page.reload();
+	await expectEmpty(page);
 });
 
 test('data stored by the app before games had their own keys is taken over, and stored the new way', async ({ page }) => {

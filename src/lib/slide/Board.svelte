@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { occupancy, rangeOf, SIZE, type Positions, type SlidePuzzle } from '../../games/slide/puzzle';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	export interface SlideHighlight {
 		readonly block: number;

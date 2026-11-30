@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { FOUND, UP, type CardState } from '../../games/pairs/progress';
 	import { colorOf, shapeOf, SHAPE_NAMES, type PairsPuzzle } from '../../games/pairs/puzzle';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	let {
 		puzzle,

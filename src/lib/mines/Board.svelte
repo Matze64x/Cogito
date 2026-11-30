@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { BLOWN, FLAG, HIDDEN, OPEN, type MinesProgress } from '../../games/mines/progress';
 	import type { MinesPuzzle } from '../../games/mines/puzzle';
-	import { stopTouchDefaults } from '../ui/touch';
+	import { stopTouchDefaults } from 'keel/ui';
 
 	export interface MinesHighlight {
 		readonly from: readonly number[];
