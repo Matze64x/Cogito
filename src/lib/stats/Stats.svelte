@@ -1,13 +1,14 @@
 <!--
 	Statistics: how much one has trained. Points (by difficulty, `GameInfo.points`) today, this week
 	and in total, the streak of days with points, points per day for the last four weeks, and the
-	puzzles solved per game and level.
+	puzzles solved per game and level with their median time and minutes per point (to tell what a
+	level is worth: points ≈ minutes).
 -->
 <script lang="ts">
 	import { dateParts, statistics, weekday, type CivilDate, type CogitoData } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { clock } from '../clock.svelte';
-	import { levelText, plural } from '../display';
+	import { duration, plural } from '../display';
 	import PageBar from '../ui/PageBar.svelte';
 
 	let { data, onexit }: { data: CogitoData; onexit: () => void } = $props();
@@ -70,13 +71,21 @@
 		<h3>Per game</h3>
 		{#if stats.levels.length}
 			<table>
-				<thead><tr><th>Game</th><th>Worth</th><th class="num">Solved</th><th class="num">Points</th></tr></thead>
+				<thead><tr><th>Game</th><th class="num">Worth</th><th class="num">Solved</th><th class="num">Points</th><th class="num">Time</th><th class="num">Min/pt</th></tr></thead>
 				<tbody>
 					{#each stats.levels as l (`${l.kind}/${l.level}`)}
-						<tr><td>{gameInfo(l.kind).name}</td><td>{levelText(l.level)}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td></tr>
+						<tr>
+							<td>{gameInfo(l.kind).name}</td><td class="num">{l.level}</td><td class="num">{l.puzzles}</td><td class="num">{l.points}</td>
+							{#if l.medianSeconds === null}
+								<td class="num muted">–</td><td class="num muted">–</td>
+							{:else}
+								<td class="num">{duration(l.medianSeconds)}</td><td class="num">{(l.medianSeconds / 60 / l.level).toFixed(1)}</td>
+							{/if}
+						</tr>
 					{/each}
 				</tbody>
 			</table>
+			<p class="muted note">Time: the median time played per puzzle (puzzles played again not counted). Min/pt: its minutes per point.</p>
 		{:else}
 			<p class="muted">Nothing solved yet.</p>
 		{/if}
@@ -195,5 +204,9 @@
 	.num {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.note {
+		margin: 0.5rem 0 0;
 	}
 </style>

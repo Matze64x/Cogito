@@ -63,7 +63,7 @@ export function randomEdit(data: CogitoData, seed: number): CogitoData {
 	const r = random.next();
 	const game = data.games.length ? random.pick(data.games) : null;
 	if (!game || r < 0.25) return addGame(data, randomNew(random), now).data;
-	if (r < 0.6) return updateGame(data, game.id, { progress: randomMove(game, random) }, now);
+	if (r < 0.6) return updateGame(data, game.id, { progress: randomMove(game, random), played: random.int(121) }, now);
 	if (r < 0.7) return updateGame(data, game.id, { finished: now, hints: game.hints + random.int(2) }, now);
 	if (r < 0.82) return deleteGame(data, game.id);
 	const kind = random.pick(['sudoku', 'killer'] as const);

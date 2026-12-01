@@ -12,7 +12,7 @@ import { isLevel } from '../games/levels';
 import { gameInfo, type GameKind, type Level } from '../games/catalog';
 import { isUtcSeconds, type UtcSeconds } from './dates';
 import { newId, type Id } from './ids';
-import { compareGames, compareLessons, compareSettings, isCount, isDayStart, isLessonDone, isWeekStart, settingsOf, type CogitoData, type Game, type Preferences } from './model';
+import { compareGames, compareLessons, compareSettings, isCount, MAX_COUNT, MAX_GAP, isDayStart, isLessonDone, isWeekStart, settingsOf, type CogitoData, type Game, type Preferences } from './model';
 
 export class EditError extends Error {}
 
@@ -36,18 +36,25 @@ export function addGame(data: CogitoData, game: NewGame, now: UtcSeconds): { dat
 	if (!info.isValidPuzzle(game.puzzle) || !info.isValidProgress(game.progress, game.puzzle)) throw new EditError('Invalid puzzle');
 	const id = newId(new Set(data.games.map((g) => g.id)));
 	// (field by field: whatever else the caller's object carries stays out of the data)
-	const added: Game = { id, kind: game.kind, level: game.level, puzzle: game.puzzle, progress: game.progress, hints: 0, started: now, finished: null, edited: now };
+	const added: Game = { id, kind: game.kind, level: game.level, puzzle: game.puzzle, progress: game.progress, hints: 0, seconds: 0, started: now, finished: null, edited: now };
 	return { data: { ...data, games: [...data.games, added].sort(compareGames) }, id };
 }
 
-export type GameChanges = Partial<Pick<Game, 'progress' | 'hints' | 'finished'>>;
+export type GameChanges = Partial<Pick<Game, 'progress' | 'hints' | 'finished'>> & {
+	/** Seconds played since the last change (added to `seconds` while the game is measured and unsolved) */
+	readonly played?: number;
+};
 
 /** Changes a game's progress, hints or finish */
 export function updateGame(data: CogitoData, id: Id, changes: GameChanges, now: UtcSeconds): CogitoData {
 	const index = data.games.findIndex((g) => g.id === id);
 	if (index === -1) throw new EditError('This game no longer exists.');
 	const game = data.games[index]!;
-	const next: Game = { ...game, progress: changes.progress ?? game.progress, hints: changes.hints ?? game.hints, finished: changes.finished === undefined ? game.finished : changes.finished };
+	const played = changes.played ?? 0;
+	if (!isCount(played) || played > MAX_GAP) throw new EditError('Invalid time played');
+	// (time counts only while the game is measured and not yet solved)
+	const seconds = game.seconds !== null && game.finished === null ? Math.min(game.seconds + played, MAX_COUNT) : game.seconds;
+	const next: Game = { ...game, progress: changes.progress ?? game.progress, hints: changes.hints ?? game.hints, seconds, finished: changes.finished === undefined ? game.finished : changes.finished };
 	if (next.progress === game.progress && next.hints === game.hints && next.finished === game.finished) return data;
 	if (!isCount(next.hints)) throw new EditError('Invalid count');
 	if (next.finished !== null && !isUtcSeconds(next.finished)) throw new EditError('Invalid time');

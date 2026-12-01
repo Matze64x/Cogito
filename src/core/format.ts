@@ -3,13 +3,13 @@
  * devices send each other when they sync.
  *
  * {
- * 	"version": 4,
+ * 	"version": 5,
  * 	"preferences": {"dayStart": 240, "weekStart": 1, "edited": "2026-11-27T09:00:00Z"},
  * 	"settings": [
  * 		{"kind": "killer", "values": {"mistakes": "off", "notes": "manual"}, "edited": "2026-11-27T10:00:00Z"}
  * 	],
  * 	"games": [
- * 		{"id": "…", "kind": "sudoku", "level": 1, "puzzle": "…", "progress": "…", "hints": 1, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
+ * 		{"id": "…", "kind": "sudoku", "level": 1, "puzzle": "…", "progress": "…", "hints": 1, "seconds": 312, "started": "2026-11-27T10:00:00Z", "finished": null, "edited": "2026-11-27T10:05:12Z"}
  * 	],
  * 	"lessons": [
  * 		{"kind": "sudoku", "lesson": "hidden-single", "completed": "2026-11-27T11:00:00Z"}
@@ -23,8 +23,9 @@
  * declares (or an option it no longer offers) and a lesson it no longer has are dropped with a
  * warning, and a setting it newly declares gets its default. Stored data then still loads.
  * Older versions aren't read (while the app is being developed, the format changes freely), except
- * format 3, whose levels were difficulty ranks (1, 2, …): they're read as the points the game now
- * gives that rank (format 4, user 2026-11-29: points ≈ minutes). Drop that when convenient.
+ * format 4 (games without `seconds`: read as not measured, null) and format 3, whose levels were
+ * difficulty ranks (1, 2, …): they're read as the points the game now gives that rank (format 4,
+ * user 2026-11-29: points ≈ minutes), also without seconds. Drop those when convenient.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
 import { isLevel, MAX_LEVEL, OLD_LEVEL_NAMES } from '../games/levels';
@@ -48,8 +49,9 @@ import {
 	type Preferences,
 } from './model';
 
-export const FORMAT_VERSION = 4;
-/** The older format still read (levels as ranks) */
+export const FORMAT_VERSION = 5;
+/** The older formats still read: without games' seconds, and also with levels as ranks */
+const NO_SECONDS_VERSION = 4;
 const RANKS_VERSION = 3;
 
 export interface Issue {
@@ -64,7 +66,7 @@ export type ParseResult =
 
 const PREFERENCES_KEYS = ['dayStart', 'weekStart', 'edited'];
 const SETTINGS_KEYS = ['kind', 'values', 'edited'];
-const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'started', 'finished', 'edited'];
+const GAME_KEYS = ['id', 'kind', 'level', 'puzzle', 'progress', 'hints', 'seconds', 'started', 'finished', 'edited'];
 const LESSON_KEYS = ['kind', 'lesson', 'completed'];
 const TIMESTAMP_FORMAT = `timestamp (expected YYYY-MM-DDTHH:MM:SSZ, years ${MIN_YEAR}–${MAX_YEAR})`;
 
@@ -180,6 +182,8 @@ class Parser {
 
 	/** Format 3: levels are ranks (1 = a game's easiest), written as numbers or the old names */
 	ranks = false;
+	/** Formats 3 and 4: games have no seconds (read as not measured) */
+	noSeconds = false;
 
 	/** A level the game offers (the points it's worth) */
 	level(value: unknown, offered: readonly Level[], path: string): Level | null {
@@ -204,6 +208,8 @@ class Parser {
 		const puzzle = this.string(object, 'puzzle', path);
 		const progress = this.string(object, 'progress', path);
 		const hints = this.count(object, 'hints', path);
+		// (undefined: not read; null: not measured)
+		const seconds = this.noSeconds || object['seconds'] === null ? null : (this.count(object, 'seconds', path) ?? undefined);
 		const started = this.timestamp(object, 'started', path);
 		const finished = object['finished'] === null ? null : this.timestamp(object, 'finished', path);
 		const edited = this.timestamp(object, 'edited', path);
@@ -218,9 +224,9 @@ class Parser {
 		if (puzzle !== null && !validPuzzle) this.error(join(path, 'puzzle'), `Not a valid ${info.name} puzzle`);
 		const validProgress = validPuzzle && progress !== null && info.isValidProgress(progress, puzzle);
 		if (validPuzzle && progress !== null && !validProgress) this.error(join(path, 'progress'), 'Not valid progress for this puzzle');
-		if (id === null || level === null || !validProgress || hints === null || started === null || edited === null) return null;
+		if (id === null || level === null || !validProgress || hints === null || seconds === undefined || started === null || edited === null) return null;
 		if (finished === null && object['finished'] !== null) return null;
-		return { id, kind, level, puzzle: puzzle!, progress: progress!, hints, started, finished, edited };
+		return { id, kind, level, puzzle: puzzle!, progress: progress!, hints, seconds, started, finished, edited };
 	}
 }
 
@@ -241,7 +247,8 @@ export function parseCogito(content: string): ParseResult {
 	}
 	const version = root['version'];
 	p.ranks = version === RANKS_VERSION;
-	if (version !== FORMAT_VERSION && !p.ranks) {
+	p.noSeconds = p.ranks || version === NO_SECONDS_VERSION;
+	if (version !== FORMAT_VERSION && !p.noSeconds) {
 		p.error(
 			'version',
 			typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION
@@ -291,6 +298,7 @@ export function gameToJson(g: Game): string {
 			puzzle: g.puzzle,
 			progress: g.progress,
 			hints: g.hints,
+			seconds: g.seconds,
 			started: formatTimestamp(g.started),
 			finished: g.finished === null ? null : formatTimestamp(g.finished),
 			edited: formatTimestamp(g.edited),

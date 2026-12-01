@@ -1,7 +1,7 @@
 /** Points and statistics: per day (following the day start), week, total and streaks. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addDays, addGame, civilDate, dayOf, EMPTY_DATA, setPreferences, startOfWeek, statistics, today, updateGame, weekday, type CivilDate, type CogitoData, type UtcSeconds } from '../../src/core';
-import type { Level } from '../../src/games/catalog';
+import { addDays, addGame, civilDate, dayOf, EMPTY_DATA, median, replays, setPreferences, startOfWeek, statistics, today, updateGame, weekday, type CivilDate, type CogitoData, type UtcSeconds } from '../../src/core';
+import { gameInfo, type Level } from '../../src/games/catalog';
 import { KILLER, START, SUDOKU } from './random-data';
 
 /** Local time as UTC seconds */
@@ -72,6 +72,35 @@ describe('statistics', () => {
 		const late = setPreferences(data, { dayStart: 240 }, local(2026, 11, 27));
 		expect(statistics(late, '2026-11-27' as CivilDate).today).toBe(0);
 		expect(statistics(late, '2026-11-27' as CivilDate).recent.at(-2)!.points).toBe(4);
+	});
+});
+
+describe('time played', () => {
+	/** A Lights game (quick to make) solved after moves taking these seconds */
+	function timed(data: CogitoData, seed: number, moves: readonly number[]): CogitoData {
+		const level = gameInfo('lights').levels[0]!;
+		const made = gameInfo('lights').generate(level, seed);
+		const t = local(2026, 11, 30);
+		const added = addGame(data, { kind: 'lights', level, puzzle: made.puzzle, progress: made.progress }, t);
+		let d = added.data;
+		moves.forEach((played, i) => (d = updateGame(d, added.id, { hints: i + 1, played, ...(i === moves.length - 1 ? { finished: t } : {}) }, t)));
+		return d;
+	}
+
+	it('gives each level the median of its solved puzzles, without replays and unmeasured games', () => {
+		let data = timed(EMPTY_DATA, 1, [60, 60]); // 120 s
+		data = timed(data, 2, [100, 120, 80]); // 300 s
+		data = timed(data, 3, [30, 60]); // 90 s
+		// Play again of the first puzzle: faster, not counted
+		data = timed(data, 1, [10]);
+		// started before times were kept
+		const old = timed(EMPTY_DATA, 4, [120]).games[0]!;
+		data = { ...data, games: [...data.games, { ...old, seconds: null }] };
+		const level = statistics(data, '2026-11-30' as CivilDate).levels.find((l) => l.kind === 'lights')!;
+		expect(level).toMatchObject({ puzzles: 5, timed: 3, medianSeconds: 120 });
+		expect(replays(data.games).size).toBe(1);
+		expect(median([3, 1, 2, 10])).toBe(2.5);
+		expect(median([])).toBe(null);
 	});
 });
 

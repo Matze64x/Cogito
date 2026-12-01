@@ -7,9 +7,10 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
+	import { pointsOf, settingsOf, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { levelText } from '../display';
+	import { savePlay } from '../play';
 	import { has, type Cell, type Digit } from '../../games/sudoku/geometry';
 	import { applyHint, findHint, type Hint } from '../../games/sudoku/hints';
 	import { cellValues, conflicts, digitCounts, enterDigit, erase, fillNotes, isComplete, parseProgress, serializeProgress, setNote, shownNotes, type SudokuProgress, sudokuSettings, toggleNote, wrongCells } from '../../games/sudoku/progress';
@@ -107,7 +108,7 @@
 		saving++;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Play', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
+			() => savePlay(workspace, id, changes, finish),
 		).finally(() => saving--);
 	}
 

@@ -5,13 +5,14 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { pointsOf, updateGame, type Game, type GameChanges } from '../../core';
+	import { pointsOf, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { applyHint, findHint, type PairsHint } from '../../games/pairs/hints';
 	import { isComplete, isFresh, parseProgress, seeAll, serializeProgress, turn, type PairsProgress } from '../../games/pairs/progress';
 	import { parsePuzzle } from '../../games/pairs/puzzle';
 	import { attempt, notices } from 'keel/ui';
 	import { levelText, plural } from '../display';
+	import { savePlay } from '../play';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
@@ -92,7 +93,7 @@
 		saving++;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Play', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
+			() => savePlay(workspace, id, changes, finish),
 		).finally(() => saving--);
 	}
 

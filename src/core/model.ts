@@ -18,6 +18,13 @@ export interface Game {
 	readonly progress: string;
 	/** Hints asked for */
 	readonly hints: number;
+	/**
+	 * Time spent playing, in seconds: the gaps between moves, each counted up to `MAX_GAP` (a puzzle
+	 * left open adds little); null if not measured (started before times were kept). Never shown
+	 * while playing; the statistics use it to tell how long a level takes (user 2026-12-01: to find
+	 * out what each game is worth in points).
+	 */
+	readonly seconds: number | null;
 	readonly started: UtcSeconds;
 	/** When it was solved; null while in progress */
 	readonly finished: UtcSeconds | null;
@@ -77,7 +84,10 @@ export interface CogitoData {
 
 export const EMPTY_DATA: CogitoData = Object.freeze({ preferences: DEFAULT_PREFERENCES, settings: Object.freeze([]), games: Object.freeze([]), lessons: Object.freeze([]) });
 
-/** Hints are counted up to this */
+/** The longest gap between two moves that counts in full as playing time (seconds) */
+export const MAX_GAP = 120;
+
+/** Hints and seconds are counted up to this */
 export const MAX_COUNT = 1_000_000_000;
 
 export function isCount(value: number): boolean {

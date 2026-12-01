@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { pointsOf, settingsOf, updateGame, type Game, type GameChanges } from '../../core';
+	import { pointsOf, settingsOf, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { NONOGRAM_GUIDE } from '../../games/nonogram/guide';
 	import { applyHint, findHint, type NonogramHint } from '../../games/nonogram/hints';
@@ -15,6 +15,7 @@
 	import { techniqueById, type TechniqueId } from '../../games/nonogram/techniques';
 	import { attempt, Modal, notices } from 'keel/ui';
 	import { levelText } from '../display';
+	import { savePlay } from '../play';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
@@ -90,7 +91,7 @@
 		saving++;
 		void attempt(
 			(text) => notices.error(text),
-			() => workspace.edit('Play', (d, t) => (d.games.some((g) => g.id === id) ? updateGame(d, id, finish ? { ...changes, finished: t } : changes, t) : d), { undoable: false }),
+			() => savePlay(workspace, id, changes, finish),
 		).finally(() => saving--);
 	}
 

@@ -1,11 +1,12 @@
 /**
  * Statistics: points collected by solving puzzles (each game says how many a level is worth,
  * `GameInfo.points`), per day, week and in total, and the streak of days with points. Days follow
- * the data's preferences (when a day starts, which day a week starts on).
+ * the data's preferences (when a day starts, which day a week starts on). And how long each level
+ * takes (the median time played, `Game.seconds`), to tell what a game is worth in points.
  */
 import { GAMES, type GameKind, type Level } from '../games/catalog';
 import { addDays, daysBetween, dayOf, startOfWeek, type CivilDate } from './dates';
-import type { CogitoData, Game } from './model';
+import { compareGames, type CogitoData, type Game } from './model';
 
 /** The points a game brought: its level's points once solved, else none */
 export function pointsOf(game: Game): number {
@@ -23,6 +24,30 @@ export interface LevelTotal {
 	readonly level: Level;
 	readonly puzzles: number;
 	readonly points: number;
+	/** The solved puzzles whose time counts: measured, and not a replay (a puzzle played again goes faster) */
+	readonly timed: number;
+	/** Their median time played in seconds; null without any */
+	readonly medianSeconds: number | null;
+}
+
+/** The middle value (the mean of the two middle ones for an even count); null for none */
+export function median(values: readonly number[]): number | null {
+	if (values.length === 0) return null;
+	const sorted = [...values].sort((a, b) => a - b);
+	const mid = sorted.length >> 1;
+	return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/** Games that replay an earlier game's puzzle (Play again), by id */
+export function replays(games: readonly Game[]): Set<Game['id']> {
+	const seen = new Set<string>();
+	const result = new Set<Game['id']>();
+	for (const g of [...games].sort(compareGames)) {
+		const key = `${g.kind}/${g.puzzle}`;
+		if (seen.has(key)) result.add(g.id);
+		else seen.add(key);
+	}
+	return result;
 }
 
 export interface Statistics {
@@ -73,10 +98,12 @@ export function statistics(data: CogitoData, today: CivilDate, days = 28): Stati
 		const day = addDays(today, i - days + 1);
 		return byDay.get(day) ?? { day, points: 0, puzzles: 0 };
 	});
+	const replayed = replays(data.games);
 	const levels = GAMES.flatMap((info) =>
 		info.levels.map((level) => {
 			const solved = data.games.filter((g) => g.kind === info.kind && g.level === level && g.finished !== null);
-			return { kind: info.kind, level, puzzles: solved.length, points: solved.reduce((s, g) => s + pointsOf(g), 0) };
+			const times = solved.flatMap((g) => (g.seconds === null || replayed.has(g.id) ? [] : [g.seconds]));
+			return { kind: info.kind, level, puzzles: solved.length, points: solved.reduce((s, g) => s + pointsOf(g), 0), timed: times.length, medianSeconds: median(times) };
 		}),
 	).filter((l) => l.puzzles > 0);
 	const solved = data.games.filter((g) => g.finished !== null);

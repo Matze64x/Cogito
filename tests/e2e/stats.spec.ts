@@ -1,7 +1,7 @@
 /** Statistics: points from solved puzzles on the menu and the statistics page; the day settings. */
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { fileAction, openSettings, waitForApp } from './app';
+import { backToMenu, enterDigit, fileAction, openSettings, startGame, waitForApp } from './app';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
@@ -26,7 +26,8 @@ test('points from solved puzzles show on the menu and in the statistics', async 
 	await expect(tiles).toContainText('0 today');
 	await expect(tiles).toContainText('4 in total');
 	const table = page.getByRole('region', { name: 'Per game' });
-	await expect(table.getByRole('row', { name: /Sudoku 4 points 1 4/ })).toBeVisible();
+	// its time (5:12) and minutes per point (5.2 / 4)
+	await expect(table.getByRole('row', { name: /Sudoku 4 1 4 5:12 1\.3/ })).toBeVisible();
 	// the chart: today is shown below it; tapping a day shows that one
 	const chart = page.getByRole('region', { name: 'Points per day' });
 	await expect(chart).toContainText('Today: 0 points, 0 puzzles');
@@ -47,4 +48,24 @@ test('the day and week start are set in Settings and come with the data', async 
 	await page.reload();
 	const again = await openSettings(page);
 	await expect(again.getByLabel('Week starts on')).toHaveValue('7');
+});
+
+test('the time between moves counts as played, up to two minutes each', async ({ page }) => {
+	await page.clock.install();
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Sudoku');
+	const seconds = () => page.evaluate(() => (window as unknown as { __cogitoTest: { workspace: { data: { games: { seconds: number | null }[] } } } }).__cogitoTest.workspace.data.games.at(-1)!.seconds);
+	// (the clock also runs on by itself while the test taps: a few seconds more)
+	await page.clock.runFor(20_000);
+	await enterDigit(page);
+	await expect.poll(seconds).toBeGreaterThanOrEqual(20);
+	const first = (await seconds())!;
+	expect(first).toBeLessThan(30);
+	// a puzzle left open adds two minutes at most
+	await page.clock.runFor(600_000);
+	await enterDigit(page);
+	await expect.poll(seconds).toBeGreaterThanOrEqual(first + 120);
+	expect(await seconds()).toBeLessThan(first + 130);
+	await backToMenu(page);
 });

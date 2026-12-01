@@ -9,9 +9,13 @@
 	when there's too little room; everything else keeps its size. `.tools` is the row of tool icons.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
+	import { startClock } from '../play';
 
 	let { top, board, controls }: { top: Snippet; board: Snippet; controls: Snippet } = $props();
+
+	// (the time until a game's first move counts as played: see play.ts)
+	onMount(startClock);
 </script>
 
 <div class="screen">

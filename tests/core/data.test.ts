@@ -38,8 +38,26 @@ describe('edits', () => {
 	it('keeps only the record’s own fields, and refuses an invalid finishing time', () => {
 		const extra = { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START, junk: 1 } as Parameters<typeof addGame>[1];
 		const { data, id } = addGame(EMPTY_DATA, extra, T);
-		expect(Object.keys(data.games[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'puzzle', 'started']);
+		expect(Object.keys(data.games[0]!).sort()).toEqual(['edited', 'finished', 'hints', 'id', 'kind', 'level', 'progress', 'puzzle', 'seconds', 'started']);
 		expect(() => updateGame(data, id, { finished: 1.5 as UtcSeconds }, T)).toThrow();
+	});
+
+	it('adds the time played to a measured game until it is solved', () => {
+		const { data, id } = addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, T);
+		expect(data.games[0]!.seconds).toBe(0);
+		const played = updateGame(updateGame(data, id, { hints: 1, played: 30 }, at(30)), id, { hints: 2, played: 120 }, at(200));
+		expect(played.games[0]!.seconds).toBe(150);
+		// (a change that changes nothing else adds no time)
+		expect(updateGame(played, id, { hints: 2, played: 5 }, at(205))).toBe(played);
+		expect(() => updateGame(played, id, { hints: 3, played: 121 }, at(300))).toThrow();
+		expect(() => updateGame(played, id, { hints: 3, played: 1.5 }, at(300))).toThrow();
+		// the finishing change counts, later ones (a hint count arriving late) don't
+		const solved = updateGame(played, id, { finished: at(210), played: 10 }, at(210));
+		expect(solved.games[0]!.seconds).toBe(160);
+		expect(updateGame(solved, id, { hints: 3, played: 10 }, at(220)).games[0]!.seconds).toBe(160);
+		// not measured (started before times were kept): stays so
+		const old = { ...data, games: [{ ...data.games[0]!, seconds: null }] };
+		expect(updateGame(old, id, { hints: 1, played: 30 }, at(30)).games[0]!.seconds).toBe(null);
 	});
 
 	it('refuses invalid games and progress', () => {
@@ -107,8 +125,13 @@ describe('file format', () => {
 		// (points the game doesn't offer (any more) are kept: the table may change between versions)
 		expect(parseCogito(text.replace('"level": 4', '"level": 9')).ok).toBe(true);
 		expect(broken('"level": 4', '"level": 4.5')).toEqual(['games[0].level']);
-		// (format 3 had ranks, and before that names: read as the points the rank gives now)
-		const v3 = text.replace('"version": 4', '"version": 3');
+		// (format 4 had no seconds: not measured; format 3 had ranks, and before that names: read as
+		// the points the rank gives now)
+		const v4 = text.replace('"version": 5', '"version": 4').replace(/"seconds": \d+, /, '');
+		const old = parseCogito(v4);
+		expect(old.ok && old.data.games[0]!.seconds).toBe(null);
+		expect(parseCogito(text.replace('"version": 5', '"version": 4')).ok).toBe(true);
+		const v3 = v4.replace('"version": 4', '"version": 3');
 		const ranked = parseCogito(v3.replace('"level": 4', '"level": 2'));
 		expect(ranked.ok && ranked.data.games[0]!.level).toBe(6);
 		const named = parseCogito(v3.replace('"level": 4', '"level": "hard"'));
@@ -116,8 +139,11 @@ describe('file format', () => {
 		expect(parseCogito(v3.replace('"level": 4', '"level": 9')).ok).toBe(false);
 		expect(broken(`"puzzle": "${SUDOKU}"`, `"puzzle": "${SUDOKU.replace(/\d/, '0')}"`)).toEqual(['games[0].puzzle']);
 		expect(broken('"hints": 1', '"hints": 0.5')).toEqual(['games[0].hints']);
-		expect(broken('"version": 4', '"version": 5')).toEqual(['version']);
-		expect(broken('"version": 4', '"version": 2')).toEqual(['version']);
+		expect(broken('"seconds": 0', '"seconds": -1')).toEqual(['games[0].seconds']);
+		expect(broken('"seconds": 0, ', '')).toEqual(['games[0].seconds']);
+		expect(parseCogito(text.replace('"seconds": 0', '"seconds": null')).ok).toBe(true);
+		expect(broken('"version": 5', '"version": 6')).toEqual(['version']);
+		expect(broken('"version": 5', '"version": 2')).toEqual(['version']);
 		expect(broken('"dayStart": 0', '"dayStart": 45')).toEqual(['preferences.dayStart']);
 		expect(parseCogito('not json').ok).toBe(false);
 	});
