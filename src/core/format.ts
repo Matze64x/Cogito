@@ -22,10 +22,11 @@
  * catalog (`games/catalog.ts`) declares may change between app versions, so a setting it no longer
  * declares (or an option it no longer offers) and a lesson it no longer has are dropped with a
  * warning, and a setting it newly declares gets its default. Stored data then still loads.
- * Older versions aren't read (while the app is being developed, the format changes freely), except
- * format 4 (games without `seconds`: read as not measured, null) and format 3, whose levels were
- * difficulty ranks (1, 2, …): they're read as the points the game now gives that rank (format 4,
- * user 2026-11-29: points ≈ minutes), also without seconds. Drop those when convenient.
+ * Older formats people's devices may still hold are read and converted (the app is in use: a format
+ * change must never make stored data unreadable): format 4 (games without `seconds`: read as not
+ * measured, null) and format 3, whose levels were difficulty ranks (1, 2, …): they're read as the
+ * points the game now gives that rank (format 4, user 2026-11-29: points ≈ minutes), also without
+ * seconds.
  */
 import { gameInfo, isGameKind, type GameKind, type Level } from '../games/catalog';
 import { isLevel, MAX_LEVEL, OLD_LEVEL_NAMES } from '../games/levels';
