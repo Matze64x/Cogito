@@ -5,7 +5,8 @@
 -->
 <script lang="ts">
 	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, Modal, Segmented } from 'keel/ui';
+	import { attempt, Modal, notices, Segmented } from 'keel/ui';
+	import { log } from 'keel/log';
 	import { dataLocation, isDesktop } from 'keel/desktop';
 	import { files } from './desktop';
 	import { settings } from './settings.svelte';
@@ -155,6 +156,11 @@
 				</div>
 			{/if}
 		{/if}
+		<!-- (log.copy() right in the tap: Safari allows the clipboard only then) -->
+		<div class="row">
+			<button type="button" onclick={async () => ((await log.copy()) ? notices.info('Log copied. Paste it into a message.') : notices.error('Can’t copy the log here.'))}>Copy log</button>
+			<span class="muted status">What the app did lately, for a bug report.</span>
+		</div>
 		<div class="buttons"><button type="button" class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
