@@ -80,7 +80,8 @@ describe('time played', () => {
 	function timed(data: CogitoData, seed: number, moves: readonly number[]): CogitoData {
 		const level = gameInfo('lights').levels[0]!;
 		const made = gameInfo('lights').generate(level, seed);
-		const t = local(2026, 11, 30);
+		// (each game starts later than the ones before: the earlier of two with the same puzzle is the original)
+		const t = (local(2026, 11, 30) + 600 * data.games.length) as UtcSeconds;
 		const added = addGame(data, { kind: 'lights', level, puzzle: made.puzzle, progress: made.progress }, t);
 		let d = added.data;
 		moves.forEach((played, i) => (d = updateGame(d, added.id, { hints: i + 1, played, ...(i === moves.length - 1 ? { finished: t } : {}) }, t)));
@@ -99,6 +100,7 @@ describe('time played', () => {
 		const level = statistics(data, '2026-11-30' as CivilDate).levels.find((l) => l.kind === 'lights')!;
 		expect(level).toMatchObject({ puzzles: 5, timed: 3, medianSeconds: 120 });
 		expect(replays(data.games).size).toBe(1);
+		expect(new Set(data.games.slice(0, 3).map((g) => g.puzzle)).size).toBe(3);
 		expect(median([3, 1, 2, 10])).toBe(2.5);
 		expect(median([])).toBe(null);
 	});
