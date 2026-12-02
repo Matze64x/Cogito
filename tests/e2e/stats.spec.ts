@@ -33,7 +33,7 @@ test('points from solved puzzles show on the menu and in the statistics', async 
 	await expect(chart).toContainText('Today: 0 points, 0 puzzles');
 	await chart.getByRole('button').first().click();
 	await expect(chart).not.toContainText('Today:');
-	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Games' }).click();
 	await expect(summary).toBeVisible();
 });
 

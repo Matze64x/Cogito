@@ -9,9 +9,8 @@
 	import { gameInfo } from '../../games/catalog';
 	import { clock } from '../clock.svelte';
 	import { duration, plural } from '../display';
-	import PageBar from '../ui/PageBar.svelte';
 
-	let { data, onexit }: { data: CogitoData; onexit: () => void } = $props();
+	let { data }: { data: CogitoData } = $props();
 
 	const stats = $derived(statistics(data, clock.today));
 	const max = $derived(Math.max(1, ...stats.recent.map((d) => d.points)));
@@ -26,7 +25,8 @@
 </script>
 
 <div class="stats">
-	<PageBar title="Statistics" backLabel="Back to the menu" onback={onexit} />
+	<!-- (a tab of its own: no ‹ back) -->
+	<h2>Statistics</h2>
 
 	<section class="tiles" aria-label="Points">
 		<div class="tile">
@@ -93,6 +93,13 @@
 </div>
 
 <style>
+	h2 {
+		margin: 0;
+		font-size: 1.2rem;
+		min-height: var(--tap);
+		display: flex;
+		align-items: center;
+	}
 	.stats {
 		max-width: 44rem;
 		margin: 0 auto;

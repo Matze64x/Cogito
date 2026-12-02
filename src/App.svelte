@@ -5,7 +5,7 @@
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
 	import { errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
-	import { router } from './lib/router.svelte';
+	import { hashOf, router } from './lib/router.svelte';
 	import { VIEWS } from './lib/views';
 	import { clock } from './lib/clock.svelte';
 	import Home from './lib/Home.svelte';
@@ -24,6 +24,18 @@
 	const route = $derived(router.route);
 	$effect(() => router.start());
 	const go = (hash: string) => router.go(hash);
+
+	// The tabs (user 2026-12-02, the same in every app): each has a root page; switching opens the
+	// other tab's root, tapping the open one goes back to its root, or at the root scrolls to the top.
+	const TABS = [
+		{ label: 'Games', root: '' },
+		{ label: 'Stats', root: '#/stats' },
+	] as const;
+	const currentTab = $derived(route.page === 'stats' ? TABS[1] : TABS[0]);
+	function openTab(tab: (typeof TABS)[number]) {
+		if (tab === currentTab && hashOf(route) === tab.root) window.scrollTo({ top: 0, behavior: 'smooth' });
+		else router.go(tab.root);
+	}
 
 	const workspace = new Workspace();
 
@@ -213,10 +225,15 @@
 <!-- iOS grays out files for a strict filter on some versions, so text files are allowed too -->
 <input type="file" accept=".json,application/json,text/plain" hidden bind:this={fileInput} onchange={onFileChosen} />
 
-<header bind:offsetHeight={headerHeight}>
+<header bind:offsetHeight={headerHeight} class:full-screen={route.page === 'play' || route.page === 'lesson'}>
 	<div class="title">
-		<h1><a href="#/" onclick={(e) => (e.preventDefault(), router.home())}>Cogito</a></h1>
+		<h1>Cogito</h1>
 	</div>
+	<nav aria-label="Sections">
+		{#each TABS as tab (tab.label)}
+			<button class="tab" aria-current={tab === currentTab ? 'page' : undefined} onclick={() => openTab(tab)}>{tab.label}</button>
+		{/each}
+	</nav>
 	<div class="tools">
 		<SyncSwitch {sync} />
 		<button class="tab icon" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
@@ -236,7 +253,7 @@
 				<Play {workspace} game={playing} starting={starting !== null} onexit={() => router.back('')} onnew={() => newGame(playing.kind, playing.level)} onagain={() => newGame(playing.kind, playing.level, playing.puzzle)} />
 			{/key}
 		{:else if route.page === 'stats'}
-			<Stats data={workspace.data} onexit={() => router.back('')} />
+			<Stats data={workspace.data} />
 		{:else if route.page === 'learn'}
 			{@const kind = route.kind}
 			{@const Learn = VIEWS[kind].learn}
@@ -311,8 +328,8 @@
 		position: sticky;
 		top: 0;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-areas: 'title tools';
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: 'title nav tools';
 		column-gap: 1.25rem;
 		gap: 0.5rem;
 		align-items: center;
@@ -332,9 +349,10 @@
 		margin: 0;
 		font-size: 1.25rem;
 	}
-	h1 a {
-		color: inherit;
-		text-decoration: none;
+	nav {
+		grid-area: nav;
+		display: flex;
+		gap: 0.25rem;
 	}
 	.tools {
 		grid-area: tools;
@@ -353,6 +371,26 @@
 		background: none;
 		color: var(--muted);
 		min-height: var(--tap);
+	}
+	.tab[aria-current='page'] {
+		color: var(--text);
+		background: var(--accent-soft);
+		font-weight: 600;
+	}
+	/* phones: the tools go next to the name, the tabs in a row of their own (one row doesn't fit
+	   beside the sync switch below ~26rem; 40rem as in the other apps) */
+	@media (max-width: 40rem) {
+		header {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: 'title tools' 'nav nav';
+		}
+		/* a game or lesson fills the screen: its board keeps that row (its ‹ goes back, as Games would) */
+		header.full-screen {
+			grid-template-areas: 'title tools';
+		}
+		header.full-screen nav {
+			display: none;
+		}
 	}
 	.tab.icon {
 		min-width: var(--tap);
