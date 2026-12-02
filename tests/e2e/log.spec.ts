@@ -9,7 +9,12 @@ test('"Copy log" in Settings copies the log: a header and what happened', async 
 	await page.getByRole('switch', { name: 'Sync' }).check();
 	const settings = await openSettings(page);
 	await settings.getByRole('button', { name: 'Copy log' }).click();
-	await expect(page.getByText('Log copied. Paste it into a message.')).toBeVisible();
+	const notice = page.getByText('Log copied. Paste it into a message.');
+	// shown over the open Settings, not behind it (toBeVisible alone ignores what covers it)
+	await expect(notice).toBeInViewport();
+	const box = (await notice.boundingBox())!;
+	const onTop = await notice.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [box.x + box.width / 2, box.y + box.height / 2]);
+	expect(onTop).toBe(true);
 	// (WebKit doesn't let a page read the clipboard)
 	if (testInfo.project.name === 'iphone') return;
 	const clipboard = await page.evaluate(() => navigator.clipboard.readText());
