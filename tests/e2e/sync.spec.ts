@@ -146,8 +146,9 @@ test('two devices sync new games, moves, game settings and replaced games both w
 
 	// after a restart (offline meanwhile), a replaced game on the phone still carries over: the base
 	// was stored; and a move on the PC meanwhile arrives
-	await phone.page.reload();
-	await pc.page.reload();
+	// (not waiting for "load": on a busy machine the dev server held it up past the timeout; the app's own ready state counts)
+	await phone.page.reload({ waitUntil: 'domcontentloaded' });
+	await pc.page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForApp(phone.page);
 	await waitForApp(pc.page);
 	await startGame(phone.page, 'Sudoku', 6);
@@ -182,8 +183,10 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	const all = await games(pc.page);
 
 	// apart (restarted), the phone clears its data; its base for the PC goes with it
-	await phone.page.reload();
-	await pc.page.reload();
+	await phone.page.reload({ waitUntil: 'domcontentloaded' });
+	await pc.page.reload({ waitUntil: 'domcontentloaded' });
+	await waitForApp(phone.page);
+	await waitForApp(pc.page);
 	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const settings = await openSettings(phone.page);
