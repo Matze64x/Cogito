@@ -72,6 +72,27 @@ export async function startGame(page: Page, game: GameName, points = LOWEST[game
 
 export const board = (page: Page) => page.locator('svg.board');
 
+/**
+ * Where something on the board is, in the board's own units (its viewBox): it stays right when the
+ * board grows (a hint closing). (Not as a part of the svg's box: that box is only square when the
+ * room is, the drawing sits centered in it.)
+ */
+export async function boardPoint(page: Page, selector: string): Promise<{ x: number; y: number }> {
+	const r = (await board(page).locator(selector).first().boundingBox())!;
+	return board(page).evaluate((svg, [x, y]) => {
+		const p = new DOMPoint(x, y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!.inverse());
+		return { x: p.x, y: p.y };
+	}, [r.x + r.width / 2, r.y + r.height / 2] as const);
+}
+
+/** A board point (`boardPoint`) on the screen now */
+export function screenPoint(page: Page, point: { x: number; y: number }): Promise<{ x: number; y: number }> {
+	return board(page).evaluate((svg, { x, y }) => {
+		const p = new DOMPoint(x, y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!);
+		return { x: p.x, y: p.y };
+	}, point);
+}
+
 /** A filled cell (given or entered), by its 1-based row and column */
 export const filled = (page: Page, row: number, column: number, digit: number) => board(page).getByRole('gridcell', { name: `${row},${column}: ${digit}`, exact: true });
 

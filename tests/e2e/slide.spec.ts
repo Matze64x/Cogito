@@ -1,6 +1,6 @@
 /** Slide: dragging a block (where a hint shows), undo, hints to the end, how to play. */
 import { expect, test } from '@playwright/test';
-import { board, card, openCard, startGame, waitForApp } from './app';
+import { board, boardPoint, card, openCard, screenPoint, startGame, waitForApp } from './app';
 
 test('Slide: drag the hinted block where the hint shows, undo, then hints to the end', async ({ page }) => {
 	await page.goto('/');
@@ -17,19 +17,14 @@ test('Slide: drag the hinted block where the hint shows, undo, then hints to the
 	await hintButton.click();
 	await hint.getByRole('button', { name: 'Show me' }).click();
 	await hint.getByRole('button', { name: 'Show the result' }).click();
-	// (as parts of the board: closing the hint gives the board more room, so it grows)
-	const relative = async (selector: string) => {
-		const [b, r] = [(await board(page).boundingBox())!, (await board(page).locator(selector).boundingBox())!];
-		return { x: (r.x + r.width / 2 - b.x) / b.width, y: (r.y + r.height / 2 - b.y) / b.height };
-	};
-	const from = await relative('rect.block.hinted');
-	const to = await relative('rect.ghost');
+	// (in board units: closing the hint gives the board more room, so it grows)
+	const [fromAt, toAt] = [await boardPoint(page, 'rect.block.hinted'), await boardPoint(page, 'rect.ghost')];
 	await hint.getByRole('button', { name: 'Close the hint' }).click();
 	await expect(hint).toBeHidden();
-	const b = (await board(page).boundingBox())!;
-	await page.mouse.move(b.x + from.x * b.width, b.y + from.y * b.height);
+	const [from, to] = [await screenPoint(page, fromAt), await screenPoint(page, toAt)];
+	await page.mouse.move(from.x, from.y);
 	await page.mouse.down();
-	await page.mouse.move(b.x + to.x * b.width, b.y + to.y * b.height, { steps: 8 });
+	await page.mouse.move(to.x, to.y, { steps: 8 });
 	await page.mouse.up();
 	await expect(page.getByText('1 move', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();

@@ -1,6 +1,6 @@
 /** Bridges: building a bridge by tapping the water and by dragging from an island, undo, hints to the end. */
 import { expect, test } from '@playwright/test';
-import { board, card, openCard, startGame, waitForApp } from './app';
+import { board, boardPoint, card, openCard, screenPoint, startGame, waitForApp } from './app';
 
 test('Bridges: tap the water to build, drag from an island, undo, hints to the end', async ({ page }) => {
 	await page.goto('/');
@@ -16,13 +16,12 @@ test('Bridges: tap the water to build, drag from an island, undo, hints to the e
 	await hintButton.click();
 	await hint.getByRole('button', { name: 'Show me' }).click();
 	await hint.getByRole('button', { name: 'Show the result' }).click();
-	// (as a part of the board: closing the hint gives the board more room, so it grows)
-	const [b0, line] = [(await board(page).boundingBox())!, (await board(page).locator('line.hint').first().boundingBox())!];
-	const at = { x: (line.x + line.width / 2 - b0.x) / b0.width, y: (line.y + line.height / 2 - b0.y) / b0.height };
+	// (in board units: closing the hint gives the board more room, so it grows)
+	const at = await boardPoint(page, 'line.hint');
 	await hint.getByRole('button', { name: 'Close the hint' }).click();
 	await expect(hint).toBeHidden();
-	const b = (await board(page).boundingBox())!;
-	await page.mouse.click(b.x + at.x * b.width, b.y + at.y * b.height);
+	const tap = await screenPoint(page, at);
+	await page.mouse.click(tap.x, tap.y);
 	await expect(board(page).locator('line.bridge')).not.toHaveCount(0);
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
 	await undo.click();
