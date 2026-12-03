@@ -4,7 +4,7 @@
 	is highlighted. Each game's Learn page fills it in.
 -->
 <script lang="ts">
-	import PageBar from './PageBar.svelte';
+	import { PageBar } from 'keel/ui';
 
 	export interface LessonItem {
 		readonly id: string;

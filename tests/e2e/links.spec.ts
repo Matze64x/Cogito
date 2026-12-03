@@ -15,7 +15,7 @@ test('Links: drag a line from a dot, undo it, hints to the end', async ({ page }
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Links', 1);
-	await expect(page.locator('.bar')).toContainText('6×6');
+	await expect(page.locator('.page-bar')).toContainText('6×6');
 	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(await overflow()).toBeLessThanOrEqual(0);
 
@@ -77,7 +77,7 @@ test('Trail: walls, one line, hints stretch by stretch to the end', async ({ pag
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Trail', 1);
-	await expect(page.locator('.bar')).toContainText('5×5');
+	await expect(page.locator('.page-bar')).toContainText('5×5');
 	expect(await board(page).locator('line.wall').count()).toBeGreaterThan(0);
 	await expect(board(page).getByRole('gridcell', { name: /: dot$/ })).toHaveCount(2);
 	const hintButton = page.getByRole('button', { name: 'Hint', exact: true });

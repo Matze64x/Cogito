@@ -13,13 +13,12 @@
 	import { isComplete, type NonogramProgress, nonogramSettings, parseProgress, serializeProgress, setCells, wrongCells } from '../../games/nonogram/progress';
 	import { parsePuzzle } from '../../games/nonogram/puzzle';
 	import { techniqueById, type TechniqueId } from '../../games/nonogram/techniques';
-	import { attempt, Modal, notices } from 'keel/ui';
+	import { attempt, Modal, notices, PageBar } from 'keel/ui';
 	import { levelText } from '../display';
 	import { savePlay } from '../play';
 	import GameSettingsDialog from '../GameSettingsDialog.svelte';
 	import GearIcon from '../ui/GearIcon.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import TechniqueCard from '../ui/TechniqueCard.svelte';
 	import SolvedPanel from '../ui/SolvedPanel.svelte';

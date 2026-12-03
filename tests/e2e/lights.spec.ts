@@ -6,7 +6,7 @@ test('Lights: a tap switches the plus around it, undo, hints to the end', async 
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Lights', 2);
-	await expect(page.locator('.bar')).toContainText('6×6');
+	await expect(page.locator('.page-bar')).toContainText('6×6');
 	const middle = board(page).getByRole('gridcell', { name: /^3,3: / });
 	const right = board(page).getByRole('gridcell', { name: /^3,4: / });
 	const before = [await middle.getAttribute('aria-label'), await right.getAttribute('aria-label')];

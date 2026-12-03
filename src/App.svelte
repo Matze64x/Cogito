@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { addGame, deleteGame, syncFormat, type Id } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
-	import { errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { hashOf, router } from './lib/router.svelte';
 	import { VIEWS } from './lib/views';
@@ -12,7 +12,6 @@
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import { puzzles } from './lib/puzzles';
 	import SettingsDialog from './lib/SettingsDialog.svelte';
-	import GearIcon from './lib/ui/GearIcon.svelte';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
@@ -28,11 +27,12 @@
 	// The tabs (user 2026-12-02, the same in every app): each has a root page; switching opens the
 	// other tab's root, tapping the open one goes back to its root, or at the root scrolls to the top.
 	const TABS = [
-		{ label: 'Games', root: '' },
-		{ label: 'Stats', root: '#/stats' },
+		{ id: 'games', label: 'Games', root: '' },
+		{ id: 'stats', label: 'Stats', root: '#/stats' },
 	] as const;
 	const currentTab = $derived(route.page === 'stats' ? TABS[1] : TABS[0]);
-	function openTab(tab: (typeof TABS)[number]) {
+	function openTab(id: string) {
+		const tab = TABS.find((t) => t.id === id)!;
 		if (tab === currentTab && hashOf(route) === tab.root) window.scrollTo({ top: 0, behavior: 'smooth' });
 		else router.go(tab.root);
 	}
@@ -225,22 +225,10 @@
 <!-- iOS grays out files for a strict filter on some versions, so text files are allowed too -->
 <input type="file" accept=".json,application/json,text/plain" hidden bind:this={fileInput} onchange={onFileChosen} />
 
-<header bind:offsetHeight={headerHeight} class:full-screen={route.page === 'play' || route.page === 'lesson'}>
-	<div class="title">
-		<h1>Cogito</h1>
-	</div>
-	<nav aria-label="Sections">
-		{#each TABS as tab (tab.label)}
-			<button class="tab" aria-current={tab === currentTab ? 'page' : undefined} onclick={() => openTab(tab)}>{tab.label}</button>
-		{/each}
-	</nav>
-	<div class="tools">
-		<SyncSwitch {sync} />
-		<button class="tab icon" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
-			<GearIcon />
-		</button>
-	</div>
-</header>
+<!-- (a game or lesson fills the phone: `focus` drops the tabs' row there; its ‹ goes back, as Games would) -->
+<AppHeader title="Cogito" tabs={TABS} current={currentTab.id} ontab={openTab} focus={route.page === 'play' || route.page === 'lesson'} onsettings={() => (settingsOpen = true)} bind:height={headerHeight}>
+	{#snippet tools()}<SyncSwitch {sync} />{/snippet}
+</AppHeader>
 
 <!-- (pages that fit the screen, like a game, size themselves by the header's height) -->
 <main style:--header-height={`${headerHeight}px`}>
@@ -324,93 +312,9 @@
 {/if}
 
 <style>
-	header {
-		position: sticky;
-		top: 0;
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		grid-template-areas: 'title nav tools';
-		column-gap: 1.25rem;
-		gap: 0.5rem;
-		align-items: center;
-		padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
-		background: var(--surface);
-		border-bottom: 1px solid var(--border);
-		z-index: 1;
-	}
-	.title {
-		grid-area: title;
-		display: flex;
-		align-items: baseline;
-		gap: 0.75rem;
-		min-width: 0;
-	}
-	h1 {
-		margin: 0;
-		font-size: 1.25rem;
-	}
-	nav {
-		grid-area: nav;
-		display: flex;
-		gap: 0.25rem;
-	}
-	.tools {
-		grid-area: tools;
-		justify-self: end;
-		display: flex;
-		gap: 0.4rem;
-		align-items: center;
-	}
 	main {
 		margin: 0 auto;
 		padding: 0 env(safe-area-inset-right) max(1rem, env(safe-area-inset-bottom)) env(safe-area-inset-left);
-	}
-	.tab {
-		border: none;
-		border-radius: 0.5rem;
-		background: none;
-		color: var(--muted);
-		min-height: var(--tap);
-	}
-	.tab[aria-current='page'] {
-		color: var(--text);
-		background: var(--accent-soft);
-		font-weight: 600;
-	}
-	/* phones: the tools go next to the name, the tabs in a row of their own (one row doesn't fit
-	   beside the sync switch below ~26rem; 40rem as in the other apps) */
-	@media (max-width: 40rem) {
-		header {
-			grid-template-columns: minmax(0, 1fr) auto;
-			grid-template-areas: 'title tools' 'nav nav';
-		}
-		/* a game or lesson fills the screen: its board keeps that row (its ‹ goes back, as Games would) */
-		header.full-screen {
-			grid-template-areas: 'title tools';
-		}
-		header.full-screen nav {
-			display: none;
-		}
-	}
-	.tab.icon {
-		min-width: var(--tap);
-		display: grid;
-		place-items: center;
-	}
-	/* (framed, so it's clear they can be clicked or tapped) */
-	.tools .tab.icon {
-		border: 1px solid var(--control-border);
-		padding: 0;
-	}
-	@media (hover: hover) {
-		.tools .tab.icon:hover {
-			border-color: var(--accent);
-			color: var(--text);
-		}
-	}
-	.tab :global(svg) {
-		width: 1.15rem;
-		height: 1.15rem;
 	}
 	.notice {
 		margin: 0.75rem 0.75rem 0;

@@ -16,6 +16,8 @@
 	--focus: #7a36e8;
 	--positive: #15803d;
 	--negative: #c81e1e;
+	/* something to look at, not an error (Keel's shared meaning; nothing in Cogito uses it yet) */
+	--warning: #b45309;
 
 	/* the board (lib/sudoku/Board.svelte) */
 	--cell: #ffffff;
@@ -52,37 +54,35 @@
 	--link-11: #0f8a7e;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		/* the icon's ink as the surface, the accent itself (dark text on it reads at 5:1) */
-		--bg: #0a0a0f;
-		--surface: #11121a;
-		--text: #ffffff;
-		--muted: #a6a3b3;
-		--border: #272631;
-		--control-border: #625f70;
-		--accent: #9a5cf5;
-		--accent-text: #11121a;
-		--accent-soft: rgb(154 92 245 / 0.22);
-		--focus: #9a5cf5;
-		--positive: #b8f53b;
-		--negative: #ff5c5c;
-		--cell: #11121a;
-		--cell-same: #2e2448;
-		--cell-selected: #42306e;
-		--cell-house: #2a2614;
-		--cell-hint: #5c4a0c;
-		--cell-reason: #173322;
-		--grid-thin: #2f2e3b;
-		--grid-thick: #a09cb0;
-		--cage: #8f8ba0;
-		--entered: #c3a6ff;
-		--filled: #d8d5ea;
-		--cell-wrong: #4a1c1c;
-		--block: #3a3850;
-		--block-edge: #5d5a72;
-		--lit: #ffd54a;
-		--lit-edge: #fff1b8;
-	}
+:root[data-theme='dark'] {
+	/* the icon's ink as the surface, the accent itself (dark text on it reads at 5:1) */
+	--bg: #0a0a0f;
+	--surface: #11121a;
+	--text: #ffffff;
+	--muted: #a6a3b3;
+	--border: #272631;
+	--control-border: #625f70;
+	--accent: #9a5cf5;
+	--accent-text: #11121a;
+	--accent-soft: rgb(154 92 245 / 0.22);
+	--focus: #9a5cf5;
+	--positive: #b8f53b;
+	--negative: #ff5c5c;
+	--warning: #fbbf24;
+	--cell: #11121a;
+	--cell-same: #2e2448;
+	--cell-selected: #42306e;
+	--cell-house: #2a2614;
+	--cell-hint: #5c4a0c;
+	--cell-reason: #173322;
+	--grid-thin: #2f2e3b;
+	--grid-thick: #a09cb0;
+	--cage: #8f8ba0;
+	--entered: #c3a6ff;
+	--filled: #d8d5ea;
+	--cell-wrong: #4a1c1c;
+	--block: #3a3850;
+	--block-edge: #5d5a72;
+	--lit: #ffd54a;
+	--lit-edge: #fff1b8;
 }
-

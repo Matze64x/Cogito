@@ -6,7 +6,7 @@ test('Pairs: turn cards, two different ones go face down at the next tap, hints 
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Pairs', 1);
-	await expect(page.locator('.bar')).toContainText('6 pairs');
+	await expect(page.locator('.page-bar')).toContainText('6 pairs');
 	const cells = board(page).getByRole('gridcell');
 	await expect(cells).toHaveCount(12);
 	const down = board(page).getByRole('gridcell', { name: /: face down$/ });

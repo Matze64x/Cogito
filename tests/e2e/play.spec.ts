@@ -45,7 +45,7 @@ test('the menu: folded cards, a difficulty wheel per game on one line with its b
 	await chooseLevel(random, 1);
 	await random.getByRole('button', { name: 'Play' }).click();
 	await expect(board(page)).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('.bar')).toContainText('1 point');
+	await expect(page.locator('.page-bar')).toContainText('1 point');
 
 	// the wheels are remembered (on this device)
 	await backToMenu(page);
@@ -121,7 +121,7 @@ test('a Sudoku: digits from the pad, undo and redo, notes, a hint step by step, 
 
 	// a hint: the nudge, then the reasoning, then the result, which can be applied
 	// (the number of hints isn't shown: using them is the player's choice)
-	await expect(page.locator('.bar')).not.toContainText('hint');
+	await expect(page.locator('.page-bar')).not.toContainText('hint');
 	const before = await board(page).textContent();
 	const givenAndEntered = await board(page).getByRole('gridcell').count();
 	const hintButton = page.getByRole('button', { name: 'Hint', exact: true });
@@ -258,7 +258,7 @@ test('a Killer Sudoku shows its cages with their sums', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Killer Sudoku');
-	await expect(page.locator('.bar')).toContainText('Killer Sudoku');
+	await expect(page.locator('.page-bar')).toContainText('Killer Sudoku');
 	const sums = board(page).locator('text.sum');
 	expect(await sums.count()).toBeGreaterThan(9);
 	// the cages add up to the digits 1 to 9 nine times
@@ -391,7 +391,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved by the player, and
 	await page.getByRole('button', { name: 'Back to the lessons' }).click();
 	await expect(page).toHaveURL(/#\/learn\/sudoku$/);
 	await expect(lessonButton).toHaveAccessibleName(/ completed$/);
-	await expect(page.locator('.bar')).toContainText(`1 / ${total}`);
+	await expect(page.locator('.page-bar')).toContainText(`1 / ${total}`);
 	await backToMenu(page);
 	await openCard(page, 'Sudoku');
 	await expect(card(page, 'Sudoku').getByRole('button', { name: `Learn · 1 / ${total} lessons` })).toBeVisible();

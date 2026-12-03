@@ -10,11 +10,10 @@
 	import { isComplete, moveBlock, parseProgress, serializeProgress, type SlideProgress } from '../../games/slide/progress';
 	import { parsePuzzle, rangeOf } from '../../games/slide/puzzle';
 	import { bestMove } from '../../games/slide/solver';
-	import { attempt, notices } from 'keel/ui';
+	import { attempt, notices, PageBar } from 'keel/ui';
 	import { levelText, plural } from '../display';
 	import { savePlay } from '../play';
 	import HintPanel from '../ui/HintPanel.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import SolvedPanel from '../ui/SolvedPanel.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';

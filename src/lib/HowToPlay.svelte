@@ -1,5 +1,6 @@
 <!-- How to play a game without lessons (the light games): its rules and a few tips. -->
 <script lang="ts">
+	import { PageBar } from 'keel/ui';
 	import type { CogitoData } from '../core';
 	import { gameInfo, type GameKind } from '../games/catalog';
 	import { LINKS_RULES, LINKS_TIPS, TRAIL_RULES, TRAIL_TIPS } from '../games/links/guide';
@@ -8,7 +9,6 @@
 	import { MINES_RULES, MINES_TIPS } from '../games/mines/guide';
 	import { LIGHTS_RULES, LIGHTS_TIPS } from '../games/lights/guide';
 	import { PAIRS_RULES, PAIRS_TIPS } from '../games/pairs/guide';
-	import PageBar from './ui/PageBar.svelte';
 
 	let { kind, onexit }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
 

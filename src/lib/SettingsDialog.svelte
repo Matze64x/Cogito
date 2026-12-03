@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, Modal, notices, Segmented } from 'keel/ui';
+	import { attempt, Modal, notices, Segmented, ThemeSetting } from 'keel/ui';
 	import { log } from 'keel/log';
 	import { dataLocation, isDesktop } from 'keel/desktop';
 	import { files } from './desktop';
@@ -70,6 +70,9 @@
 
 <Modal title="Settings" {onclose}>
 	<div class="settings">
+		<h3>Appearance</h3>
+		<ThemeSetting bind:value={settings.theme} />
+		<hr />
 		<h3>Days</h3>
 		<label for="day-start">New day starts at</label>
 		<select id="day-start" disabled={busy} value={workspace.data.preferences.dayStart} onchange={(e) => setPreference({ dayStart: Number(e.currentTarget.value) })}>
@@ -88,7 +91,7 @@
 		<Devices {sync} />
 		<hr />
 		<h3>Data</h3>
-		<div class="row">
+		<div class="button-row">
 			<button type="button" disabled={busy} onclick={onimport}>Import</button>
 			<button type="button" disabled={busy} onclick={onexport}>Export</button>
 			{#if workspace.canUndoImport}<button type="button" disabled={busy} onclick={onundoimport}>Undo import</button>{/if}
@@ -154,6 +157,7 @@
 						bind:value={() => settings.updates, (v) => void updates.setAutomatic(v === 'auto')}
 					/>
 				</div>
+				<p class="muted note">On this device only.</p>
 			{/if}
 		{/if}
 		<!-- (log.copy() right in the tap: Safari allows the clipboard only then) -->
@@ -220,6 +224,10 @@
 		display: flex;
 		gap: 0.5rem;
 	}
+	/* (a label never breaks: "Copy log" took two lines beside its note on a phone) */
+	.row > button {
+		white-space: nowrap;
+	}
 	.path,
 	.where code {
 		overflow-wrap: anywhere;
@@ -239,11 +247,6 @@
 	}
 	.ask {
 		margin: 0;
-	}
-	.primary.danger {
-		background: var(--negative);
-		border-color: var(--negative);
-		color: var(--accent-text);
 	}
 	.buttons {
 		display: flex;

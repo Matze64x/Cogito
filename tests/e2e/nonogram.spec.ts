@@ -14,7 +14,7 @@ test('a Nonogram: tap to fill and clear, cross out, drag along a row as one move
 	await waitForApp(page);
 	await expect(card(page, 'Nonogram')).toBeVisible();
 	await startGame(page, 'Nonogram', 1);
-	await expect(page.locator('.bar')).toContainText('5×5');
+	await expect(page.locator('.page-bar')).toContainText('5×5');
 	expect(await board(page).getByRole('gridcell').count()).toBe(25);
 
 	// a tap fills, another clears

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -7,8 +7,9 @@
     <title>Cogito</title>
     <!-- iPhone home screen icon (on a full square: iOS rounds the corners; the manifest covers the rest) -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11121a" />
+    <!-- (followTheme sets both to the page's --bg once the app runs) -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f4f9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0f" />
   </head>
   <body>
     <div id="app"></div>

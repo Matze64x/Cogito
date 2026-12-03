@@ -10,11 +10,10 @@
 	import { applyHint, findHint, type PairsHint } from '../../games/pairs/hints';
 	import { isComplete, isFresh, parseProgress, seeAll, serializeProgress, turn, type PairsProgress } from '../../games/pairs/progress';
 	import { parsePuzzle } from '../../games/pairs/puzzle';
-	import { attempt, notices } from 'keel/ui';
+	import { attempt, notices, PageBar } from 'keel/ui';
 	import { levelText, plural } from '../display';
 	import { savePlay } from '../play';
 	import HintPanel from '../ui/HintPanel.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import SolvedPanel from '../ui/SolvedPanel.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';

@@ -4,21 +4,27 @@
  * defaults apply and changes last until the page is closed. Other tabs pick up changes through the
  * `storage` event.
  */
+import { isThemeChoice, type ThemeChoice } from 'keel/ui';
+
 const KEY = 'cogito-settings-v1';
 
 interface Values {
+	/** Light or dark: the system's (Automatic), or always one of them */
+	theme: ThemeChoice;
 	/** Installed web app: new versions automatically, or only when the user taps "Update" */
 	updates: 'auto' | 'ask';
 	/** Desktop app: the file the data is backed up to, or null for none */
 	backupPath: string | null;
 }
 
-const DEFAULTS: Values = { updates: 'auto', backupPath: null };
+const DEFAULTS: Values = { theme: 'auto', updates: 'auto', backupPath: null };
 
 function load(): Values {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Values>;
 		return {
+			// (new in 2026-12: absent before, so Automatic)
+			theme: isThemeChoice(raw.theme) ? raw.theme : 'auto',
 			updates: raw.updates === 'ask' ? 'ask' : 'auto',
 			backupPath: typeof raw.backupPath === 'string' && raw.backupPath !== '' ? raw.backupPath : null,
 		};
@@ -32,6 +38,13 @@ class Settings {
 
 	constructor() {
 		if (typeof window !== 'undefined') window.addEventListener('storage', (e) => e.key === KEY && (this.#values = load()));
+	}
+
+	get theme(): ThemeChoice {
+		return this.#values.theme;
+	}
+	set theme(theme: ThemeChoice) {
+		this.#set({ theme });
 	}
 
 	get updates(): 'auto' | 'ask' {

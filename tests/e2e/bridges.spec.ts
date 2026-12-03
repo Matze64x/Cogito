@@ -6,7 +6,7 @@ test('Bridges: tap the water to build, drag from an island, undo, hints to the e
 	await page.goto('/');
 	await waitForApp(page);
 	await startGame(page, 'Bridges', 2);
-	await expect(page.locator('.bar')).toContainText('7×7');
+	await expect(page.locator('.page-bar')).toContainText('7×7');
 	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(await overflow()).toBeLessThanOrEqual(0);
 

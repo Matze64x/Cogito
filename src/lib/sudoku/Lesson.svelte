@@ -14,14 +14,13 @@
 	import { cellValues, digitCounts, enterDigit, erase, setNote, toggleNote, type SudokuProgress } from '../../games/sudoku/progress';
 	import type { TechniqueId } from '../../games/sudoku/step';
 	import { techniqueById } from '../../games/sudoku/techniques';
-	import { attempt, Modal, notices } from 'keel/ui';
+	import { attempt, Modal, notices, PageBar } from 'keel/ui';
 	import Board from './Board.svelte';
 	import CageCombos from './CageCombos.svelte';
 	import HintPanel from '../ui/HintPanel.svelte';
 	import Pad from './Pad.svelte';
 	import type { Workspace } from '../workspace.svelte';
 	import TechniqueCard from './TechniqueCard.svelte';
-	import PageBar from '../ui/PageBar.svelte';
 	import PlayLayout from '../ui/PlayLayout.svelte';
 	import ToolIcon from '../ui/ToolIcon.svelte';
 	import { cageAt, highlightFor, type Stage } from './view';
