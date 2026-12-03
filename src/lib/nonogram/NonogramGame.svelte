@@ -203,7 +203,7 @@
 </PlayLayout>
 
 {#if learning}
-	<Modal title={techniqueById(learning).name} closeButton onclose={() => (learning = null)}>
+	<Modal title={techniqueById(learning).name} onclose={() => (learning = null)}>
 		<TechniqueCard id={learning} name={techniqueById(learning).name} guide={NONOGRAM_GUIDE[learning]} heading={false} />
 	</Modal>
 {/if}

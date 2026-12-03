@@ -210,7 +210,7 @@
 {/if}
 
 {#if explaining}
-	<Modal title={name} closeButton onclose={() => (explaining = false)}>
+	<Modal title={name} onclose={() => (explaining = false)}>
 		<TechniqueCard {id} heading={false} />
 	</Modal>
 {/if}
