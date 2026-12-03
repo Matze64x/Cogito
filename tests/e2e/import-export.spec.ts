@@ -166,7 +166,8 @@ test('a broken file is refused with the reason', async ({ page }, testInfo) => {
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText("can't be imported");
 	await expect(dialog).toContainText('games[1].hints');
-	await dialog.getByRole('button', { name: 'Close' }).click();
+	// (the button at the bottom, not the ×, also named Close)
+	await dialog.getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).click();
 	await expectEmpty(page);
 });
 
