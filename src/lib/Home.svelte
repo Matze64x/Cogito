@@ -189,7 +189,8 @@
 		gap: 1rem;
 		max-width: 44rem;
 		margin: 0 auto;
-		padding: 1rem max(1rem, env(safe-area-inset-left)) 2rem;
+		/* (room at the bottom: a notice, e.g. the banner after an import, floats over it until dismissed) */
+		padding: 1rem max(1rem, env(safe-area-inset-left)) 5rem;
 	}
 	.summary {
 		display: flex;

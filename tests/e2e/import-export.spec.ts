@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, closeSettings, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { backToMenu, card, closeSettings, continueButton, done, enterDigit, fileAction, filled, importBanner, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -83,14 +83,37 @@ test('import, persist, export and undo', async ({ page }) => {
 		expect(readFileSync(await file.path(), 'utf8')).toBe(fixtureText());
 	}
 
-	// undo restores the empty state, also after a reload
-	await fileAction(page, 'Undo import');
+	// undo (the banner after the import, still there: nothing changed since) restores the empty
+	// state, also after a reload
+	await expect(importBanner(page)).toContainText('Imported.');
+	await importBanner(page).getByRole('button', { name: 'Undo import' }).click();
 	await expectEmpty(page);
 	await page.reload();
 	await expectEmpty(page);
 	const settings = await openSettings(page);
 	await expect(settings).not.toContainText('example.json');
-	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeHidden();
+	await done(settings);
+	await expect(importBanner(page)).toBeHidden();
+});
+
+test('dismissing the import banner keeps the import, and it stays gone after a reload', async ({ page }) => {
+	await page.goto('/');
+	await importFile(page, FIXTURE);
+	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await expect(importBanner(page)).toContainText('Imported.');
+	// not over a game, which fills the phone (it covered the digit pad); back on the menu again
+	await openCard(page, 'Killer Sudoku');
+	await continueButton(page, 'Killer Sudoku').click();
+	await expect(page.getByRole('button', { name: 'Digit 9' })).toBeVisible();
+	await expect(importBanner(page)).toBeHidden();
+	await backToMenu(page);
+	await expect(importBanner(page)).toBeVisible();
+	await importBanner(page).getByRole('button', { name: 'Dismiss' }).click();
+	await expect(importBanner(page)).toBeHidden();
+	await expectImported(page);
+	await page.reload();
+	await expectImported(page);
+	await expect(importBanner(page)).toBeHidden();
 });
 
 test('a move made after importing is in the export, and another device gets it from that file', async ({ page, browser }, testInfo) => {
@@ -139,7 +162,7 @@ test('on touch screens, export hands the file to the share sheet', async ({ page
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await fileAction(page, 'Export');
-	await expect(page.getByRole('status')).toContainText('Exported');
+	await expect(page.getByRole('status').filter({ hasText: 'Exported' })).toBeVisible();
 	const shared = await page.evaluate(() => (window as unknown as { shared: { name: string; text: string } }).shared);
 	expect(shared).toEqual({ name: 'example.json', text: fixtureText() });
 });
@@ -155,7 +178,7 @@ test('if saving fails, nothing changes and the error is shown', async ({ page })
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toContainText('The disk is full');
 	await expectEmpty(page);
-	await expect((await openSettings(page)).getByRole('button', { name: 'Undo import' })).toBeHidden();
+	await expect(importBanner(page)).toBeHidden();
 });
 
 test('a broken file is refused with the reason', async ({ page }, testInfo) => {
@@ -302,8 +325,8 @@ test('data stored under the literal keys (head, games, before import, a base) lo
 	await expectImported(page);
 	const settings = await openSettings(page);
 	await expect(settings).toContainText('Last file: seeded.json');
-	await expect(settings.getByRole('button', { name: 'Undo import' })).toBeVisible();
 	await closeSettings(page);
+	await expect(importBanner(page)).toBeVisible();
 	// the base is read (it's found, parses and its hash matches)
 	const baseHash = await page.evaluate(() =>
 		(window as never as { __cogitoTest: { workspace: { transact(peer: string, change: (w: unknown, b: { hash: string } | null) => unknown): Promise<string | null> } } }).__cogitoTest.workspace.transact('peer-1', (working, base) => ({ working, base, value: base?.hash ?? null })),
@@ -311,7 +334,7 @@ test('data stored under the literal keys (head, games, before import, a base) lo
 	expect(baseHash).toBe(hashText(text));
 
 	// undoing the import brings back the snapshot before it: everything goes, under the same keys
-	await fileAction(page, 'Undo import');
+	await importBanner(page).getByRole('button', { name: 'Undo import' }).click();
 	await expectEmpty(page);
 	const after = await stored(page);
 	expect(Object.keys(after).sort()).toEqual(['cogito-base-v1:peer-1', 'cogito-workspace-v2']);

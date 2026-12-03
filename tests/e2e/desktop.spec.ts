@@ -6,7 +6,7 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, openCard, openSettings, selectCell, startGame, waitForApp } from './app';
+import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, importBanner, openCard, selectCell, startGame, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -159,8 +159,7 @@ test.beforeEach(async ({ page }) => {
 
 test('import with a preview, and export where the user chooses', async ({ page }) => {
 	await importFile(page);
-	await expect((await openSettings(page)).getByRole('button', { name: 'Undo import' })).toBeVisible();
-	await closeSettings(page);
+	await expect(importBanner(page)).toBeVisible();
 
 	await move(page);
 	await onFake(page, 'fake.dialogPath = arg', '/home/user/export');

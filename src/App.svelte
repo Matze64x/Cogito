@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { addGame, deleteGame, syncFormat, type Id } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
-	import { AppHeader, errorMessage, NoticeMessage, Notices, notices } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { hashOf, router } from './lib/router.svelte';
 	import { VIEWS } from './lib/views';
@@ -27,8 +27,8 @@
 	// The tabs (user 2026-12-02, the same in every app): each has a root page; switching opens the
 	// other tab's root, tapping the open one goes back to its root, or at the root scrolls to the top.
 	const TABS = [
-		{ id: 'games', label: 'Games', root: '' },
-		{ id: 'stats', label: 'Stats', root: '#/stats' },
+		{ id: 'games', label: 'Games', root: '', keys: 'g g' },
+		{ id: 'stats', label: 'Stats', root: '#/stats', keys: 'g s' },
 	] as const;
 	const currentTab = $derived(route.page === 'stats' ? TABS[1] : TABS[0]);
 	function openTab(id: string) {
@@ -195,17 +195,11 @@
 		closeDialog();
 		if (chosen?.ok) {
 			void run(async () => {
+				// (its "Imported." banner with Undo import is UndoImportNotice)
 				await workspace.applyImport(chosen);
-				return 'Imported.';
+				return null;
 			});
 		}
-	}
-
-	function undoImport() {
-		void run(async () => {
-			await workspace.undoImport();
-			return 'Import undone.';
-		});
 	}
 
 	function exportFile() {
@@ -220,13 +214,43 @@
 	});
 
 	const busy = $derived(!workspace.ready || loadError !== null);
+
+	// ---------------------------------------------------------------- keyboard (on a PC)
+
+	// App-wide only (user 2026-12-03, via Keel): no keys inside the games, they're played with the
+	// mouse. Undo/redo only off the game screens: there Ctrl+Z would be taken for undoing a move, but
+	// it undoes the workspace's last edit, e.g. the new game itself.
+	const inGame = $derived(route.page === 'play' || route.page === 'lesson');
+	/** Where Escape (and the screen's ‹) goes: none on a tab's root */
+	const parent = $derived(route.page === 'play' || route.page === 'learn' ? '' : route.page === 'lesson' ? `#/learn/${route.kind}` : null);
+	function redo() {
+		void run(async () => {
+			const label = await workspace.redo();
+			return label ? `Redone: ${label}` : 'Nothing to redo.';
+		});
+	}
+	$effect(() =>
+		shortcuts.add([
+			{ keys: ['?'], description: 'Keyboard shortcuts', group: 'General', run: () => (shortcuts.helpOpen = true) },
+			{ keys: ['Mod+,'], description: 'Settings', group: 'General', run: () => (settingsOpen = true) },
+			{ keys: ['g g'], description: 'Games', group: 'Go to', run: () => openTab('games') },
+			{ keys: ['g s'], description: 'Stats', group: 'Go to', run: () => openTab('stats') },
+			{ keys: ['Escape'], description: 'Back', group: 'Go to', when: () => parent !== null, run: () => router.back(parent!) },
+			{ keys: ['Mod+o'], description: 'Import', group: 'Data', when: () => !busy, run: () => importFile() },
+			{ keys: ['Mod+s'], description: 'Export', group: 'Data', when: () => !busy, run: () => exportFile() },
+			{ keys: ['Mod+z'], description: 'Undo', group: 'Data', visible: () => true, when: () => !inGame && workspace.undoLabel !== null, run: undo },
+			{ keys: ['Mod+Shift+z', 'Mod+y'], description: 'Redo', group: 'Data', visible: () => true, when: () => !inGame && workspace.redoLabel !== null, run: redo },
+		]),
+	);
 </script>
+
+<svelte:window onkeydown={shortcuts.handle} />
 
 <!-- iOS grays out files for a strict filter on some versions, so text files are allowed too -->
 <input type="file" accept=".json,application/json,text/plain" hidden bind:this={fileInput} onchange={onFileChosen} />
 
 <!-- (a game or lesson fills the phone: `focus` drops the tabs' row there; its ‹ goes back, as Games would) -->
-<AppHeader title="Cogito" tabs={TABS} current={currentTab.id} ontab={openTab} focus={route.page === 'play' || route.page === 'lesson'} onsettings={() => (settingsOpen = true)} bind:height={headerHeight}>
+<AppHeader title="Cogito" tabs={TABS} current={currentTab.id} ontab={openTab} focus={inGame} onhelp={() => (shortcuts.helpOpen = true)} onsettings={() => (settingsOpen = true)} settingsKeys="Mod+," bind:height={headerHeight}>
 	{#snippet tools()}<SyncSwitch {sync} />{/snippet}
 </AppHeader>
 
@@ -261,7 +285,10 @@
 </main>
 
 <!-- (Keel's notices float, so a message coming or going never shifts the page) -->
-<Notices undo={{ available: !!workspace.undoLabel, run: undo }}>
+<Notices undo={{ available: !!workspace.undoLabel, run: undo, keys: inGame ? undefined : 'Mod+z' }}>
+	<!-- (not on game and lesson screens: they fill the phone, and the banner, which stays until
+	     dismissed or the next change, covered the digit pad) -->
+	{#if !inGame}<UndoImportNotice {workspace} />{/if}
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
@@ -288,10 +315,6 @@
 			settingsOpen = false;
 			exportFile();
 		}}
-		onundoimport={() => {
-			settingsOpen = false;
-			undoImport();
-		}}
 		onclear={() => {
 			settingsOpen = false;
 			const failed = workspace.unreadable;
@@ -306,6 +329,10 @@
 	/>
 {/if}
 
+
+{#if shortcuts.helpOpen}
+	<ShortcutHelp onclose={() => (shortcuts.helpOpen = false)} />
+{/if}
 
 {#if candidate}
 	<ImportDialog {candidate} onapply={applyImport} onclose={closeDialog} />

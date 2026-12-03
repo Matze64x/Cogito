@@ -103,7 +103,7 @@
 	.stats {
 		max-width: 44rem;
 		margin: 0 auto;
-		padding: 0.5rem max(1rem, env(safe-area-inset-left)) 2rem;
+		padding: 0.5rem max(1rem, env(safe-area-inset-left)) 5rem; /* (room for a floating notice) */
 		display: grid;
 		gap: 1rem;
 	}

@@ -25,10 +25,13 @@ export async function closeSettings(page: Page) {
 }
 
 /** Clicks one of the file actions, which are in the settings (the dialog closes) */
-export async function fileAction(page: Page, name: 'Import' | 'Export' | 'Undo import') {
+export async function fileAction(page: Page, name: 'Import' | 'Export') {
 	const dialog = await openSettings(page);
 	await dialog.getByRole('button', { name, exact: true }).click();
 }
+
+/** The banner after an import ("Imported." with Undo import; keel's UndoImportNotice) */
+export const importBanner = (page: Page) => page.getByRole('status').filter({ has: page.getByRole('button', { name: 'Undo import' }) });
 
 // ------------------------------------------------------------------------------------ the games
 
