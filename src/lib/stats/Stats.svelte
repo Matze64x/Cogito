@@ -159,6 +159,8 @@
 	.col {
 		display: grid;
 		grid-template-rows: 1fr auto;
+		/* (not as wide as a two-digit day label: the bar would be wider than its column) */
+		grid-template-columns: minmax(0, 1fr);
 		height: 100%;
 		min-width: 0;
 		min-height: 0;
