@@ -272,14 +272,14 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await expectImported(page);
 });
 
-/** The workspace's keys in IndexedDB (not the puzzle stock's or phone sync's), with their values */
+/** The workspace's keys in IndexedDB (not the puzzle stock's, phone sync's or the diagnostics log's: keel/log saves 2 s after a line, so whether its key is there yet is timing), with their values */
 async function stored(page: Page): Promise<Record<string, unknown>> {
 	return page.evaluate(async () => {
 		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
 		const s = db.transaction('keyval').objectStore('keyval');
 		const read = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve) => (r.onsuccess = () => resolve(r.result)));
 		const [keys, values] = await Promise.all([read(s.getAllKeys()), read(s.getAll())]);
-		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('cogito-') && !k.includes('stock') && !k.startsWith('cogito-sync')));
+		return Object.fromEntries(keys.map((k, i) => [String(k), values[i] as unknown] as const).filter(([k]) => k.startsWith('cogito-') && !k.includes('stock') && !k.startsWith('cogito-sync') && k !== 'cogito-log-v1'));
 	});
 }
 
