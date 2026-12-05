@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { DAY_STARTS, setPreferences, type Preferences } from '../core';
-	import { attempt, displayKeys, Modal, notices, Segmented, ThemeSetting } from 'keel/ui';
+	import { attempt, displayKeys, Modal, notices, OpenSourceLicenses, Segmented, ThemeSetting } from 'keel/ui';
 	import { log } from 'keel/log';
 	import { dataLocation, isDesktop } from 'keel/desktop';
 	import { files } from './desktop';
@@ -162,6 +162,7 @@
 			<button type="button" onclick={async () => ((await log.copy()) ? notices.info('Log copied. Paste it into a message.') : notices.error('Can’t copy the log here.'))}>Copy log</button>
 			<span class="muted status">What the app did lately, for a bug report.</span>
 		</div>
+		<div class="row"><OpenSourceLicenses /></div>
 		<div class="buttons"><button type="button" class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
