@@ -158,11 +158,10 @@
 			{/if}
 		{/if}
 		<!-- (log.copy() right in the tap: Safari allows the clipboard only then) -->
-		<div class="row">
+		<div class="button-row">
 			<button type="button" onclick={async () => ((await log.copy()) ? notices.info('Log copied. Paste it into a message.') : notices.error('Can’t copy the log here.'))}>Copy log</button>
-			<span class="muted status">What the app did lately, for a bug report.</span>
+			<OpenSourceLicenses />
 		</div>
-		<div class="row"><OpenSourceLicenses /></div>
 		<div class="buttons"><button type="button" class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
