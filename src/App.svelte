@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Random } from './games/random';
 	import { untrack } from 'svelte';
-	import { addGame, deleteGame, syncFormat, type Id } from './core';
+	import { addGame, DAY_STARTS, deleteGame, setPreferences, syncFormat, type Id } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
 	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
@@ -11,7 +11,7 @@
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import { puzzles } from './lib/puzzles';
-	import SettingsDialog from './lib/SettingsDialog.svelte';
+	import { DaysSection, SettingsDialog } from 'keel/settings';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
@@ -303,10 +303,13 @@
 
 {#if settingsOpen}
 	<SettingsDialog
+		bind:theme={settings.theme}
 		{workspace}
 		{sync}
+		{updates}
 		{busy}
 		loadFailed={workspace.unreadable}
+		clears="all games, lessons and settings"
 		onimport={() => {
 			settingsOpen = false;
 			importFile();
@@ -326,7 +329,17 @@
 			});
 		}}
 		onclose={() => (settingsOpen = false)}
-	/>
+	>
+		<DaysSection
+			dayStart={workspace.data.preferences.dayStart}
+			weekStart={workspace.data.preferences.weekStart}
+			dayStarts={DAY_STARTS}
+			disabled={busy}
+			note="For the statistics: a puzzle solved before the new day starts counts for the day before."
+			onchange={(changes) =>
+				workspace.edit(changes.dayStart !== undefined ? 'Change the day start' : 'Change the week start', (d, now) => setPreferences(d, changes, now), { undoable: false })}
+		/>
+	</SettingsDialog>
 {/if}
 
 
