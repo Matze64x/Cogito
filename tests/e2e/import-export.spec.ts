@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, closeSettings, continueButton, done, enterDigit, fileAction, filled, importBanner, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, importBanner, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -64,9 +64,6 @@ test('import, persist, export and undo', async ({ page }) => {
 	await expectImported(page);
 	await expectMistakes(page, 'Sudoku', 'All');
 	await expectMistakes(page, 'Killer Sudoku', 'Conflicts');
-	const global = await openSettings(page);
-	await expect(global).toContainText('Last file: example.json');
-	await done(global);
 
 	// importing the same file again changes nothing
 	await importFile(page, FIXTURE);
@@ -74,7 +71,7 @@ test('import, persist, export and undo', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
 
-	// export gives back exactly the imported file
+	// export gives back exactly the imported file, suggested under its name (kept across the reload)
 	if (!test.info().project.use.hasTouch) {
 		const download = page.waitForEvent('download');
 		await fileAction(page, 'Export');
@@ -253,8 +250,6 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 	// it stays cleared after a restart
 	await page.reload();
 	await expectEmpty(page);
-	settings = await openSettings(page);
-	await expect(settings).not.toContainText('Last file:');
 });
 
 test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
@@ -323,10 +318,13 @@ test('data stored under the literal keys (head, games, before import, a base) lo
 	});
 	await page.reload();
 	await expectImported(page);
-	const settings = await openSettings(page);
-	await expect(settings).toContainText('Last file: seeded.json');
-	await closeSettings(page);
 	await expect(importBanner(page)).toBeVisible();
+	// the stored file name is the one suggested for the next export
+	if (!test.info().project.use.hasTouch) {
+		const download = page.waitForEvent('download');
+		await fileAction(page, 'Export');
+		expect((await download).suggestedFilename()).toBe('seeded.json');
+	}
 	// the base is read (it's found, parses and its hash matches)
 	const baseHash = await page.evaluate(() =>
 		(window as never as { __cogitoTest: { workspace: { transact(peer: string, change: (w: unknown, b: { hash: string } | null) => unknown): Promise<string | null> } } }).__cogitoTest.workspace.transact('peer-1', (working, base) => ({ working, base, value: base?.hash ?? null })),
