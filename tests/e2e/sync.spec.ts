@@ -99,7 +99,14 @@ const games = async (page: Page) =>
 		)
 	).sort();
 
-test('two devices sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
+/** What the device's newest sync manager says about a peer's data set, if it's an unrelated one */
+const unrelated = (page: Page, peer: string) =>
+	page.evaluate((peer) => (window as never as { __managers: { unrelated: Record<string, { theirs: unknown; mine: unknown }> }[] }).__managers.at(-1)!.unrelated[peer] ?? null, peer);
+
+/** The device's data set (null: none yet) */
+const dataset = (page: Page) => page.evaluate(() => (window as never as { __cogitoTest: { workspace: { dataset: unknown } } }).__cogitoTest.workspace.dataset ?? null);
+
+test('two devices with their own data combine only when asked; then they sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
@@ -109,11 +116,23 @@ test('two devices sync new games, moves, game settings and replaced games both w
 	await startGame(phone.page, 'Sudoku');
 	await connect(pc, phone);
 
-	// first sync: both sides combined
+	// both have data and never synced: their data sets aren't related, nothing is merged until the
+	// user chooses to combine them (on either device; here the phone)
+	await expect.poll(() => unrelated(pc.page, 'phone-1')).toEqual({ theirs: { id: expect.stringMatching(/^[0-9a-f]{32}$/), name: 'phone-1', renamedAt: 0 }, mine: { id: expect.stringMatching(/^[0-9a-f]{32}$/), name: 'pc-1', renamedAt: 0 } });
+	await expect.poll(() => unrelated(phone.page, 'pc-1')).not.toBe(null);
+	expect(await games(pc.page)).toEqual(['sudoku/4/done', 'killer/8/open'].sort());
+	expect(await games(phone.page)).toEqual(['sudoku/4/open']);
+	await phone.page.evaluate(() => (window as never as { __managers: { combine(id: string): void }[] }).__managers.at(-1)!.combine('pc-1'));
+
+	// combined: both sides have everything, in one data set
 	const combined = ['sudoku/4/done', 'killer/8/open', 'sudoku/4/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(combined);
 	await expect.poll(() => games(phone.page)).toEqual(combined);
 	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
+	await expect.poll(() => unrelated(pc.page, 'phone-1')).toBe(null);
+	const pcSet = await dataset(pc.page);
+	expect(pcSet).not.toBe(null);
+	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
 	// a move on the phone reaches the PC; then the PC watches while the phone plays
 	const [r1, c1] = await enterDigit(phone.page, 3);
@@ -181,6 +200,10 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const all = await games(pc.page);
+	// (the phone had no data: it joined the PC's data set without asking)
+	const pcSet = await dataset(pc.page);
+	expect(pcSet).not.toBe(null);
+	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
 	// apart (restarted), the phone clears its data; its base for the PC goes with it
 	await phone.page.reload({ waitUntil: 'domcontentloaded' });
@@ -195,10 +218,13 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveCount(0);
 	expect(await games(phone.page)).toEqual([]);
+	// (its data set went with its data)
+	expect(await dataset(phone.page)).toBe(null);
 
 	await connect(pc, phone);
 	await expect.poll(() => games(phone.page)).toEqual(all);
 	expect(await games(pc.page)).toEqual(all);
+	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
 	await pcContext.close();
 	await phoneContext.close();

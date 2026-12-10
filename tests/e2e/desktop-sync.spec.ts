@@ -9,12 +9,12 @@ import { continueButton, enterDigit, fileAction, openCard, waitForApp } from './
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
-import type { DeviceInfo, PeerSession as Session, StoredBase, SyncMessage } from 'keel/sync/core';
-import { addGame, completeLesson, EMPTY_DATA, setSetting, syncFormat, type ChangeSummary, type CogitoData, type UtcSeconds } from '../../src/core';
+import type { Dataset, DeviceInfo, PeerSession as Session, StoredBase, SyncMessage } from 'keel/sync/core';
+import { addGame, completeLesson, EMPTY_DATA, parseCogito, setSetting, syncFormat, type ChangeSummary, type CogitoData, type UtcSeconds } from '../../src/core';
 import { START, SUDOKU } from '../core/random-data';
 
 // (keel/sync is TypeScript in node_modules: Node loads it only through Vite)
-const { PeerSession } = (await runnerImport<typeof import('keel/sync/core')>('keel/sync/core')).module;
+const { hashText, PeerSession } = (await runnerImport<typeof import('keel/sync/core')>('keel/sync/core')).module;
 
 /** A Sudoku started on another device (core edit, as that device would) */
 const started = (now: number) => addGame(EMPTY_DATA, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, now as UtcSeconds).data;
@@ -132,10 +132,13 @@ class Phone {
 	bases = new Map<string, StoredBase<CogitoData>>();
 	session: Session<CogitoData, ChangeSummary>;
 	errors: string[] = [];
+	/** Its data set, if it's on a version with data sets (`withDataset`) */
+	dataset: Dataset | null = null;
 	/** Messages to the PC go one after the other (separate page calls could overtake each other) */
 	#chain: Promise<unknown> = Promise.resolve();
 
-	constructor(page: Page, conn: number, self: DeviceInfo = { id: PHONE_ID, name: 'My iPhone', kind: 'phone' }) {
+	/** `withDataset`: a version with data sets (without, it syncs as versions before them did) */
+	constructor(page: Page, conn: number, self: DeviceInfo = { id: PHONE_ID, name: 'My iPhone', kind: 'phone' }, { withDataset = false } = {}) {
 		this.session = new PeerSession({
 			format: syncFormat,
 			appName: 'Cogito',
@@ -148,8 +151,15 @@ class Phone {
 					const r = change(this.working, this.bases.get(peer) ?? null);
 					this.working = r.working;
 					if (r.base) this.bases.set(peer, r.base);
+					if (r.dataset) this.dataset = r.dataset;
 					return r.value;
 				},
+				...(withDataset
+					? {
+							ensureDataset: async (name: string) => (this.dataset ??= { id: 'phone-set', name, renamedAt: 0 }),
+							isEmpty: (d: CogitoData) => d.games.length + d.settings.length + d.lessons.length === 0 && d.preferences.edited === null,
+						}
+					: {}),
 			},
 			// (a message still on its way when the test ends goes nowhere)
 			send: (message) => void (this.#chain = this.#chain.then(() => emit(page, 'sync-message', { conn, text: JSON.stringify(message) })).catch(() => undefined)),
@@ -317,6 +327,112 @@ test('another PC syncs with this one both ways (here as the client: the lower id
 	await enterDigit(page);
 	await expect.poll(() => killerDigits(laptop.working)).toBe(3);
 	expect(laptop.errors).toEqual([]);
+});
+
+/** Pairs the phone (the fake's list, and the event the app reloads it on) */
+async function pairPhone(page: Page) {
+	await page.evaluate((id) => (window as never as { fake: Fake }).fake.phones.push({ id, name: 'My iPhone', pairedAt: 0 }), PHONE_ID);
+	await emit(page, 'sync-paired', { phoneId: PHONE_ID, phoneName: 'My iPhone' });
+}
+
+/** Connects the phone's side (run in the test) as connection 7 and starts its sync */
+async function connectPhone(page: Page, phone: Phone) {
+	await page.exposeBinding('__toPhone', async (_source, _conn: number, text: string) => phone.session.receive(JSON.parse(text) as SyncMessage));
+	await emit(page, 'sync-connected', { conn: 7, peerId: PHONE_ID, peerName: 'My iPhone', kind: 'phone' });
+	phone.session.start();
+}
+
+/** How many games this PC has */
+const pcGames = (page: Page) => page.evaluate(() => (window as never as { __cogitoTest: { workspace: { data: CogitoData } } }).__cogitoTest.workspace.data.games.length);
+
+/** The stored workspace head (IndexedDB, literal key) */
+const storedHead = (page: Page) =>
+	page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const request = db.transaction('keyval').objectStore('keyval').get('cogito-workspace-v2');
+		return new Promise<{ dataset?: Dataset } | undefined>((resolve) => (request.onsuccess = () => resolve(request.result as { dataset?: Dataset } | undefined)));
+	});
+
+test('a phone with another data set: nothing merged, Settings says so with both names; Combine merges them', async ({ page }) => {
+	await importFixture(page);
+	// this PC's data set gets the user's name (in Settings → Data)
+	const settings = await openDevices(page);
+	const data = settings.getByRole('region', { name: 'Data', exact: true });
+	await expect(data.getByLabel('Data set')).toHaveValue('');
+	await data.getByLabel('Data set').fill('Personal');
+	await data.getByRole('button', { name: 'Rename' }).click();
+	await expect(data.getByRole('button', { name: 'Rename' })).toBeDisabled();
+	await expect(data.getByLabel('Data set')).toHaveValue('Personal');
+	await settings.getByRole('button', { name: 'Done' }).click();
+
+	await pairPhone(page);
+	await turnOn(page);
+	const phone = new Phone(page, 7, undefined, { withDataset: true });
+	phone.working = started(1_900_000_000);
+	await connectPhone(page, phone);
+
+	const devices = await openDevices(page);
+	await expect(devices).toContainText('My iPhone has another Cogito data set (“My iPhone”; this one is “Personal”). Syncing would combine them.');
+	expect(phone.working.games).toHaveLength(1);
+	expect(await pcGames(page)).toBe(2);
+
+	// asked twice: it can't be undone
+	await devices.getByRole('button', { name: 'Combine data sets' }).click();
+	expect(phone.working.games).toHaveLength(1);
+	await devices.getByRole('button', { name: 'Combine for good' }).click();
+	await expect.poll(() => phone.working.games.length).toBe(3);
+	await expect(devices.getByRole('button', { name: 'Combine data sets' })).toHaveCount(0);
+	await expect(devices).not.toContainText('another Cogito data set');
+	await devices.getByRole('button', { name: 'Done' }).click();
+	await openCard(page, 'Sudoku');
+	await expect(continueButton(page, 'Sudoku')).toBeVisible();
+	// one data set now, with the newer name (this PC's, chosen by the user)
+	expect(phone.dataset?.name).toBe('Personal');
+	await expect.poll(async () => (await storedHead(page))?.dataset).toEqual(phone.dataset);
+	expect(phone.errors).toEqual([]);
+});
+
+// Upgrade path: data stored before data sets (no `dataset` in the head), with a base from an earlier
+// sync with the phone; the phone, updated too, has a data set of its own.
+test('a PC and a phone that synced before data sets keep syncing without asking, and share one data set after', async ({ page }) => {
+	const text = FIXTURE;
+	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
+	const withoutGames = text.replace(/\n\t"games": \[\n[\s\S]*?\n\t\],\n/, '\n\t"games": [],\n');
+	const values: Record<string, unknown> = {
+		'cogito-workspace-v2': { withoutGames, fileName: null, revision: 5 },
+		...Object.fromEntries(lines.map((l) => [`cogito-game-v2:${JSON.parse(l).id}`, l])),
+		[`cogito-base-v1:${PHONE_ID}`]: { text, hash: hashText(text), previous: null },
+	};
+	await page.evaluate(async (values) => {
+		const db = await new Promise<IDBDatabase>((resolve) => (indexedDB.open('keyval-store').onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result)));
+		const transaction = db.transaction('keyval', 'readwrite');
+		for (const [key, value] of Object.entries(values)) transaction.objectStore('keyval').put(value, key);
+		await new Promise((resolve) => (transaction.oncomplete = resolve));
+	}, values);
+	await page.reload();
+	await waitForApp(page);
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
+	expect((await storedHead(page))?.dataset).toBeUndefined();
+
+	const parsed = parseCogito(text);
+	if (!parsed.ok) throw new Error('fixture');
+	const phone = new Phone(page, 7, undefined, { withDataset: true });
+	phone.bases.set(PC_ID, { data: parsed.data, hash: hashText(text) });
+	phone.working = addGame(parsed.data, { kind: 'sudoku', level: 4, puzzle: SUDOKU, progress: START }, 1_900_000_000 as UtcSeconds).data;
+	await pairPhone(page);
+	await turnOn(page);
+	await connectPhone(page, phone);
+
+	await openCard(page, 'Sudoku');
+	await expect(continueButton(page, 'Sudoku')).toBeVisible();
+	await expect(page.getByRole('status')).toContainText('Synced with My iPhone. Games: 1 added.');
+	expect(phone.working.games).toHaveLength(3);
+	await expect(await openDevices(page)).not.toContainText('another Cogito data set');
+	// both keep the same data set now, the PC in its stored head
+	expect(phone.dataset).not.toBe(null);
+	await expect.poll(async () => (await storedHead(page))?.dataset).toEqual(phone.dataset);
+	expect(phone.errors).toEqual([]);
 });
 
 test('closing Settings stops other PCs from pairing and cancels a pairing under way', async ({ page }) => {
