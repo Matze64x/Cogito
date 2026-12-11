@@ -7,6 +7,8 @@
 import { createSync, type Sync, type SyncNames, type SyncReport } from 'keel/sync';
 import { notices } from 'keel/ui';
 import { syncFormat, type ChangeSummary, type CogitoData } from '../core';
+import { keelSettings } from './settings.svelte';
+import { updates } from './updates.svelte';
 import type { Workspace } from './workspace.svelte';
 
 export const SYNC_NAMES: SyncNames = {
@@ -33,5 +35,6 @@ export function reportSync(report: SyncReport<ChangeSummary>): void {
 
 /** The sync for where the app runs (the desktop app's, or a phone's or browser's) */
 export function makeSync(workspace: Workspace): CogitoSync {
-	return createSync({ workspace, format: syncFormat, names: SYNC_NAMES, report: reportSync });
+	// (Keel's change of a phone's Updates choice goes through `updates`, which tells the service worker)
+	return createSync({ workspace, format: syncFormat, names: SYNC_NAMES, report: reportSync, settings: keelSettings.forSync(updates) });
 }

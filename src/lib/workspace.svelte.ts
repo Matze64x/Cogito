@@ -24,7 +24,7 @@ import {
 } from '../core';
 import { hashText } from 'keel/sync';
 import { files } from './desktop';
-import { settings } from './settings.svelte';
+import { keelSettings } from './settings.svelte';
 
 export class Workspace extends KeelWorkspace<CogitoData, ImportPlan, UtcSeconds> {
 	constructor() {
@@ -60,7 +60,7 @@ export class Workspace extends KeelWorkspace<CogitoData, ImportPlan, UtcSeconds>
 			now: nowUtcSeconds,
 			defaultFileName: 'cogito.json',
 			files,
-			backupPath: { get: () => settings.backupPath, set: (path) => (settings.backupPath = path) },
+			backupPath: keelSettings.backupPathSetting,
 		});
 	}
 }

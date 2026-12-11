@@ -4,6 +4,7 @@
  * defaults apply and changes last until the page is closed. Other tabs pick up changes through the
  * `storage` event.
  */
+import { KeelSettings } from 'keel/settings';
 import { isThemeChoice, type ThemeChoice } from 'keel/ui';
 
 const KEY = 'cogito-settings-v1';
@@ -72,3 +73,24 @@ class Settings {
 }
 
 export const settings = new Settings();
+
+/**
+ * The Updates choice and the backup file are Keel's settings (Keel 94ed49f): Keel's desktop app
+ * changes them (desktop: `keel-settings.json` in the data folder, while the app is closed; a phone:
+ * over sync). `settings.updates` / `settings.backupPath` stay their mirror and the upgrade path: the
+ * first desktop start with this version writes the file from them. Read these, not those; `load()`
+ * before `workspace.start()` and `updates.start()` (`keelSettingsLoaded`).
+ */
+export const keelSettings = new KeelSettings({
+	own: {
+		get: () => ({ updates: settings.updates, backupPath: settings.backupPath }),
+		set: (v) => {
+			settings.updates = v.updates;
+			settings.backupPath = v.backupPath;
+		},
+	},
+});
+
+let loaded: Promise<void> | null = null;
+/** `keelSettings.load()`, once (never throws) */
+export const keelSettingsLoaded = (): Promise<void> => (loaded ??= keelSettings.load());

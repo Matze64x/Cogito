@@ -25,6 +25,10 @@ interface Fake {
 	/** The answer to the next "replace?" question */
 	replace: boolean;
 	asked: string[];
+	/** `keel-settings.json` (null: no such file; undefined: a crate without the command, so it's refused) */
+	keelSettings?: string | null;
+	/** What was written to it */
+	keelWrites: string[];
 	fire(event: string): void;
 	save(): void;
 }
@@ -45,6 +49,8 @@ async function installFakeTauri(page: Page) {
 				destroyed: false,
 				replace: true,
 				asked: [] as string[],
+				keelSettings: undefined as string | null | undefined,
+				keelWrites: [] as string[],
 				...(stored ? JSON.parse(stored) : {}),
 				fire: (event: string) => listeners.forEach((name, id) => name === event && callbacks[id]?.({ event, id, payload: null })),
 				save: () => sessionStorage.setItem('fake', JSON.stringify(fake)),
@@ -71,6 +77,16 @@ async function installFakeTauri(page: Page) {
 					fake.save();
 				},
 				data_location: () => ['/home/me/Cogito-data', true],
+				keel_settings_read: () => {
+					if (fake.keelSettings === undefined) throw 'unknown command keel_settings_read';
+					return fake.keelSettings;
+				},
+				keel_settings_write: ({ text }) => {
+					if (fake.keelSettings === undefined) throw 'unknown command keel_settings_write';
+					fake.keelSettings = text as string;
+					fake.keelWrites.push(text as string);
+					fake.save();
+				},
 				'plugin:event|listen': ({ event, handler }) => (listeners.set(handler as number, event as string), handler),
 				'plugin:event|unlisten': ({ eventId }) => void listeners.delete(eventId as number),
 				'plugin:window|destroy': () => {
@@ -298,6 +314,61 @@ test('a name typed without .json still asks before replacing that file', async (
 	await onFake(page, 'fake.replace = true');
 	await fileAction(page, 'Export');
 	await expect.poll(() => digitsIn(page, '/home/user/Sync/phone.json')).toBe(2);
+});
+
+/** Restarts the app with these settings stored by it (localStorage) and this `keel-settings.json` */
+async function restartWith(page: Page, stored: { updates: 'auto' | 'ask'; backupPath: string | null }, file: string | null) {
+	await page.evaluate((stored) => localStorage.setItem('cogito-settings-v1', JSON.stringify({ theme: 'auto', ...stored })), stored);
+	await onFake(page, 'fake.keelSettings = arg', file);
+	await page.reload();
+	await waitForApp(page);
+}
+const storedSettings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('cogito-settings-v1')!) as { updates: string; backupPath: string | null });
+const keelSettings = (page: Page) =>
+	page.evaluate(() => {
+		const k = (window as never as { __cogitoTest: { keelSettings: { updates: string; backupPath: string | null } } }).__cogitoTest.keelSettings;
+		return { updates: k.updates, backupPath: k.backupPath };
+	});
+
+// Upgrade path (Keel 94ed49f): the Updates choice and the backup file moved to keel-settings.json,
+// which Keel's desktop app changes while this app is closed.
+test('the first start with Keel’s settings file writes it from the app’s stored settings', async ({ page }) => {
+	await restartWith(page, { updates: 'ask', backupPath: BACKUP }, null);
+	await expect.poll(async () => (await fakeState(page)).keelWrites).toEqual([JSON.stringify({ updates: 'ask', backupPath: BACKUP })]);
+	expect(await keelSettings(page)).toEqual({ updates: 'ask', backupPath: BACKUP });
+	// the backup goes on to the same file
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
+	await closeSettings(page);
+	await importFile(page);
+	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(2);
+	// a restart reads the file and writes nothing
+	await page.reload();
+	await waitForApp(page);
+	expect(await keelSettings(page)).toEqual({ updates: 'ask', backupPath: BACKUP });
+	expect((await fakeState(page)).keelWrites).toHaveLength(1);
+});
+
+test('settings Keel changed while the app was closed win over its own', async ({ page }) => {
+	await restartWith(page, { updates: 'auto', backupPath: BACKUP }, JSON.stringify({ updates: 'ask', backupPath: null }));
+	await expect.poll(() => keelSettings(page)).toEqual({ updates: 'ask', backupPath: null });
+	// (and the app's own settings follow: they're what the next start reads first)
+	expect(await storedSettings(page)).toMatchObject({ updates: 'ask', backupPath: null });
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Settings' })).not.toContainText(BACKUP);
+	await closeSettings(page);
+	await importFile(page);
+	await page.waitForTimeout(4000);
+	expect(await digitsIn(page, BACKUP)).toBe(null);
+});
+
+test('a crate without Keel’s settings commands: the app keeps its own settings', async ({ page }) => {
+	await page.evaluate((path) => localStorage.setItem('cogito-settings-v1', JSON.stringify({ theme: 'auto', updates: 'ask', backupPath: path })), BACKUP);
+	await page.reload();
+	await waitForApp(page);
+	expect(await keelSettings(page)).toEqual({ updates: 'ask', backupPath: BACKUP });
+	await importFile(page);
+	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(2);
 });
 
 test('clearing the data leaves the backup file as it was', async ({ page }) => {

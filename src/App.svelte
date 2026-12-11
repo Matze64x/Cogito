@@ -15,7 +15,7 @@
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
-	import { settings } from './lib/settings.svelte';
+	import { keelSettings, keelSettingsLoaded, settings } from './lib/settings.svelte';
 	import { updates } from './lib/updates.svelte';
 
 	// ---------------------------------------------------------------- pages (see router.svelte.ts)
@@ -48,11 +48,12 @@
 
 	// end-to-end tests reach the app and drive the sync through this (dev builds only; removed from
 	// production builds)
-	if (import.meta.env.DEV || import.meta.env.VITE_E2E) Object.assign(window, { __cogitoTest: { workspace, SyncManager, notices, sync, format: syncFormat, names: SYNC_NAMES } });
+	if (import.meta.env.DEV || import.meta.env.VITE_E2E) Object.assign(window, { __cogitoTest: { workspace, keelSettings, SyncManager, notices, sync, format: syncFormat, names: SYNC_NAMES } });
 	let loadError = $state<string | null>(null);
 	$effect(() => {
-		const stop = workspace
-			.start()
+		// (Keel's settings first: the workspace reads the backup file's path when it starts)
+		const stop = keelSettingsLoaded()
+			.then(() => workspace.start())
 			.then(async (stopWorkspace) => {
 				// puzzles for the next games are made in the background, after the app is up
 				setTimeout(() => puzzles.stockUp(), 3000);
@@ -76,7 +77,7 @@
 	// the installed web app: its service worker, and new versions (see updates.svelte.ts)
 	$effect(() => {
 		// ("Update" restarts the desktop app without its close handler: the backup is written first)
-		const stop = updates.start(() => workspace.settled().then(() => workspace.flushBackup()));
+		const stop = keelSettingsLoaded().then(() => updates.start(() => workspace.settled().then(() => workspace.flushBackup())));
 		return () => void stop.then((f) => f());
 	});
 	/** "New version available" was closed (until the next start) */
@@ -292,7 +293,7 @@
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
-	{#if updates.available && !updates.manual && settings.updates === 'ask' && !updateDismissed}
+	{#if updates.available && !updates.manual && keelSettings.updates === 'ask' && !updateDismissed}
 		<NoticeMessage ondismiss={() => (updateDismissed = true)}>
 			New version available.
 			{#snippet actions()}<button class="link" disabled={updates.busy} onclick={() => void updates.apply()}>{updates.updating ? 'Updating…' : 'Update'}</button>{/snippet}
