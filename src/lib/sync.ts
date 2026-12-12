@@ -1,40 +1,26 @@
 /**
- * Syncing with the user's other devices: Keel's (`keel/sync`) with Cogito's format and names.
- *
- * The names are LITERAL: they're on the user's devices (pairings, last synced) and on the wire (the
- * QR code's prefix, the data channel): never change them (`import-export.spec` seeds the stored ones).
+ * Syncing with the user's other devices: Keel's (`keel/sync`) with Cogito's format and names (both
+ * in `keel-module.ts`).
  */
-import { createSync, type Sync, type SyncNames, type SyncReport } from 'keel/sync';
+import { createSync, type Sync, type SyncReport } from 'keel/sync';
 import { notices } from 'keel/ui';
-import { syncFormat, type ChangeSummary, type CogitoData } from '../core';
+import type { ChangeSummary, CogitoData } from '../core';
+import module, { describeChanges } from '../keel-module';
 import { keelSettings } from './settings.svelte';
 import { updates } from './updates.svelte';
 import type { Workspace } from './workspace.svelte';
 
-export const SYNC_NAMES: SyncNames = {
-	appName: 'Cogito',
-	codePrefix: 'CO1',
-	channelLabel: 'cogito',
-	storageKey: 'cogito-sync-v1',
-	lockName: 'cogito-sync',
-	lastSyncedKey: 'cogito-last-synced-v1',
-};
+export { SYNC_NAMES } from '../keel-module';
 
 export type CogitoSync = Sync<CogitoData, ChangeSummary>;
 
 /** What a sync brought in, e.g. "Synced with Desktop. Games: 1 added, 2 changed." */
 export function reportSync(report: SyncReport<ChangeSummary>): void {
-	const c = report.changes.games;
-	const counts = [c.added && `${c.added} added`, c.changed && `${c.changed} changed`, c.deleted && `${c.deleted} removed`].filter(Boolean);
-	const lines = counts.length ? [`Games: ${counts.join(', ')}.`] : [];
-	if (report.changes.settings) lines.push('Settings changed.');
-	if (report.changes.preferences) lines.push('Day and week start changed.');
-	if (report.changes.lessons) lines.push(`Lessons completed: ${report.changes.lessons}.`);
-	notices.info(`Synced with ${report.peer.name}. ${lines.join(' ')}`);
+	notices.info(`Synced with ${report.peer.name}. ${describeChanges(report.changes)}`);
 }
 
 /** The sync for where the app runs (the desktop app's, or a phone's or browser's) */
 export function makeSync(workspace: Workspace): CogitoSync {
 	// (Keel's change of a phone's Updates choice goes through `updates`, which tells the service worker)
-	return createSync({ workspace, format: syncFormat, names: SYNC_NAMES, report: reportSync, settings: keelSettings.forSync(updates) });
+	return createSync({ workspace, format: module.sync.format, names: module.sync.names, report: reportSync, settings: keelSettings.forSync(updates) });
 }

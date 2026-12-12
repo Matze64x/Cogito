@@ -1,4 +1,5 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { keelModule } from 'keel/module/vite';
 import { appVersion, pwaOptions } from 'keel/updates/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
@@ -16,6 +17,9 @@ export default defineConfig({
 		// the version (__APP_VERSION__, version.json) from git, or COGITO_VERSION (+ _SUFFIX: a
 		// second build for the update tests); also keeps Keel out of the dev server's pre-bundling
 		appVersion('COGITO'),
+		// keel-module.js: Cogito's merge logic for Keel's desktop app (src/keel-module.ts; written into
+		// the data folder by the desktop app at every start, not precached for phones)
+		keelModule('src/keel-module.ts'),
 		// installable web app that works offline (not in the desktop app): our own service worker
 		// (src/sw/sw.ts) installs a new version only as the update setting allows; Keel's `Updates`
 		// (updates.svelte.ts) registers it. The settings come from Keel; version.json is never cached
