@@ -10,10 +10,14 @@ export async function waitForApp(page: Page) {
 }
 
 /** Opens the settings */
-export async function openSettings(page: Page) {
+export type SettingsSection = 'Appearance' | 'Days' | 'Sync' | 'Data' | 'App';
+
+/** Opens Settings (a menu of sections since Keel 97ccfd7), and the given section's pane */
+export async function openSettings(page: Page, section?: SettingsSection) {
 	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	await expect(dialog).toBeVisible();
+	if (section) await dialog.getByRole('button', { name: section, exact: true }).click();
 	return dialog;
 }
 
@@ -26,7 +30,7 @@ export async function closeSettings(page: Page) {
 
 /** Clicks one of the file actions, which are in the settings (the dialog closes) */
 export async function fileAction(page: Page, name: 'Import' | 'Export') {
-	const dialog = await openSettings(page);
+	const dialog = await openSettings(page, 'Data');
 	await dialog.getByRole('button', { name, exact: true }).click();
 }
 

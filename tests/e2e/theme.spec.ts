@@ -16,14 +16,14 @@ test('Automatic follows the system: the dark colors, also for the board', async 
 	// a game's own token too
 	expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--cell').trim())).toBe('#11121a');
 	await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#0a0a0f');
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Appearance');
 	await expect(settings.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Automatic' })).toBeChecked();
 });
 
 test('the theme setting overrides the system and is kept across a reload', async ({ page }) => {
 	await page.goto('/');
 	await waitForApp(page);
-	let settings = await openSettings(page);
+	let settings = await openSettings(page, 'Appearance');
 	await settings.getByRole('radiogroup', { name: 'Theme' }).getByText('Light', { exact: true }).click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await closeSettings(page);
@@ -33,7 +33,7 @@ test('the theme setting overrides the system and is kept across a reload', async
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	expect(await bg(page)).toBe(LIGHT_BG);
 	// back to the system's
-	settings = await openSettings(page);
+	settings = await openSettings(page, 'Appearance');
 	await settings.getByRole('radiogroup', { name: 'Theme' }).getByText('Automatic', { exact: true }).click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await closeSettings(page);

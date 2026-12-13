@@ -87,7 +87,7 @@ test('import, persist, export and undo', async ({ page }) => {
 	await expectEmpty(page);
 	await page.reload();
 	await expectEmpty(page);
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings).not.toContainText('example.json');
 	await done(settings);
 	await expect(importBanner(page)).toBeHidden();
@@ -229,7 +229,7 @@ test('clear data: asks first, deletes everything here, with no undo; not while s
 	await expectImported(page);
 
 	// canceled: nothing happens
-	let settings = await openSettings(page);
+	let settings = await openSettings(page, 'Data');
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
 	await confirm.getByRole('button', { name: 'Cancel' }).click();
@@ -259,7 +259,7 @@ test("data from a newer version: update the app, clearing isn't offered", async 
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText('newer version of Cogito');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
 });
 
@@ -271,7 +271,7 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
 	await expect(page.getByRole('alert')).toContainText('To start over, clear it in Settings.');
 
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Data');
 	await expect(settings.getByRole('button', { name: 'Import' })).toBeDisabled();
 	await settings.getByRole('button', { name: 'Clear data…' }).click();
 	// (the app reloads itself after clearing data it couldn't load: wait for that page, or the checks
@@ -426,11 +426,11 @@ test('the phone’s pairings and last syncs load from their literal keys', async
 	await page.evaluate((pcId) => localStorage.setItem('cogito-last-synced-v1', JSON.stringify({ [pcId]: Date.now() - 3 * 3_600_000 })), pcId);
 	await page.reload();
 	await waitForApp(page);
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'Sync');
 	await expect(settings.getByText('Seeded PC')).toBeVisible();
 	await expect(settings).toContainText('synced 3 h ago');
 	await expect(settings.getByLabel('Name', { exact: true })).toHaveValue('Seeded phone');
 	// Stored before Keel e1e70b7 with only ip and port: that's its one known address
 	await settings.getByRole('button', { name: 'Details' }).click();
-	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' }).locator('.address')).toHaveText(['192.168.1.20:47720']);
+	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' }).getByLabel('Address 1')).toHaveValue('192.168.1.20');
 });

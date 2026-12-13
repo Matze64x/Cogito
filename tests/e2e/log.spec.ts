@@ -7,7 +7,7 @@ test('"Copy log" in Settings copies the log: a header and what happened', async 
 	await waitForApp(page);
 	// (keel/sync logs turning it on)
 	await page.getByRole('switch', { name: 'Sync' }).check();
-	const settings = await openSettings(page);
+	const settings = await openSettings(page, 'App');
 	await settings.getByRole('button', { name: 'Copy log' }).click();
 	const notice = page.getByText('Log copied. Paste it into a message.');
 	// shown over the open Settings, not behind it (toBeVisible alone ignores what covers it)
