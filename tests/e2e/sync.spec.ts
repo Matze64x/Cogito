@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, board, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -147,9 +147,14 @@ test('two devices with their own data get each other’s as a profile of its own
 	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
 	// a move on the phone reaches the PC; then the PC watches while the phone plays
-	// (the phone's own profile is gone, so it shows the menu of the remaining one: back to the game)
-	await openCard(phone.page, 'Sudoku');
-	await continueButton(phone.page, 'Sudoku').click();
+	// (the phone's own profile is gone and it shows the remaining one: still on the game, which is in
+	// it too, or on the menu if its view saw the game missing during the switch; that depends on
+	// timing (CI 2026-12-14: still on the game), so the test opens the game either way)
+	const phoneGame = await phone.page.evaluate(
+		() => (window as never as { __cogitoTest: { workspace: { data: { games: { id: string; kind: string; finished: number | null }[] } } } }).__cogitoTest.workspace.data.games.find((g) => g.kind === 'sudoku' && g.finished === null)!.id,
+	);
+	await phone.page.evaluate((id) => (location.hash = `#/play/${id}`), phoneGame);
+	await expect(board(phone.page)).toBeVisible();
 	const [r1, c1] = await enterDigit(phone.page, 3);
 	await openCard(pc.page, 'Sudoku');
 	await continueButton(pc.page, 'Sudoku').click();
