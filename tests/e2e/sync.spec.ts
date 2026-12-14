@@ -115,6 +115,8 @@ const profiles = (page: Page) =>
 const dataset = (page: Page) => page.evaluate(() => (window as never as { __cogitoTest: { workspace: { dataset: unknown } } }).__cogitoTest.workspace.dataset ?? null);
 
 test('two devices with their own data get each other’s as a profile of its own; merged, they sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
+	// (a long story on two devices: 8–16 s alone, ~28 s on a busy machine, 2026-12-14)
+	test.slow();
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
