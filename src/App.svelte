@@ -11,7 +11,7 @@
 	import Home from './lib/Home.svelte';
 	import ImportDialog from './lib/ImportDialog.svelte';
 	import { puzzles } from './lib/puzzles';
-	import { DaysSection, SettingsDialog } from 'keel/settings';
+	import { DaysSection, NoProfile, SettingsDialog } from 'keel/settings';
 	import { Workspace, type ImportCandidate } from './lib/workspace.svelte';
 	import { SyncManager, SyncSwitch } from 'keel/sync';
 	import { makeSync, SYNC_NAMES } from './lib/sync';
@@ -259,6 +259,9 @@
 <main style:--header-height={`${headerHeight}px`}>
 	{#if loadError}
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
+	{:else if workspace.ready && !workspace.hasProfile}
+		<!-- (Keel 3141f9a: data is always in a profile; a new install, or one whose last profile was deleted, has none) -->
+		<NoProfile {workspace} />
 	{:else if workspace.ready}
 		{#if route.page === 'play' && playing}
 			{@const Play = VIEWS[playing.kind].play}

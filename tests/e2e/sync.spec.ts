@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, continueButton, done, enterDigit, fileAction, filled, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -15,12 +15,16 @@ interface Device {
 	kind: 'pc' | 'phone';
 }
 
-async function openDevice(context: BrowserContext, id: string, kind: 'pc' | 'phone'): Promise<Device> {
+/** A fresh install; with its own first profile named after it, or (`receives`) none until a sync brings the other's */
+async function openDevice(context: BrowserContext, id: string, kind: 'pc' | 'phone', { receives = false } = {}): Promise<Device> {
 	const page = await context.newPage();
 	await page.goto('/');
-	await waitForApp(page);
-	await openCard(page, 'Sudoku');
-	await expect(continueButton(page, 'Sudoku')).toHaveCount(0);
+	await waitForApp(page, { profile: receives ? false : id });
+	if (receives) await expect(noProfile(page)).toBeVisible();
+	else {
+		await openCard(page, 'Sudoku');
+		await expect(continueButton(page, 'Sudoku')).toHaveCount(0);
+	}
 	return { page, id, kind };
 }
 
@@ -99,14 +103,18 @@ const games = async (page: Page) =>
 		)
 	).sort();
 
-/** What the device's newest sync manager says about a peer's data set, if it's an unrelated one */
-const unrelated = (page: Page, peer: string) =>
-	page.evaluate((peer) => (window as never as { __managers: { unrelated: Record<string, { theirs: unknown; mine: unknown }> }[] }).__managers.at(-1)!.unrelated[peer] ?? null, peer);
+/** The device's profiles (Keel 2bdd3e9): name, and whether it's the one shown */
+const profiles = (page: Page) =>
+	page.evaluate(() =>
+		(window as never as { __cogitoTest: { workspace: { profiles: readonly { dataset: { name: string } | null; current: boolean }[] } } }).__cogitoTest.workspace.profiles
+			.map((p) => `${p.dataset?.name ?? '?'}${p.current ? ' (shown)' : ''}`)
+			.sort(),
+	);
 
 /** The device's data set (null: none yet) */
 const dataset = (page: Page) => page.evaluate(() => (window as never as { __cogitoTest: { workspace: { dataset: unknown } } }).__cogitoTest.workspace.dataset ?? null);
 
-test('two devices with their own data combine only when asked; then they sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
+test('two devices with their own data get each other’s as a profile of its own; merged, they sync new games, moves, game settings and replaced games both ways, and keep their base across restarts', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
@@ -116,25 +124,32 @@ test('two devices with their own data combine only when asked; then they sync ne
 	await startGame(phone.page, 'Sudoku');
 	await connect(pc, phone);
 
-	// both have data and never synced: their data sets aren't related, nothing is merged until the
-	// user chooses to combine them (on either device; here the phone)
-	await expect.poll(() => unrelated(pc.page, 'phone-1')).toEqual({ theirs: { id: expect.stringMatching(/^[0-9a-f]{32}$/), name: 'phone-1', renamedAt: 0 }, mine: { id: expect.stringMatching(/^[0-9a-f]{32}$/), name: 'pc-1', renamedAt: 0 } });
-	await expect.poll(() => unrelated(phone.page, 'pc-1')).not.toBe(null);
+	// both have data and never synced: their data sets aren't related, so each gets the other's as a
+	// profile of its own and keeps showing its own; nothing is merged
+	await expect.poll(() => profiles(pc.page)).toEqual(['pc-1 (shown)', 'phone-1']);
+	await expect.poll(() => profiles(phone.page)).toEqual(['pc-1', 'phone-1 (shown)']);
 	expect(await games(pc.page)).toEqual(['sudoku/4/done', 'killer/8/open'].sort());
 	expect(await games(phone.page)).toEqual(['sudoku/4/open']);
-	await phone.page.evaluate(() => (window as never as { __managers: { combine(id: string): void }[] }).__managers.at(-1)!.combine('pc-1'));
 
-	// combined: both sides have everything, in one data set
+	// the user merges the phone's profile into the PC's (Settings → Data, here on the PC): one
+	// profile with everything on both
+	const settings = await openSettings(pc.page, 'Data');
+	await settings.getByRole('button', { name: 'Merge phone-1 into…' }).click();
+	await pc.page.getByRole('dialog', { name: 'Merge “phone-1” into…' }).getByRole('button', { name: 'pc-1' }).click();
+	await expect.poll(() => profiles(pc.page)).toEqual(['pc-1 (shown)']);
+	await done(settings);
 	const combined = ['sudoku/4/done', 'killer/8/open', 'sudoku/4/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(combined);
+	await expect.poll(() => profiles(phone.page)).toEqual(['pc-1 (shown)']);
 	await expect.poll(() => games(phone.page)).toEqual(combined);
-	await expect(phone.page.getByRole('status')).toContainText('Synced with pc-1');
-	await expect.poll(() => unrelated(pc.page, 'phone-1')).toBe(null);
 	const pcSet = await dataset(pc.page);
 	expect(pcSet).not.toBe(null);
 	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
 	// a move on the phone reaches the PC; then the PC watches while the phone plays
+	// (the phone's own profile is gone, so it shows the menu of the remaining one: back to the game)
+	await openCard(phone.page, 'Sudoku');
+	await continueButton(phone.page, 'Sudoku').click();
 	const [r1, c1] = await enterDigit(phone.page, 3);
 	await openCard(pc.page, 'Sudoku');
 	await continueButton(pc.page, 'Sudoku').click();
@@ -190,22 +205,23 @@ test('two devices with their own data combine only when asked; then they sync ne
 	await phoneContext.close();
 });
 
-test('clearing the data on one device deletes nothing elsewhere: the next sync brings it back', async ({ browser }) => {
+test('a profile deleted on one device is deleted on the other at the next sync; with none left, both ask for one', async ({ browser }) => {
 	const pcContext = await browser.newContext();
 	const phoneContext = await browser.newContext();
 	const pc = await openDevice(pcContext, 'pc-1', 'pc');
-	const phone = await openDevice(phoneContext, 'phone-1', 'phone');
+	const phone = await openDevice(phoneContext, 'phone-1', 'phone', { receives: true });
 	await importFixture(pc.page);
 	await connect(pc, phone);
 	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const all = await games(pc.page);
-	// (the phone had no data: it joined the PC's data set without asking)
+	// (the phone had no profile: it got the PC's)
 	const pcSet = await dataset(pc.page);
 	expect(pcSet).not.toBe(null);
 	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
 
-	// apart (restarted), the phone clears its data; its base for the PC goes with it
+	// apart (restarted), the phone deletes its only profile (Keel 3141f9a: deleted everywhere; with
+	// none left, the app asks for a new one)
 	await phone.page.reload({ waitUntil: 'domcontentloaded' });
 	await pc.page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForApp(phone.page);
@@ -213,18 +229,18 @@ test('clearing the data on one device deletes nothing elsewhere: the next sync b
 	await openCard(phone.page, 'Killer Sudoku');
 	await expect(continueButton(phone.page, 'Killer Sudoku')).toBeVisible();
 	const settings = await openSettings(phone.page, 'Data');
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	await phone.page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
-	await openCard(phone.page, 'Killer Sudoku');
-	await expect(continueButton(phone.page, 'Killer Sudoku')).toHaveCount(0);
-	expect(await games(phone.page)).toEqual([]);
-	// (its data set went with its data)
-	expect(await dataset(phone.page)).toBe(null);
-
-	await connect(pc, phone);
-	await expect.poll(() => games(phone.page)).toEqual(all);
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	const confirm = phone.page.getByRole('dialog', { name: 'Delete “pc-1”?' });
+	await expect(confirm).toContainText('Deletes it on this device and on every device it syncs with.');
+	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+	await done(settings);
+	await expect(noProfile(phone.page)).toBeVisible();
 	expect(await games(pc.page)).toEqual(all);
-	await expect.poll(() => dataset(phone.page)).toEqual(pcSet);
+
+	// together again: the PC deletes it too, and neither brings the old data back
+	await connect(pc, phone);
+	await expect(noProfile(pc.page)).toBeVisible();
+	await expect(noProfile(phone.page)).toBeVisible();
 
 	await pcContext.close();
 	await phoneContext.close();

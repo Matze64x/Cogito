@@ -357,14 +357,14 @@ const storedHead = (page: Page) =>
 
 test('a phone with another data set: nothing merged, Settings says so with both names; Combine merges them', async ({ page }) => {
 	await importFixture(page);
-	// this PC's data set gets the user's name (in Settings → Data)
+	// this PC's data set gets the user's name (in Settings → Data, "Profile" since Keel 2bdd3e9)
 	const settings = await openSettings(page, 'Data');
 	const data = settings.getByRole('region', { name: 'Data', exact: true });
-	await expect(data.getByLabel('Data set')).toHaveValue('');
-	await data.getByLabel('Data set').fill('Personal');
+	await expect(data.getByLabel('Profile')).toHaveValue('Mine'); // (as waitForApp made it)
+	await data.getByLabel('Profile').fill('Personal');
 	await data.getByRole('button', { name: 'Rename' }).click();
 	await expect(data.getByRole('button', { name: 'Rename' })).toBeDisabled();
-	await expect(data.getByLabel('Data set')).toHaveValue('Personal');
+	await expect(data.getByLabel('Profile')).toHaveValue('Personal');
 	await settings.getByRole('button', { name: 'Done' }).click();
 
 	await pairPhone(page);

@@ -242,6 +242,7 @@ test('a game fits the screen: the page never scrolls, also with a hint open', as
 
 test('a lesson fits the screen too, also with its hint open', async ({ page }) => {
 	await page.goto('/#/learn/sudoku/pointing');
+	await waitForApp(page);
 	await expect(board(page)).toBeVisible();
 	const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(await overflow()).toBeLessThanOrEqual(0);
@@ -405,6 +406,7 @@ test('the tutorial: a lesson refuses a wrong digit, is solved by the player, and
 
 test('an elimination lesson: the hint’s result doesn’t count; Again starts over; doing it oneself does', async ({ page }) => {
 	await page.goto('/#/learn/sudoku/pointing');
+	await waitForApp(page);
 	await expect(page.getByRole('heading', { name: 'Pointing', exact: true })).toBeVisible();
 	await expect(page.getByText('This lesson isn’t available yet.')).toHaveCount(0);
 	await expect(page.getByText(/^Strike out the candidates this technique rules out/)).toBeVisible();

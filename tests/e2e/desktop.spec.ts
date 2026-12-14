@@ -6,7 +6,8 @@
  * plugin:event|listen, plugin:dialog|open/save/message, plugin:window|destroy).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, importBanner, openCard, openSettings, selectCell, startGame, waitForApp } from './app';
+import { makeProfile } from 'keel/test/playwright';
+import { board, closeSettings, continueButton, emptyCells, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openSettings, selectCell, startGame, waitForApp } from './app';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -371,27 +372,29 @@ test('a crate without Keel’s settings commands: the app keeps its own settings
 	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(2);
 });
 
-test('clearing the data leaves the backup file as it was', async ({ page }) => {
+test('deleting the data leaves the backup file as it was', async ({ page }) => {
 	// (waits on purpose: the backup is written seconds after a change)
 	test.slow();
 	await importFile(page);
 	await chooseBackup(page);
 	expect(await digitsIn(page, BACKUP)).toBe(2);
 	await openSettings(page, 'Data');
-	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Clear data…' }).click();
-	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
-	await expect(confirm).toContainText('and so does the backup file');
-	await confirm.getByRole('button', { name: 'Clear data' }).click();
-	await openCard(page, 'Killer Sudoku');
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Delete…' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Delete “Mine”?' });
+	await expect(confirm).toContainText('Its backup file stays');
+	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(confirm).toBeHidden();
+	await closeSettings(page);
+	await expect(noProfile(page)).toBeVisible();
 	// not even after a while, or after a restart
 	await page.waitForTimeout(3500);
 	await page.reload();
-	await openCard(page, 'Killer Sudoku');
-	await expect(continueButton(page, 'Killer Sudoku')).toHaveCount(0);
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
 	await page.waitForTimeout(3500);
 	expect(await digitsIn(page, BACKUP)).toBe(2);
-	// the next change is backed up as usual: a new game, the only one there
+	// the next change (in a new profile) is backed up as usual: a new game, the only one there
+	await makeProfile(page);
 	await startGame(page, 'Sudoku');
 	const games = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { games: unknown[] }).games.length;
 	await expect.poll(games, { timeout: 8000 }).toBe(1);

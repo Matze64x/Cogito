@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, importBanner, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { makeProfile } from 'keel/test/playwright';
+import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -49,6 +50,7 @@ async function importFile(page: Page, path: string) {
 
 test('import, persist, export and undo', async ({ page }) => {
 	await page.goto('/');
+	await waitForApp(page);
 	await expectEmpty(page);
 
 	await importFile(page, FIXTURE);
@@ -165,12 +167,17 @@ test('on touch screens, export hands the file to the share sheet', async ({ page
 });
 
 test('if saving fails, nothing changes and the error is shown', async ({ page }) => {
+	// (the disk fills up once the first profile is made: without one nothing can be entered)
 	await page.addInitScript(() => {
-		IDBObjectStore.prototype.put = () => {
-			throw new DOMException('The disk is full', 'QuotaExceededError');
+		const put = IDBObjectStore.prototype.put;
+		IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+			if ((window as never as { diskFull?: boolean }).diskFull) throw new DOMException('The disk is full', 'QuotaExceededError');
+			return put.apply(this, args);
 		};
 	});
 	await page.goto('/');
+	await waitForApp(page);
+	await page.evaluate(() => ((window as never as { diskFull: boolean }).diskFull = true));
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toContainText('The disk is full');
@@ -192,8 +199,10 @@ test('a broken file is refused with the reason', async ({ page }, testInfo) => {
 
 test('another tab sees the import', async ({ page, context }) => {
 	await page.goto('/');
+	await waitForApp(page);
 	const other = await context.newPage();
 	await other.goto('/');
+	await waitForApp(other);
 	await expectEmpty(other);
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
@@ -222,50 +231,53 @@ async function storeWorking(page: Page, working: string) {
 	await store(page, { 'cogito-workspace-v2': { withoutGames: working, fileName: null, revision: 5 }, 'cogito-game-v2:999': '{"id": "999"}' });
 }
 
-test('clear data: asks first, deletes everything here, with no undo; not while syncing', async ({ page }) => {
+test('deleting the only profile: asks first, deletes everything, with no undo; then the app asks for a new one', async ({ page }) => {
 	await page.goto('/');
 	await importFile(page, FIXTURE);
 	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
 	await expectImported(page);
 
 	// canceled: nothing happens
-	let settings = await openSettings(page, 'Data');
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	const confirm = page.getByRole('dialog', { name: 'Clear data?' });
+	// (Keel 3141f9a: Clear data… is only offered for data that can't be read; the data is a profile,
+	// "Mine" as waitForApp made it)
+	const settings = await openSettings(page, 'Data');
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toHaveCount(0);
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Delete “Mine”?' });
+	await expect(confirm).toContainText('Deletes it on this device and on every device it syncs with.');
 	await confirm.getByRole('button', { name: 'Cancel' }).click();
 	await expect(confirm).toBeHidden();
 	await expect(settings).toBeVisible();
 
-	// not while sync is on
-	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
-	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
-	await expect(settings).toContainText('To clear the data, turn off sync first.');
-	await page.getByRole('switch', { name: 'Sync' }).evaluate((s: HTMLInputElement) => s.click());
-
-	await settings.getByRole('button', { name: 'Clear data…' }).click();
-	await confirm.getByRole('button', { name: 'Clear data' }).click();
-	await expect(settings).toBeHidden();
-	await expect(page.getByRole('status')).toContainText('Cleared the data on this device.');
-	await expectEmpty(page);
-	// it stays cleared after a restart
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(confirm).toBeHidden();
+	await done(settings);
+	await expect(noProfile(page)).toBeVisible();
+	// it stays deleted after a restart
 	await page.reload();
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
+	// a new profile starts empty
+	await makeProfile(page, 'Fresh');
 	await expectEmpty(page);
 });
 
 test("data from a newer version: update the app, clearing isn't offered", async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false }); // (seeds stored data: no profile made first)
 	await storeWorking(page, fixtureText().replace('"version": 5', '"version": 99'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText('newer version of Cogito');
 	await expect(page.getByRole('alert')).not.toContainText('clear it');
 	const settings = await openSettings(page, 'Data');
-	await expect(settings.getByRole('button', { name: 'Clear data…' })).toBeDisabled();
+	await expect(settings.getByRole('button', { name: 'Clear data…' })).toHaveCount(0);
+	await expect(settings.getByRole('button', { name: 'Delete…' })).toBeDisabled();
 });
 
 test('stored data the app can no longer read (an old format) can be cleared to start over', async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false }); // (seeds stored data: no profile made first)
 	await storeWorking(page, fixtureText().replace('"version": 5', '"version": 2'));
 	await page.reload();
 	await expect(page.getByRole('alert')).toContainText("Your data can't be loaded");
@@ -279,9 +291,13 @@ test('stored data the app can no longer read (an old format) can be cleared to s
 	const reloaded = page.waitForEvent('load');
 	await page.getByRole('dialog', { name: 'Clear data?' }).getByRole('button', { name: 'Clear data' }).click();
 	await reloaded;
-	await expectEmpty(page);
+	// (cleared, there's no profile: the app asks for one; Keel 3141f9a)
+	await expect(noProfile(page)).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
+	await makeProfile(page);
+	await expectEmpty(page);
 	await page.reload();
+	await waitForApp(page);
 	await expectEmpty(page);
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	// and it works again
@@ -304,7 +320,7 @@ async function stored(page: Page): Promise<Record<string, unknown>> {
 // The keys are on the users' devices: a typo in the workspace's options would read as lost data.
 test('data stored under the literal keys (head, games, before import, a base) loads, and saves go back to them', async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false }); // (seeds stored data: no profile made first)
 	const text = fixtureText();
 	const lines = text.split('\n').filter((l) => l.startsWith('\t\t{"id"')).map((l) => l.replace(/,$/, ''));
 	const withoutGames = text.replace(/\n\t"games": \[\n[\s\S]*?\n\t\],\n/, '\n\t"games": [],\n');
@@ -343,7 +359,7 @@ test('data stored under the literal keys (head, games, before import, a base) lo
 
 test('data stored by the app before games had their own keys is taken over, and stored the new way', async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false }); // (seeds stored data: no profile made first)
 	await store(page, { 'cogito-workspace-v1': { current: { working: fixtureText(), fileName: 'old.json' }, beforeImport: null, revision: 7 } });
 	await page.reload();
 	await expectImported(page);
@@ -378,7 +394,7 @@ const fixtureV4 = () => fixtureText().replace('"version": 5', '"version": 4').re
 
 test('stored data of format 4 (no times) loads with its games not measured, and is stored anew in full', async ({ page }) => {
 	await page.goto('/');
-	await waitForApp(page);
+	await waitForApp(page, { profile: false }); // (seeds stored data: no profile made first)
 	await storeOld(page, fixtureV4());
 	await page.reload();
 	await waitForApp(page);

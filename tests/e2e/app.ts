@@ -1,13 +1,21 @@
 /** Helpers shared by the end-to-end tests. */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { makeProfile } from 'keel/test/playwright';
 
 /**
  * Waits until the data is loaded: only then do the file actions work. The pages (menu, game,
  * lessons) are only shown once it is; each has a button.
  */
-export async function waitForApp(page: Page) {
+export async function waitForApp(page: Page, { profile = true }: { profile?: boolean | string } = {}) {
 	await expect(page.locator('main').getByRole('button').first()).toBeVisible();
+	// (Keel 3141f9a: a new install has no profile and asks for one, keel/settings' NoProfile, before
+	// anything can be entered; as a user would, tests make it first. `profile: false` leaves the
+	// device without one, e.g. a new phone that gets its profiles from a sync; a string names it)
+	if (profile !== false && (await noProfile(page).isVisible())) await makeProfile(page, typeof profile === 'string' ? profile : undefined);
 }
+
+/** Keel's prompt for the first profile (shown in place of the app while there's none) */
+export const noProfile = (page: Page) => page.getByRole('region', { name: 'New profile' });
 
 /** Opens the settings */
 export type SettingsSection = 'Appearance' | 'Days' | 'Sync' | 'Data' | 'App';
