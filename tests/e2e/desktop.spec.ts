@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url';
 
 const FIXTURE = readFileSync(fileURLToPath(new URL('../fixtures/example.json', import.meta.url)), 'utf8');
 const FILE = '/home/user/Sync/cogito.json';
+/** The backup setting; a profile with a data set writes "<it> (<first 12 hex of the id>).json" (Keel 51ff5f3) */
 const BACKUP = '/home/user/Backups/cogito-backup.json';
+const BACKUP_FILE = /^\/home\/user\/Backups\/cogito-backup \([0-9a-f]{12}\)\.json$/;
+const SHOWN_BACKUP = /\/home\/user\/Backups\/cogito-backup \([0-9a-f]{12}\)\.json/;
 
 interface Fake {
 	disk: Record<string, string>;
@@ -153,8 +156,15 @@ async function chooseBackup(page: Page) {
 	await onFake(page, 'fake.dialogPath = arg', BACKUP);
 	await openSettings(page, 'Data');
 	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Choose…' }).click();
-	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(SHOWN_BACKUP);
 	await closeSettings(page);
+}
+
+/** The shown profile's backup file */
+async function backupFile(page: Page): Promise<string> {
+	const path = await page.evaluate(() => (window as never as { __cogitoTest: { workspace: { backupPath: string | null } } }).__cogitoTest.workspace.backupPath);
+	expect(path).toMatch(BACKUP_FILE);
+	return path!;
 }
 
 /** A change: a move in the fixture's Killer Sudoku (opened from the menu if need be) */
@@ -200,18 +210,18 @@ test('the backup file: written when chosen, after changes, and when the window c
 	await importFile(page);
 	await chooseBackup(page);
 	// written right away
-	expect(await digitsIn(page, BACKUP)).toBe(2);
+	expect(await digitsIn(page, await backupFile(page))).toBe(2);
 
 	// a few seconds after a change
 	await move(page);
-	expect(await digitsIn(page, BACKUP)).toBe(2);
-	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(3);
+	expect(await digitsIn(page, await backupFile(page))).toBe(2);
+	await expect.poll(async () => digitsIn(page, await backupFile(page)), { timeout: 8000 }).toBe(3);
 
 	// closing writes a pending backup at once, then closes the window
 	await move(page);
 	await page.evaluate(() => (window as unknown as { fake: Fake }).fake.fire('tauri://close-requested'));
 	await expect.poll(async () => (await fakeState(page)).destroyed).toBe(true);
-	expect(await digitsIn(page, BACKUP)).toBe(4);
+	expect(await digitsIn(page, await backupFile(page))).toBe(4);
 	// the original file was only read
 	expect((await fakeState(page)).writes.filter((p) => p === FILE)).toEqual([]);
 });
@@ -234,7 +244,7 @@ test('a failing backup shows, and the next change tries again', async ({ page })
 	await onFake(page, 'fake.failWrites = false');
 	await move(page);
 	await expect(page.getByRole('alert')).toBeHidden({ timeout: 8000 });
-	expect(await digitsIn(page, BACKUP)).toBe(5);
+	expect(await digitsIn(page, await backupFile(page))).toBe(5);
 });
 
 test('changes made before restarting are backed up after the restart', async ({ page }) => {
@@ -244,7 +254,7 @@ test('changes made before restarting are backed up after the restart', async ({ 
 	await move(page);
 	await onFake(page, 'fake.failWrites = false');
 	await page.reload();
-	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(3);
+	await expect.poll(async () => digitsIn(page, await backupFile(page)), { timeout: 8000 }).toBe(3);
 });
 
 test('the backup can be turned off', async ({ page }) => {
@@ -278,7 +288,7 @@ test('a backup is no export: importing the exported file later keeps the changes
 
 	await enterDigit(page, 2);
 	const [row, column] = await enterDigit(page, 2);
-	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(5);
+	await expect.poll(async () => digitsIn(page, await backupFile(page)), { timeout: 8000 }).toBe(5);
 	// the phone's file comes back unchanged: the moves made since stay
 	await fileAction(page, 'Import');
 	const dialog = page.getByRole('dialog', { name: 'Import “phone.json”' });
@@ -302,7 +312,7 @@ test('closing while a change is still being saved backs it up', async ({ page })
 		(window as unknown as { fake: Fake }).fake.fire('tauri://close-requested');
 	});
 	await expect.poll(async () => (await fakeState(page)).destroyed).toBe(true);
-	expect(await digitsIn(page, BACKUP)).toBe(3);
+	expect(await digitsIn(page, await backupFile(page))).toBe(3);
 });
 
 test('a name typed without .json still asks before replacing that file', async ({ page }) => {
@@ -339,10 +349,10 @@ test('the first start with Keel’s settings file writes it from the app’s sto
 	expect(await keelSettings(page)).toEqual({ updates: 'ask', backupPath: BACKUP });
 	// the backup goes on to the same file
 	await openSettings(page, 'Data');
-	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(BACKUP);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText(SHOWN_BACKUP);
 	await closeSettings(page);
 	await importFile(page);
-	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(2);
+	await expect.poll(async () => digitsIn(page, await backupFile(page)), { timeout: 8000 }).toBe(2);
 	// a restart reads the file and writes nothing
 	await page.reload();
 	await waitForApp(page);
@@ -356,11 +366,11 @@ test('settings Keel changed while the app was closed win over its own', async ({
 	// (and the app's own settings follow: they're what the next start reads first)
 	expect(await storedSettings(page)).toMatchObject({ updates: 'ask', backupPath: null });
 	await openSettings(page, 'Data');
-	await expect(page.getByRole('dialog', { name: 'Settings' })).not.toContainText(BACKUP);
+	await expect(page.getByRole('dialog', { name: 'Settings' })).not.toContainText(SHOWN_BACKUP);
 	await closeSettings(page);
 	await importFile(page);
 	await page.waitForTimeout(4000);
-	expect(await digitsIn(page, BACKUP)).toBe(null);
+	expect((await fakeState(page)).writes.filter((p) => p.startsWith('/home/user/Backups/'))).toEqual([]);
 });
 
 test('a crate without Keel’s settings commands: the app keeps its own settings', async ({ page }) => {
@@ -369,7 +379,7 @@ test('a crate without Keel’s settings commands: the app keeps its own settings
 	await waitForApp(page);
 	expect(await keelSettings(page)).toEqual({ updates: 'ask', backupPath: BACKUP });
 	await importFile(page);
-	await expect.poll(() => digitsIn(page, BACKUP), { timeout: 8000 }).toBe(2);
+	await expect.poll(async () => digitsIn(page, await backupFile(page)), { timeout: 8000 }).toBe(2);
 });
 
 test('deleting the data leaves the backup file as it was', async ({ page }) => {
@@ -377,7 +387,8 @@ test('deleting the data leaves the backup file as it was', async ({ page }) => {
 	test.slow();
 	await importFile(page);
 	await chooseBackup(page);
-	expect(await digitsIn(page, BACKUP)).toBe(2);
+	const deleted = await backupFile(page);
+	expect(await digitsIn(page, deleted)).toBe(2);
 	await openSettings(page, 'Data');
 	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Delete…' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Delete “Mine”?' });
@@ -392,10 +403,66 @@ test('deleting the data leaves the backup file as it was', async ({ page }) => {
 	await waitForApp(page, { profile: false });
 	await expect(noProfile(page)).toBeVisible();
 	await page.waitForTimeout(3500);
-	expect(await digitsIn(page, BACKUP)).toBe(2);
-	// the next change (in a new profile) is backed up as usual: a new game, the only one there
+	expect(await digitsIn(page, deleted)).toBe(2);
+	// the next change (in a new profile, with a file of its own) is backed up as usual: a new game, the only one there
 	await makeProfile(page);
 	await startGame(page, 'Sudoku');
-	const games = async () => (JSON.parse((await fakeState(page)).disk[BACKUP]!) as { games: unknown[] }).games.length;
+	expect(await backupFile(page)).not.toBe(deleted);
+	const games = async () => (JSON.parse((await fakeState(page)).disk[await backupFile(page)] ?? '{"games":[]}') as { games: unknown[] }).games.length;
 	await expect.poll(games, { timeout: 8000 }).toBe(1);
+});
+
+/** Makes another profile through Settings → Data (it's shown then) */
+async function newProfile(page: Page, name: string) {
+	await openSettings(page, 'Data');
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	await settings.getByRole('button', { name: 'New profile…' }).click();
+	await settings.getByRole('textbox', { name: 'New profile' }).fill(name);
+	await settings.getByRole('button', { name: 'Make' }).click();
+	await expect(settings.getByLabel('Profile', { exact: true })).toHaveValue(name);
+	await closeSettings(page);
+}
+
+const shownProfile = async (page: Page) => {
+	await openSettings(page, 'Data');
+	const name = await page.getByRole('dialog', { name: 'Settings' }).getByLabel('Profile', { exact: true }).inputValue();
+	await closeSettings(page);
+	return name;
+};
+
+// Keel 51ff5f3: a profile's backup file carries its data set id, and importing it goes into that profile
+test('importing a profile’s backup file goes into that profile; one whose profile is gone, into a new one', async ({ page }) => {
+	await importFile(page);
+	await chooseBackup(page);
+	const mine = await backupFile(page);
+	expect(await digitsIn(page, mine)).toBe(2);
+	await newProfile(page, 'Other');
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toBeHidden();
+
+	await onFake(page, 'fake.dialogPath = arg', mine);
+	await fileAction(page, 'Import');
+	let dialog = page.getByRole('dialog', { name: `Import “${mine.split('/').pop()}”` });
+	await expect(dialog).toContainText('Into “Mine”');
+	await expect(dialog).toContainText('Nothing new');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	expect(await shownProfile(page)).toBe('Mine');
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
+
+	// (an id no profile here has: deleted, say)
+	const gone = '/home/user/Backups/cogito-backup (0123456789ab).json';
+	await onFake(page, 'fake.disk[arg] = fake.disk[fake.dialogPath]; fake.dialogPath = arg', gone);
+	await fileAction(page, 'Import');
+	dialog = page.getByRole('dialog', { name: 'Import “cogito-backup (0123456789ab).json”' });
+	await expect(dialog).toContainText('Into a new profile “Imported”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	expect(await shownProfile(page)).toBe('Imported');
+	await openCard(page, 'Killer Sudoku');
+	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
+	// (and Undo import works there)
+	await importBanner(page).getByRole('button', { name: 'Undo import' }).click();
+	await expect(continueButton(page, 'Killer Sudoku')).toBeHidden();
 });
