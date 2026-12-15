@@ -365,7 +365,7 @@ test('a phone with another data set: nothing merged, Settings says so with both 
 	await data.getByRole('button', { name: 'Rename' }).click();
 	await expect(data.getByRole('button', { name: 'Rename' })).toBeDisabled();
 	await expect(data.getByLabel('Profile')).toHaveValue('Personal');
-	await settings.getByRole('button', { name: 'Done' }).click();
+	await settings.getByRole('button', { name: 'Close', exact: true }).click();
 
 	await pairPhone(page);
 	await turnOn(page);
@@ -385,7 +385,7 @@ test('a phone with another data set: nothing merged, Settings says so with both 
 	await expect.poll(() => phone.working.games.length).toBe(3);
 	await expect(devices.getByRole('button', { name: 'Combine data sets' })).toHaveCount(0);
 	await expect(devices).not.toContainText('another Cogito data set');
-	await devices.getByRole('button', { name: 'Done' }).click();
+	await devices.getByRole('button', { name: 'Close', exact: true }).click();
 	await openCard(page, 'Sudoku');
 	await expect(continueButton(page, 'Sudoku')).toBeVisible();
 	// one data set now, with the newer name (this PC's, chosen by the user)
@@ -443,7 +443,7 @@ test('closing Settings stops other PCs from pairing and cancels a pairing under 
 	const dialog = await openDevices(page);
 	await dialog.getByRole('list', { name: 'PCs on this network' }).getByRole('button', { name: 'Pair' }).click();
 	await expect(dialog.getByRole('button', { name: 'Pairing…' })).toBeDisabled();
-	await dialog.getByRole('button', { name: 'Done' }).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect.poll(async () => (await fake(page)).calls).toEqual(expect.arrayContaining(['allowed false', 'cancel']));
 	// an attempt nobody saw here isn't reported
 	await emit(page, 'sync-pc-pairing', { state: 'failed', reason: 'The connection to Stranger ended.' });
@@ -458,13 +458,13 @@ test('networking is off at every start; the header switch turns it on and off', 
 	let dialog = await openDevices(page);
 	await expect(dialog).toContainText('Turn on sync at the top to pair.');
 	await expect(dialog.getByRole('button', { name: 'Pair a phone' })).toBeDisabled();
-	await dialog.getByRole('button', { name: 'Done' }).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
 	await syncSwitch(page).check();
 	await expect(syncState(page)).toHaveText('Sync on');
 	dialog = await openDevices(page);
 	await expect(dialog.getByRole('button', { name: 'Pair a phone' })).toBeEnabled();
-	await dialog.getByRole('button', { name: 'Done' }).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
 	await syncSwitch(page).uncheck();
 	await expect.poll(async () => (await fake(page)).calls).toEqual(expect.arrayContaining(['enabled true', 'enabled false']));

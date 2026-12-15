@@ -29,10 +29,10 @@ export async function openSettings(page: Page, section?: SettingsSection) {
 	return dialog;
 }
 
-/** Closes the settings with Done */
+/** Closes the settings with × (Keel f3b3bc2: no Done button) */
 export async function closeSettings(page: Page) {
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
-	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(dialog).toBeHidden();
 }
 

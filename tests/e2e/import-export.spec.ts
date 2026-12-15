@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
-import { backToMenu, card, continueButton, done, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { backToMenu, closeSettings, card, continueButton, done, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -91,7 +91,7 @@ test('import, persist, export and undo', async ({ page }) => {
 	await expectEmpty(page);
 	const settings = await openSettings(page, 'Data');
 	await expect(settings).not.toContainText('example.json');
-	await done(settings);
+	await closeSettings(page);
 	await expect(importBanner(page)).toBeHidden();
 });
 
@@ -252,7 +252,7 @@ test('deleting the only profile: asks first, deletes everything, with no undo; t
 	await settings.getByRole('button', { name: 'Delete…' }).click();
 	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
 	await expect(confirm).toBeHidden();
-	await done(settings);
+	await closeSettings(page);
 	await expect(noProfile(page)).toBeVisible();
 	// it stays deleted after a restart
 	await page.reload();

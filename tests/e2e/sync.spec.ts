@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, board, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, closeSettings, board, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -139,7 +139,7 @@ test('two devices with their own data get each other’s as a profile of its own
 	await settings.getByRole('button', { name: 'Merge phone-1 into…' }).click();
 	await pc.page.getByRole('dialog', { name: 'Merge “phone-1” into…' }).getByRole('button', { name: 'pc-1' }).click();
 	await expect.poll(() => profiles(pc.page)).toEqual(['pc-1 (shown)']);
-	await done(settings);
+	await closeSettings(pc.page);
 	const combined = ['sudoku/4/done', 'killer/8/open', 'sudoku/4/open'].sort();
 	await expect.poll(() => games(pc.page)).toEqual(combined);
 	await expect.poll(() => profiles(phone.page)).toEqual(['pc-1 (shown)']);
@@ -240,7 +240,7 @@ test('a profile deleted on one device is deleted on the other at the next sync; 
 	const confirm = phone.page.getByRole('dialog', { name: 'Delete “pc-1”?' });
 	await expect(confirm).toContainText('Deletes it on this device and on every device it syncs with.');
 	await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
-	await done(settings);
+	await closeSettings(phone.page);
 	await expect(noProfile(phone.page)).toBeVisible();
 	expect(await games(pc.page)).toEqual(all);
 

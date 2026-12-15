@@ -3,7 +3,7 @@
  * locked digit, hints, each game's own settings, and the tutorial lessons.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, board, card, cellPosition, chooseLevel, continueButton, done, emptyCells, expectSelected, filled, openCard, openGameSettings, openSettings, selectCell, startGame, waitForApp, wheel } from './app';
+import { backToMenu, closeSettings, board, card, cellPosition, chooseLevel, continueButton, done, emptyCells, expectSelected, filled, openCard, openGameSettings, openSettings, selectCell, startGame, waitForApp, wheel } from './app';
 
 const digitButton = (page: Page, d: number) => page.getByRole('button', { name: `Digit ${d}`, exact: true });
 
@@ -280,7 +280,7 @@ test('each game has its own settings, from its card and from the game', async ({
 	const global = await openSettings(page);
 	await expect(global.getByRole('radiogroup', { name: 'Show mistakes' })).toHaveCount(0);
 	await expect(global.getByRole('radiogroup', { name: 'Notes' })).toHaveCount(0);
-	await done(global);
+	await closeSettings(page);
 
 	// Sudoku: automatic notes
 	let dialog = await openGameSettings(page, 'Sudoku');
