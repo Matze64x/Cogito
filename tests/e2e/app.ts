@@ -1,5 +1,5 @@
 /** Helpers shared by the end-to-end tests. */
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
 
 /**
@@ -16,6 +16,29 @@ export async function waitForApp(page: Page, { profile = true }: { profile?: boo
 
 /** Keel's prompt for the first profile (shown in place of the app while there's none) */
 export const noProfile = (page: Page) => page.getByRole('region', { name: 'New profile' });
+
+/**
+ * Picks `path` in the file chooser that `open` brings up (the app's hidden file input). Automated
+ * Firefox now and then never finishes a file picker (its `cancel` event doesn't arrive, though the
+ * files are set) and then ignores the page's next `input.click()`: there, once the app did click
+ * the input, the file is set on it directly. Anywhere else a missing chooser fails. (CashGuard's
+ * helper; CI 2026-12-16 hung on a second import in one page.)
+ */
+export async function chooseFile(page: Page, open: () => Promise<void>, path: string) {
+	const input = page.locator('input[type=file]');
+	await input.evaluate((el) => {
+		el.dataset['clicked'] = '';
+		el.addEventListener('click', () => (el.dataset['clicked'] = 'yes'), { once: true });
+	});
+	const firefox = test.info().project.name === 'firefox';
+	const chooser = page.waitForEvent('filechooser', firefox ? { timeout: 10_000 } : {}).catch(() => null);
+	await open();
+	const opened = await chooser;
+	if (opened) return opened.setFiles(path);
+	expect(firefox, 'no file chooser opened').toBe(true);
+	await expect(input, 'the app opened no file chooser').toHaveAttribute('data-clicked', 'yes');
+	await input.setInputFiles(path);
+}
 
 /** Opens the settings */
 export type SettingsSection = 'Appearance' | 'Days' | 'Sync' | 'Data' | 'App';

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
-import { backToMenu, closeSettings, card, continueButton, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp, closeDialog } from './app';
+import { backToMenu, closeSettings, card, continueButton, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp, closeDialog, chooseFile } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -53,9 +53,7 @@ async function expectEmpty(page: Page) {
 async function importFile(page: Page, path: string) {
 	// shortcuts and buttons work only once the data is loaded
 	await waitForApp(page);
-	const chooser = page.waitForEvent('filechooser');
-	await fileAction(page, 'Import');
-	await (await chooser).setFiles(path);
+	await chooseFile(page, () => fileAction(page, 'Import'), path);
 }
 
 test('import, persist, export and undo', async ({ page }) => {
@@ -469,9 +467,7 @@ test('the phone’s pairings and last syncs load from their literal keys', async
 
 /** Imports through the "import a backup" link of the prompt shown while there's no profile */
 async function importWithoutProfile(page: Page, path: string) {
-	const chooser = page.waitForEvent('filechooser');
-	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
-	await (await chooser).setFiles(path);
+	await chooseFile(page, () => noProfile(page).getByRole('button', { name: 'import a backup' }).click(), path);
 }
 
 const shownProfile = async (page: Page) => {

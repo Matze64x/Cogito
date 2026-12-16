@@ -1,15 +1,13 @@
 /** Statistics: points from solved puzzles on the menu and the statistics page; the day settings. */
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { backToMenu, enterDigit, fileAction, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, enterDigit, fileAction, openSettings, startGame, waitForApp, chooseFile } from './app';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
 async function importFixture(page: Page) {
 	await waitForApp(page);
-	const chooser = page.waitForEvent('filechooser');
-	await fileAction(page, 'Import');
-	await (await chooser).setFiles(FIXTURE);
+	await chooseFile(page, () => fileAction(page, 'Import'), FIXTURE);
 	await page.getByRole('dialog', { name: /^Import/ }).getByRole('button', { name: 'Import' }).click();
 }
 
