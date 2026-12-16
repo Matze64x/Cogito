@@ -3,7 +3,7 @@
  * locked digit, hints, each game's own settings, and the tutorial lessons.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { backToMenu, closeSettings, board, card, cellPosition, chooseLevel, continueButton, done, emptyCells, expectSelected, filled, openCard, openGameSettings, openSettings, selectCell, startGame, waitForApp, wheel } from './app';
+import { backToMenu, closeSettings, board, card, cellPosition, chooseLevel, continueButton, emptyCells, expectSelected, filled, openCard, openGameSettings, openSettings, selectCell, startGame, waitForApp, wheel, closeDialog } from './app';
 
 const digitButton = (page: Page, d: number) => page.getByRole('button', { name: `Digit ${d}`, exact: true });
 
@@ -288,12 +288,12 @@ test('each game has its own settings, from its card and from the game', async ({
 	await dialog.getByRole('radiogroup', { name: 'Notes' }).getByText('Automatic', { exact: true }).click();
 	await expect(dialog.getByRole('radiogroup', { name: 'Notes' }).getByLabel('Automatic', { exact: true })).toBeChecked();
 	await dialog.getByRole('radiogroup', { name: 'Show mistakes' }).getByText('Off', { exact: true }).click();
-	await done(dialog);
+	await closeDialog(dialog);
 	// Killer Sudoku keeps the defaults
 	dialog = await openGameSettings(page, 'Killer Sudoku');
 	await expect(dialog.getByRole('radiogroup', { name: 'Notes' }).getByLabel('Assisted', { exact: true })).toBeChecked();
 	await expect(dialog.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('Conflicts', { exact: true })).toBeChecked();
-	await done(dialog);
+	await closeDialog(dialog);
 
 	// a Sudoku shows every candidate and has no "Fill notes"
 	await startGame(page, 'Sudoku');
@@ -305,7 +305,7 @@ test('each game has its own settings, from its card and from the game', async ({
 	await expect(dialog.getByRole('radiogroup', { name: 'Notes' }).getByLabel('Automatic', { exact: true })).toBeChecked();
 	await expect(dialog.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('Off', { exact: true })).toBeChecked();
 	await dialog.getByRole('radiogroup', { name: 'Notes' }).getByText('Manual', { exact: true }).click();
-	await done(dialog);
+	await closeDialog(dialog);
 	await expect(fill).toBeVisible();
 	await expect(board(page).locator('text.note')).toHaveCount(0);
 	// kept across a restart

@@ -160,9 +160,9 @@ export async function openGameSettings(page: Page, game: GameName) {
 	return dialog;
 }
 
-/** Closes a dialog with its Done button */
-export async function done(dialog: Locator) {
-	await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+/** Closes a dialog with its × (no dialog has a Done button: changes apply at once) */
+export async function closeDialog(dialog: Locator) {
+	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(dialog).toBeHidden();
 }
 

@@ -4,7 +4,7 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, closeSettings, board, continueButton, done, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp } from './app';
+import { backToMenu, closeSettings, board, continueButton, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp, closeDialog } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
@@ -169,14 +169,14 @@ test('two devices with their own data get each other’s as a profile of its own
 	// a game's settings are shared: changed on the phone, the PC plays alike
 	const phoneSettings = await openGameSettings(phone.page, 'Killer Sudoku');
 	await phoneSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByText('Off', { exact: true }).click();
-	await done(phoneSettings);
+	await closeDialog(phoneSettings);
 	const pcSettings = await openGameSettings(pc.page, 'Killer Sudoku');
 	await expect(pcSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('Off', { exact: true })).toBeChecked();
-	await done(pcSettings);
+	await closeDialog(pcSettings);
 	// (the other game's stay as they were)
 	const sudokuSettings = await openGameSettings(pc.page, 'Sudoku');
 	await expect(sudokuSettings.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel('All', { exact: true })).toBeChecked();
-	await done(sudokuSettings);
+	await closeDialog(sudokuSettings);
 
 	// a new game on the PC replaces its unfinished one of that kind, on the phone too
 	await startGame(pc.page, 'Killer Sudoku');

@@ -1,4 +1,5 @@
-<!-- A game's own settings, as the game declares them (`GameInfo.settings`); changes apply at once. -->
+<!-- A game's own settings, as the game declares them (`GameInfo.settings`); changes apply at once, so only the × closes it
+	(user 2026-12-16: a Done beside it made the × look like it threw changes away; like Keel's Settings). -->
 <script lang="ts">
 	import { setSetting, settingsOf } from '../core';
 	import { gameInfo, type GameKind } from '../games/catalog';
@@ -30,7 +31,6 @@
 		{/each}
 		<p class="note">For {info.name} on all synced devices.</p>
 		{#if failure}<p class="error" role="alert">{failure}</p>{/if}
-		<div class="buttons"><button class="primary" onclick={onclose}>Done</button></div>
 	</div>
 </Modal>
 
@@ -55,9 +55,5 @@
 	.error {
 		margin: 0;
 		color: var(--negative);
-	}
-	.buttons {
-		display: flex;
-		justify-content: flex-end;
 	}
 </style>

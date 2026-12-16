@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeProfile } from 'keel/test/playwright';
-import { backToMenu, closeSettings, card, continueButton, done, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp } from './app';
+import { backToMenu, closeSettings, card, continueButton, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp, closeDialog } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
@@ -38,7 +38,7 @@ async function expectImported(page: Page, lessons = 1) {
 async function expectMistakes(page: Page, game: GameName, label: 'Off' | 'Conflicts' | 'All') {
 	const dialog = await openGameSettings(page, game);
 	await expect(dialog.getByRole('radiogroup', { name: 'Show mistakes' }).getByLabel(label, { exact: true })).toBeChecked();
-	await done(dialog);
+	await closeDialog(dialog);
 }
 
 /** The menu without any games */
