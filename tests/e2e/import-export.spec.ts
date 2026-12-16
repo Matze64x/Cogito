@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { makeProfile } from 'keel/test/playwright';
-import { backToMenu, closeSettings, card, continueButton, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp, closeDialog, chooseFile } from './app';
+import { chooseFile, makeProfile } from 'keel/test/playwright';
+import { backToMenu, closeSettings, card, continueButton, enterDigit, fileAction, filled, importBanner, noProfile, openCard, openGameSettings, openSettings, startGame, type GameName, waitForApp, closeDialog } from './app';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';

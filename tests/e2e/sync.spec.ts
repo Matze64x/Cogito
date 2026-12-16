@@ -4,7 +4,8 @@
  * network. Uses the dev-only `__cogitoTest` hook (see `App.svelte`).
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { backToMenu, closeSettings, board, continueButton, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp, closeDialog, chooseFile } from './app';
+import { chooseFile } from 'keel/test/playwright';
+import { backToMenu, closeSettings, board, continueButton, enterDigit, fileAction, filled, noProfile, openCard, openGameSettings, openSettings, startGame, waitForApp, closeDialog } from './app';
 import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));

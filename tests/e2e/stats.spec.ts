@@ -1,7 +1,8 @@
 /** Statistics: points from solved puzzles on the menu and the statistics page; the day settings. */
 import { expect, test, type Page } from '@playwright/test';
+import { chooseFile } from 'keel/test/playwright';
 import { fileURLToPath } from 'node:url';
-import { backToMenu, enterDigit, fileAction, openSettings, startGame, waitForApp, chooseFile } from './app';
+import { backToMenu, enterDigit, fileAction, openSettings, startGame, waitForApp } from './app';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 
