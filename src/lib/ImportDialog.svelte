@@ -2,10 +2,13 @@
 	import type { ChangeCounts, ConflictReason, MergeResult } from '../core';
 	import { gameInfo } from '../games/catalog';
 	import { formatDay, levelText, plural } from './display';
-	import { Modal } from 'keel/ui';
+	import { Modal, Segmented } from 'keel/ui';
 	import type { ImportCandidate } from './workspace.svelte';
 
-	let { candidate, onapply, onclose }: { candidate: ImportCandidate; onapply: () => void; onclose: () => void } = $props();
+	let { candidate, onapply, onclose }: { candidate: ImportCandidate; onapply: (name: 'here' | 'file') => void; onclose: () => void } = $props();
+
+	/** The profile's name to keep when the file names it otherwise: the one here, or the file's */
+	let keepName = $state<'here' | 'file'>('here');
 
 	const REASONS: Record<ConflictReason, string> = {
 		'changed-on-both-sides': 'was played on both sides; the later one is kept',
@@ -43,9 +46,13 @@
 			<button onclick={onclose} autofocus>OK</button>
 		</div>
 	{:else}
-		<!-- (Keel 51ff5f3: another profile's backup file goes into that profile, one no longer here into a new one) -->
+		<!-- (Keel 5f3215f: a file carries its profile: merged into it if it's here, else it comes back as a new one) -->
 		{#if candidate.profile}
-			<p class="into">{candidate.profile.pid === null ? `Into a new profile “${candidate.profile.name}”` : `Into “${candidate.profile.name}”`}</p>
+			{@const into = candidate.profile}
+			<p class="into">{into.pid === null ? `Into a new profile “${into.name}”` : `Merge into “${into.name}”`}</p>
+			{#if into.nameInFile}
+				<Segmented label="Name" options={[{ value: 'here', label: into.name }, { value: 'file', label: into.nameInFile }]} bind:value={keepName} />
+			{/if}
 		{/if}
 		{#if changes.length === 0}
 			<p>Nothing new in this file.</p>
@@ -73,7 +80,7 @@
 		<div class="buttons">
 			<button onclick={onclose}>Cancel</button>
 			<!-- svelte-ignore a11y_autofocus -->
-			<button class="primary" onclick={onapply} autofocus>Import</button>
+			<button class="primary" onclick={() => onapply(keepName)} autofocus>Import</button>
 		</div>
 	{/if}
 </Modal>

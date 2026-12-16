@@ -443,7 +443,7 @@ test('importing a profile’s backup file goes into that profile; one whose prof
 	await onFake(page, 'fake.dialogPath = arg', mine);
 	await fileAction(page, 'Import');
 	let dialog = page.getByRole('dialog', { name: `Import “${mine.split('/').pop()}”` });
-	await expect(dialog).toContainText('Into “Mine”');
+	await expect(dialog).toContainText('Merge into “Mine”');
 	await expect(dialog).toContainText('Nothing new');
 	await dialog.getByRole('button', { name: 'Import' }).click();
 	await expect(dialog).toBeHidden();
@@ -451,9 +451,11 @@ test('importing a profile’s backup file goes into that profile; one whose prof
 	await openCard(page, 'Killer Sudoku');
 	await expect(continueButton(page, 'Killer Sudoku')).toBeVisible();
 
-	// (an id no profile here has: deleted, say)
+	// (an id no profile here has, deleted, say, in an older backup's name: one without the profile
+	// block Keel 5f3215f puts first, which would win over the name)
 	const gone = '/home/user/Backups/cogito-backup (0123456789ab).json';
-	await onFake(page, 'fake.disk[arg] = fake.disk[fake.dialogPath]; fake.dialogPath = arg', gone);
+	await onFake(page, 'fake.disk[arg] = fake.disk[fake.dialogPath].replace(/^\\t"profile": .*\\n/m, ""); fake.dialogPath = arg', gone);
+	expect((await fakeState(page)).disk[gone]).not.toContain('"profile"');
 	await fileAction(page, 'Import');
 	dialog = page.getByRole('dialog', { name: 'Import “cogito-backup (0123456789ab).json”' });
 	await expect(dialog).toContainText('Into a new profile “Imported”');

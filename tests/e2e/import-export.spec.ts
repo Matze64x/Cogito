@@ -12,6 +12,16 @@ const { hashText } = (await runnerImport<typeof import('keel/sync/core')>('keel/
 const FIXTURE = fileURLToPath(new URL('../fixtures/example.json', import.meta.url));
 const fixtureText = () => readFileSync(FIXTURE, 'utf8');
 
+/**
+ * An export's text without the profile block Keel puts first (Keel 5f3215f: data set id, name,
+ * renamedAt; taken off again before an import is parsed), after checking it names `name`
+ */
+function withoutProfile(text: string, name = 'Mine'): string {
+	const block = /^\t"profile": \{"id":"[0-9a-f]{32}","name":(".*?"),"renamedAt":\d+\},\n/m;
+	expect(JSON.parse(text.match(block)?.[1] ?? 'null')).toBe(name);
+	return text.replace(block, '');
+}
+
 /** The menu as after importing the fixture: the Killer Sudoku to continue, a solved Sudoku (with a hint) */
 async function expectImported(page: Page, lessons = 1) {
 	await openCard(page, 'Killer Sudoku');
@@ -55,6 +65,9 @@ test('import, persist, export and undo', async ({ page }) => {
 
 	await importFile(page, FIXTURE);
 	const dialog = page.getByRole('dialog', { name: 'Import “example.json”' });
+	// (a file without a profile block, as all were before Keel 5f3215f: into the profile shown)
+	await expect(dialog).not.toContainText('Into');
+	await expect(dialog).not.toContainText('Merge');
 	await expect(dialog).toContainText('Games: 2 added');
 	await expect(dialog).toContainText('Settings: 1 game changed');
 	await expect(dialog).toContainText('Lessons: 1 completed');
@@ -79,7 +92,7 @@ test('import, persist, export and undo', async ({ page }) => {
 		await fileAction(page, 'Export');
 		const file = await download;
 		expect(file.suggestedFilename()).toBe('example.json');
-		expect(readFileSync(await file.path(), 'utf8')).toBe(fixtureText());
+		expect(withoutProfile(readFileSync(await file.path(), 'utf8'))).toBe(fixtureText());
 	}
 
 	// undo (the banner after the import, still there: nothing changed since) restores the empty
@@ -163,7 +176,8 @@ test('on touch screens, export hands the file to the share sheet', async ({ page
 	await fileAction(page, 'Export');
 	await expect(page.getByRole('status').filter({ hasText: 'Exported' })).toBeVisible();
 	const shared = await page.evaluate(() => (window as unknown as { shared: { name: string; text: string } }).shared);
-	expect(shared).toEqual({ name: 'example.json', text: fixtureText() });
+	expect(shared.name).toBe('example.json');
+	expect(withoutProfile(shared.text)).toBe(fixtureText());
 });
 
 test('if saving fails, nothing changes and the error is shown', async ({ page }) => {
@@ -449,4 +463,77 @@ test('the phone’s pairings and last syncs load from their literal keys', async
 	// Stored before Keel e1e70b7 with only ip and port: that's its one known address
 	await settings.getByRole('button', { name: 'Details' }).click();
 	await expect(settings.getByRole('group', { name: 'Details of Seeded PC' }).getByLabel('Address 1')).toHaveValue('192.168.1.20');
+});
+
+// Keel 5f3215f: exports and backups carry their profile (a block Keel adds and takes off again)
+
+/** Imports through the "import a backup" link of the prompt shown while there's no profile */
+async function importWithoutProfile(page: Page, path: string) {
+	const chooser = page.waitForEvent('filechooser');
+	await noProfile(page).getByRole('button', { name: 'import a backup' }).click();
+	await (await chooser).setFiles(path);
+}
+
+const shownProfile = async (page: Page) => {
+	const settings = await openSettings(page, 'Data');
+	const name = await settings.getByLabel('Profile', { exact: true }).inputValue();
+	await closeSettings(page);
+	return name;
+};
+
+test('a file without a profile block (the old form) on a fresh install makes a new profile “Imported”', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page, { profile: false });
+	await expect(noProfile(page)).toBeVisible();
+	await importWithoutProfile(page, FIXTURE);
+	const dialog = page.getByRole('dialog', { name: 'Import “example.json”' });
+	await expect(dialog).toContainText('Into a new profile “Imported”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	await expectImported(page);
+	expect(await shownProfile(page)).toBe('Imported');
+});
+
+test('an export renamed since asks which name to keep; deleted, it brings its profile back', async ({ page }) => {
+	// (the export is downloaded: touch screens share it instead)
+	test.skip(!!test.info().project.use.hasTouch, 'downloads only without touch');
+	await page.goto('/');
+	await importFile(page, FIXTURE);
+	await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+	await expectImported(page);
+	const download = page.waitForEvent('download');
+	await fileAction(page, 'Export');
+	const exported = test.info().outputPath('mine.json');
+	await (await download).saveAs(exported);
+
+	// renamed: merged into it, and the file's name can be taken back
+	let settings = await openSettings(page, 'Data');
+	await settings.getByLabel('Profile', { exact: true }).fill('Renamed');
+	await settings.getByRole('button', { name: 'Rename' }).click();
+	await expect(settings.getByRole('button', { name: 'Rename' })).toBeDisabled();
+	await closeSettings(page);
+	await importFile(page, exported);
+	let dialog = page.getByRole('dialog', { name: 'Import “mine.json”' });
+	await expect(dialog).toContainText('Merge into “Renamed”');
+	await expect(dialog).toContainText('Nothing new');
+	const name = dialog.getByRole('radiogroup', { name: 'Name' });
+	await expect(name.getByLabel('Renamed', { exact: true })).toBeChecked();
+	await name.getByText('Mine', { exact: true }).click();
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	await expect.poll(() => shownProfile(page)).toBe('Mine');
+
+	// deleted, then imported on the prompt: it comes back under its name
+	settings = await openSettings(page, 'Data');
+	await settings.getByRole('button', { name: 'Delete…' }).click();
+	await page.getByRole('dialog', { name: 'Delete “Mine”?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+	await closeSettings(page);
+	await expect(noProfile(page)).toBeVisible();
+	await importWithoutProfile(page, exported);
+	dialog = page.getByRole('dialog', { name: 'Import “mine.json”' });
+	await expect(dialog).toContainText('Into a new profile “Mine”');
+	await dialog.getByRole('button', { name: 'Import' }).click();
+	await expect(dialog).toBeHidden();
+	await expectImported(page);
+	expect(await shownProfile(page)).toBe('Mine');
 });

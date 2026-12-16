@@ -191,13 +191,14 @@
 		});
 	}
 
-	function applyImport() {
+	/** `name`: the profile's name to keep when the file names it otherwise (Keel 5f3215f) */
+	function applyImport(name: 'here' | 'file') {
 		const chosen = candidate;
 		closeDialog();
 		if (chosen?.ok) {
 			void run(async () => {
 				// (its "Imported." banner with Undo import is UndoImportNotice)
-				await workspace.applyImport(chosen);
+				await workspace.applyImport(chosen, { name });
 				return null;
 			});
 		}
@@ -261,7 +262,8 @@
 		<p class="notice error" role="alert">Your data can't be loaded: {loadError}{workspace.unreadable ? ' To start over, clear it in Settings.' : ''}</p>
 	{:else if workspace.ready && !workspace.hasProfile}
 		<!-- (Keel 3141f9a: data is always in a profile; a new install, or one whose last profile was deleted, has none) -->
-		<NoProfile {workspace} />
+		<!-- (Keel 5f3215f: importing a backup or export brings its profile back) -->
+		<NoProfile {workspace} onimport={importFile} />
 	{:else if workspace.ready}
 		{#if route.page === 'play' && playing}
 			{@const Play = VIEWS[playing.kind].play}
