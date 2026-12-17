@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { addGame, DAY_STARTS, deleteGame, setPreferences, syncFormat, type Id } from './core';
 	import { gameInfo, type GameKind, type Level } from './games/catalog';
-	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice } from 'keel/ui';
+	import { AppHeader, errorMessage, NoticeMessage, Notices, notices, ShortcutHelp, shortcuts, UndoImportNotice, UpdateNotice } from 'keel/ui';
 	import Stats from './lib/stats/Stats.svelte';
 	import { hashOf, router } from './lib/router.svelte';
 	import { VIEWS } from './lib/views';
@@ -80,8 +80,6 @@
 		const stop = keelSettingsLoaded().then(() => updates.start(() => workspace.settled().then(() => workspace.flushBackup())));
 		return () => void stop.then((f) => f());
 	});
-	/** "New version available" was closed (until the next start) */
-	let updateDismissed = $state(false);
 
 	// ---------------------------------------------------------------- games
 
@@ -298,14 +296,7 @@
 	{#if workspace.backupError}
 		<NoticeMessage error ondismiss={() => (workspace.backupError = null)}>The backup file couldn't be written: {workspace.backupError} It's tried again with the next change.</NoticeMessage>
 	{/if}
-	{#if updates.available && !updates.manual && keelSettings.updates === 'ask' && !updateDismissed}
-		<NoticeMessage ondismiss={() => (updateDismissed = true)}>
-			New version available.
-			<!-- (Keel 14caa67: a hung download ends with a reason; without it Update just came back) -->
-			{#if updates.failure}{updates.failure}{/if}
-			{#snippet actions()}<button class="link" disabled={updates.busy} onclick={() => void updates.apply()}>{updates.updating ? 'Updating…' : 'Update'}</button>{/snippet}
-		</NoticeMessage>
-	{/if}
+	<UpdateNotice {updates} />
 </Notices>
 
 
