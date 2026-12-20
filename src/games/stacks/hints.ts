@@ -2,7 +2,8 @@
  * Hints: the next move of a way to sort the stacks from here. From a dead end (no way left, which
  * happens easily here), the way back: the latest earlier position that can still be sorted.
  */
-import { COLOR_NAMES, colorOf, moveCount } from './puzzle';
+import { COLOR_NAMES } from '../palette';
+import { colorOf, moveCount } from './puzzle';
 import { move, type StacksProgress } from './progress';
 import { solve } from './solver';
 import type { StacksPuzzle } from './puzzle';

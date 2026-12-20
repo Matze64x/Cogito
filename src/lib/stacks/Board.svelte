@@ -6,7 +6,8 @@
 -->
 <script lang="ts">
 	import { stopTouchDefaults } from 'keel/ui';
-	import { COLOR_NAMES, colorOf, isDone, topRun, type Stacks } from '../../games/stacks/puzzle';
+	import { COLOR_NAMES, paletteColor } from '../../games/palette';
+	import { colorOf, isDone, topRun, type Stacks } from '../../games/stacks/puzzle';
 
 	export interface StacksHighlight {
 		readonly from: number;
@@ -103,7 +104,7 @@
 					width={W - 26}
 					height={H - 6}
 					rx="9"
-					style={`fill: var(--link-${colorOf(ch)})`}
+					style={`fill: ${paletteColor(colorOf(ch))}`}
 				/>
 			{/each}
 		</g>

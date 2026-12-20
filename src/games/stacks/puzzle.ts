@@ -5,16 +5,13 @@
  * many as fit. Solved: every stack empty or full of one color.
  *
  * Text form: `<capacity>/<stacks>/<fewest>`, the stacks comma-separated, each bottom to top as one
- * letter per block (`a` … `l`, the colors in the order of `COLOR_NAMES`; an empty stack is empty
+ * letter per block (`a` … `l`, the palette's colors in order: `games/palette.ts`; an empty stack is empty
  * text), and the fewest moves that solve it (worked out when it's made: too slow on a phone at the end).
  */
 
 export const CAPACITY = 4;
 export const MAX_COLORS = 12;
 const MAX_STACKS = 16;
-
-/** The blocks' colors, by letter (the same set as Links' lines: `--link-<n>` in `app.css`) */
-export { COLOR_NAMES } from '../links/puzzle';
 
 /** Each stack bottom to top, a letter per block */
 export type Stacks = readonly string[];

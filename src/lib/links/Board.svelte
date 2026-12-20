@@ -6,7 +6,8 @@
 <script lang="ts">
 	import { stopTouchDefaults } from 'keel/ui';
 	import type { Line, LinksProgress } from '../../games/links/progress';
-	import { COLOR_NAMES, WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../games/links/puzzle';
+	import { WALL_DOWN, WALL_RIGHT, type LinksPuzzle } from '../../games/links/puzzle';
+	import { COLOR_NAMES, paletteColor } from '../../games/palette';
 
 	export interface LinksHighlight {
 		readonly color: number;
@@ -49,7 +50,7 @@
 	const cx = (c: number) => (c % puzzle.width) * S + S / 2;
 	const cy = (c: number) => Math.floor(c / puzzle.width) * S + S / 2;
 	const points = (line: Line) => line.map((c) => `${cx(c)},${cy(c)}`).join(' ');
-	const color = (n: number) => (single ? 'var(--accent)' : `var(--link-${n})`);
+	const color = (n: number) => (single ? 'var(--accent)' : paletteColor(n));
 	/** Wall segments: [x1, y1, x2, y2] */
 	const walls = $derived(
 		puzzle.walls.flatMap((w, c) => {

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { FOUND, UP, type CardState } from '../../games/pairs/progress';
 	import { colorOf, shapeOf, SHAPE_NAMES, type PairsPuzzle } from '../../games/pairs/puzzle';
+	import { COLOR_NAMES, paletteColor } from '../../games/palette';
 	import { stopTouchDefaults } from 'keel/ui';
 
 	let {
@@ -29,7 +30,6 @@
 	const all = $derived(puzzle.cards.map((_, c) => c));
 	const x = (c: number) => (c % puzzle.cols) * S;
 	const y = (c: number) => Math.floor(c / puzzle.cols) * S;
-	const COLOR_NAMES = ['red', 'blue', 'green', 'yellow', 'orange', 'cyan', 'pink', 'purple'];
 
 	/** A shape's outline in a 100-unit card, centered */
 	const SHAPE_PATHS: readonly string[] = [
@@ -83,7 +83,7 @@
 		<g class="card" class:open class:found={cards[c] === FOUND} class:hinted={highlight.includes(c)}>
 			<rect x={x(c) + 6} y={y(c) + 6} width={S - 12} height={S - 12} rx="14" role="gridcell" aria-label={label(c)} />
 			{#if open}
-				<path d={SHAPE_PATHS[shapeOf(puzzle.cards[c]!)]} transform={`translate(${x(c)} ${y(c)})`} fill={`var(--link-${colorOf(puzzle.cards[c]!)})`} />
+				<path d={SHAPE_PATHS[shapeOf(puzzle.cards[c]!)]} transform={`translate(${x(c)} ${y(c)})`} fill={paletteColor(colorOf(puzzle.cards[c]!))} />
 			{:else}
 				<circle cx={x(c) + S / 2} cy={y(c) + S / 2} r="9" class="back" />
 			{/if}

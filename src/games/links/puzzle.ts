@@ -34,9 +34,6 @@ export const MAX_COLORS = 12;
 export const WALL_RIGHT = 1;
 export const WALL_DOWN = 2;
 
-/** For hints ("the blue line"); the board's colors are `--link-<n>` in app.css, in this order */
-export const COLOR_NAMES: readonly string[] = ['red', 'blue', 'green', 'yellow', 'orange', 'cyan', 'pink', 'purple', 'brown', 'gray', 'lime', 'teal'];
-
 /** The cells next to `c` that a line can step to (not across a wall) */
 export function neighbors(p: Grid, c: number): number[] {
 	const x = c % p.width;

@@ -2,7 +2,8 @@
  * Hints for the player's lines: a line that leaves the solution first (cut it back), else one line
  * to draw, shown in three stages: its dots, the start of its way, all of it.
  */
-import { cellName, COLOR_NAMES, pathOf, type LinksPuzzle } from './puzzle';
+import { COLOR_NAMES } from '../palette';
+import { cellName, pathOf, type LinksPuzzle } from './puzzle';
 import { isConnected, setLine, strayIndex, type Line, type LinksProgress } from './progress';
 
 export interface LinksHint {

@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { BLOWN, FLAG, HIDDEN, OPEN, type MinesProgress } from '../../games/mines/progress';
 	import type { MinesPuzzle } from '../../games/mines/puzzle';
+	import { paletteColor } from '../../games/palette';
 	import { stopTouchDefaults } from 'keel/ui';
 
 	export interface MinesHighlight {
@@ -44,7 +45,7 @@
 	const mines = $derived(new Set(highlight?.mines ?? []));
 	const wrong = $derived(new Set(highlight?.wrong ?? []));
 	/** Number colors: the usual 1 blue, 2 green, 3 red… */
-	const NUMBER = ['', 'var(--link-1)', 'var(--link-2)', 'var(--link-0)', 'var(--link-7)', 'var(--link-8)', 'var(--link-11)', 'var(--text)', 'var(--muted)'];
+	const NUMBER = ['', paletteColor(1), paletteColor(2), paletteColor(0), paletteColor(7), paletteColor(8), paletteColor(11), 'var(--text)', 'var(--muted)'];
 
 	function label(c: number): string {
 		const where = `${Math.floor(c / w) + 1},${(c % w) + 1}`;

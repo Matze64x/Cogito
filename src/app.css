@@ -39,19 +39,20 @@
 	/* Lights: a light that is on */
 	--lit: #ffd54a;
 	--lit-edge: #e0a800;
-	/* Links: the lines' colors (in the order of COLOR_NAMES in games/links/puzzle.ts; one set, clear on light and dark) */
-	--link-0: #e5484d;
-	--link-1: #3b82f6;
-	--link-2: #22a55a;
-	--link-3: #e6b800;
-	--link-4: #f97316;
-	--link-5: #06b6d4;
-	--link-6: #ec4899;
-	--link-7: #8b5cf6;
-	--link-8: #9a6b3f;
-	--link-9: #8f96a3;
-	--link-10: #93c90f;
-	--link-11: #0f8a7e;
+	/* The games' one palette (Links' lines, Pairs' symbols, Stacks' blocks, Mines' numbers; in the order of
+	   COLOR_NAMES in games/palette.ts; one set, clear on light and dark) */
+	--palette-0: #e5484d;
+	--palette-1: #3b82f6;
+	--palette-2: #22a55a;
+	--palette-3: #e6b800;
+	--palette-4: #f97316;
+	--palette-5: #06b6d4;
+	--palette-6: #ec4899;
+	--palette-7: #8b5cf6;
+	--palette-8: #9a6b3f;
+	--palette-9: #8f96a3;
+	--palette-10: #93c90f;
+	--palette-11: #0f8a7e;
 }
 
 :root[data-theme='dark'] {

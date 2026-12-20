@@ -11,7 +11,7 @@ const LEVELS: readonly { readonly rows: number; readonly cols: number }[] = [
 	{ rows: 6, cols: 6 },
 ];
 
-/** The colors (`--link-0…7`: red, blue, green, yellow, orange, cyan, pink, purple) by family: warm, cool, green */
+/** The colors (the palette's first 8: red, blue, green, yellow, orange, cyan, pink, purple) by family: warm, cool, green */
 const FAMILY: readonly number[] = [0, 1, 2, 0, 0, 1, 0, 1];
 
 export const PAIRS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
