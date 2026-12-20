@@ -39,8 +39,11 @@ import { parsePuzzle as parseLights, serializePuzzle as serializeLights } from '
 import { generatePairs, PAIRS_LEVELS } from './pairs/generator';
 import { emptyProgress as emptyPairsProgress, parseProgress as parsePairsProgress, serializeProgress as serializePairsProgress } from './pairs/progress';
 import { parsePuzzle as parsePairs, serializePuzzle as serializePairs } from './pairs/puzzle';
+import { generateStacks, STACKS_LEVELS } from './stacks/generator';
+import { emptyProgress as emptyStacksProgress, parseProgress as parseStacksProgress, serializeProgress as serializeStacksProgress } from './stacks/progress';
+import { parsePuzzle as parseStacks, serializePuzzle as serializeStacks } from './stacks/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines' | 'lights' | 'pairs';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines' | 'lights' | 'pairs' | 'stacks';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -82,6 +85,7 @@ const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
 	mines: [1, 2, 3, 4, 6],
 	lights: [1, 2, 3, 5, 8],
 	pairs: [1, 2, 3, 4, 6],
+	stacks: [1, 2, 3, 4, 6],
 };
 
 /** A game's points by rank, checked against its generator's ranks */
@@ -284,6 +288,25 @@ const PAIRS: GameInfo = {
 	},
 };
 
+const STACKS: GameInfo = {
+	kind: 'stacks',
+	name: 'Stacks',
+	tagline: 'Move the blocks from stack to stack until each holds one color.',
+	levels: pointsFor('stacks', STACKS_LEVELS),
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseStacks(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseStacks(puzzle);
+		return p !== null && parseStacksProgress(text, p) !== null;
+	},
+	startProgress: (puzzle) => serializeStacksProgress(emptyStacksProgress(parseStacks(puzzle)!)),
+	generate: (level, seed) => {
+		const puzzle = generateStacks(rankOf(POINTS.stacks, level), new Random(seed));
+		return { puzzle: serializeStacks(puzzle), progress: serializeStacksProgress(emptyStacksProgress(puzzle)) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
@@ -295,6 +318,7 @@ export const GAMES: readonly GameInfo[] = [
 	MINES,
 	LIGHTS,
 	PAIRS,
+	STACKS,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);

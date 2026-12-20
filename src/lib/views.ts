@@ -18,6 +18,7 @@ import BridgesGame from './bridges/BridgesGame.svelte';
 import MinesGame from './mines/MinesGame.svelte';
 import LightsGame from './lights/LightsGame.svelte';
 import PairsGame from './pairs/PairsGame.svelte';
+import StacksGame from './stacks/StacksGame.svelte';
 import type { Workspace } from './workspace.svelte';
 
 export interface PlayProps {
@@ -69,4 +70,6 @@ const LIGHTS: GameViews = { play: LightsGame, learn: HowToPlay };
 
 const PAIRS: GameViews = { play: PairsGame, learn: HowToPlay };
 
-export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS, trail: LINKS, slide: SLIDE, bridges: BRIDGES, mines: MINES, lights: LIGHTS, pairs: PAIRS };
+const STACKS: GameViews = { play: StacksGame, learn: HowToPlay };
+
+export const VIEWS: Readonly<Record<GameKind, GameViews>> = { sudoku: SUDOKU_FAMILY, killer: SUDOKU_FAMILY, nonogram: NONOGRAM, links: LINKS, trail: LINKS, slide: SLIDE, bridges: BRIDGES, mines: MINES, lights: LIGHTS, pairs: PAIRS, stacks: STACKS };

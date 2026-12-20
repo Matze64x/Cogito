@@ -1,0 +1,56 @@
+/**
+ * Making Stacks puzzles: the blocks dealt at random into full stacks, plus empty ones, kept if well
+ * mixed and the solver finds the fewest moves (dealt like this nearly all can be done; 12 colors take
+ * the search up to ~0.7 s on a desktop).
+ */
+import type { Level } from '../levels';
+import type { Random } from '../random';
+import { CAPACITY, isDone, type StacksPuzzle } from './puzzle';
+import { solve } from './solver';
+
+interface LevelSpec {
+	readonly colors: number;
+	readonly empty: number;
+}
+
+const LEVELS: readonly LevelSpec[] = [
+	{ colors: 4, empty: 2 },
+	{ colors: 6, empty: 2 },
+	{ colors: 8, empty: 2 },
+	{ colors: 10, empty: 2 },
+	{ colors: 12, empty: 2 },
+];
+
+/** Positions the search may look at for the fewest moves (the hardest deals need ~60,000) */
+const EXACT_LIMIT = 300_000;
+
+export const STACKS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
+
+/** The blocks dealt into full stacks, then the empty ones */
+function deal(spec: LevelSpec, random: Random): string[] {
+	const blocks = random.shuffle(Array.from({ length: spec.colors * CAPACITY }, (_, i) => String.fromCharCode(97 + Math.floor(i / CAPACITY))));
+	const stacks: string[] = [];
+	for (let i = 0; i < spec.colors; i++) stacks.push(blocks.slice(i * CAPACITY, (i + 1) * CAPACITY).join(''));
+	for (let i = 0; i < spec.empty; i++) stacks.push('');
+	return stacks;
+}
+
+/** Neighbors of one color within the stacks (the fewer, the more mixed) */
+function together(stacks: readonly string[]): number {
+	let n = 0;
+	for (const s of stacks) for (let i = 1; i < s.length; i++) if (s[i] === s[i - 1]) n++;
+	return n;
+}
+
+export function generateStacks(level: Level, random: Random): StacksPuzzle {
+	const spec = LEVELS[level - 1];
+	if (!spec) throw new Error(`No such level: ${level}`);
+	// (well mixed: at most one block in six lying on its own color)
+	const allowed = Math.floor((spec.colors * CAPACITY) / 6);
+	for (;;) {
+		const stacks = deal(spec, random);
+		if (together(stacks) > allowed || stacks.some((s) => isDone(s, CAPACITY))) continue;
+		const solution = solve(stacks, CAPACITY, EXACT_LIMIT);
+		if (solution?.fewest) return { capacity: CAPACITY, stacks, fewest: solution.moves.length };
+	}
+}

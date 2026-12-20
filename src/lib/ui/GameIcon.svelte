@@ -83,6 +83,16 @@
 		<path d="M23 19.8L25.8 25.2H20.2Z" class="accent-fill" stroke="none" />
 		<rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
 		<rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" opacity="0.35" />
+	{:else if kind === 'stacks'}
+		<!-- three stacks of blocks: the middle one nearly sorted (accent), its last block on top of the left one -->
+		<path d="M2 29.5h28" stroke-width="2" />
+		<rect x="2.5" y="21" width="8" height="6" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
+		<rect x="2.5" y="14" width="8" height="6" rx="1.5" class="accent-fill" stroke="none" />
+		<rect x="12" y="21" width="8" height="6" rx="1.5" class="accent-fill" stroke="none" />
+		<rect x="12" y="14" width="8" height="6" rx="1.5" class="accent-fill" stroke="none" />
+		<rect x="12" y="7" width="8" height="6" rx="1.5" class="accent-fill" stroke="none" />
+		<rect x="21.5" y="21" width="8" height="6" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
+		<rect x="21.5" y="14" width="8" height="6" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />
