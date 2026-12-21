@@ -40,19 +40,21 @@
 	--lit: #ffd54a;
 	--lit-edge: #e0a800;
 	/* The games' one palette (Links' lines, Pairs' symbols, Stacks' blocks, Mines' numbers; in the order of
-	   COLOR_NAMES in games/palette.ts; one set, clear on light and dark) */
-	--palette-0: #e5484d;
-	--palette-1: #3b82f6;
-	--palette-2: #22a55a;
-	--palette-3: #e6b800;
-	--palette-4: #f97316;
-	--palette-5: #06b6d4;
-	--palette-6: #ec4899;
-	--palette-7: #8b5cf6;
-	--palette-8: #9a6b3f;
-	--palette-9: #8f96a3;
-	--palette-10: #93c90f;
-	--palette-11: #0f8a7e;
+	   COLOR_NAMES in games/palette.ts; one set, clear on light and dark. User 2026-12-21: tuned
+	   for normal vision, as far apart as possible (closest pairs ~0.15 in OKLab), each ≥ 3.6:1 on the
+	   dark surface and, but for yellow, cyan and lime, ≥ 2.8:1 on white) */
+	--palette-0: #de0033;
+	--palette-1: #087fe4;
+	--palette-2: #2a9822;
+	--palette-3: #fdca20;
+	--palette-4: #de811f;
+	--palette-5: #4cd5e3;
+	--palette-6: #f861bb;
+	--palette-7: #9c47c6;
+	--palette-8: #96644e;
+	--palette-9: #9c999b;
+	--palette-10: #93e40d;
+	--palette-11: #137d7c;
 }
 
 :root[data-theme='dark'] {
