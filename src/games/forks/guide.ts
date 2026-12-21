@@ -3,7 +3,6 @@
 export const FORKS_RULES: readonly string[] = [
 	'Your swarm runs up the road. Rows of gates and groups come toward it: whatever is in its lane when a row arrives applies. Gates add (+), take away (−), multiply (×) or divide (÷); a group (in red) costs as many as it has.',
 	'Tap a lane to move there. At the end waits a final group: arrive with more than it has. If the swarm is gone or too small, try the same run again.',
-	'From 4 points on, the swarm changes lanes slowly: one lane per row. Look ahead.',
 ];
 
 export const FORKS_TIPS: readonly { readonly title: string; readonly text: string }[] = [

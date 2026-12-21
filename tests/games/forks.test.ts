@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { FORKS_LEVELS, generateForks } from '../../src/games/forks/generator';
 import { emptyProgress, finishRun, isComplete, parseProgress, serializeProgress } from '../../src/games/forks/progress';
-import { bestFrom, canMove, parsePuzzle, pass, serializePuzzle, sizesAlong, startLane, wins, type ForksPuzzle } from '../../src/games/forks/puzzle';
+import { bestFrom, parsePuzzle, pass, serializePuzzle, sizesAlong, wins, type ForksPuzzle } from '../../src/games/forks/puzzle';
 import { review } from '../../src/games/forks/review';
 import { Random } from '../../src/games/random';
 
 /** The best end by trying every allowed path (small runs only) */
 function bestByTrying(p: ForksPuzzle): number {
 	let best = 0;
-	const walk = (i: number, lane: number, size: number) => {
+	const walk = (i: number, _lane: number, size: number) => {
 		if (size <= 0) return;
 		if (i === p.rows.length) return void (best = Math.max(best, size));
-		for (let l = 0; l < p.lanes; l++) if (canMove(p, lane, l)) walk(i + 1, l, pass(size, p.rows[i]![l]!));
+		for (let l = 0; l < p.lanes; l++) walk(i + 1, l, pass(size, p.rows[i]![l]!));
 	};
-	walk(0, startLane(p), p.start);
+	walk(0, 0, p.start);
 	return best;
 }
 
@@ -36,12 +36,12 @@ describe('Forks', () => {
 		expect(parsePuzzle('2/0/5/2000/x12,+1/10')).toBeNull();
 	});
 
-	it('finds the best play, as trying every path does, with slow lane changes too', () => {
+	it('finds the best play, as trying every path does', () => {
 		for (const level of FORKS_LEVELS)
 			for (let seed = 1; seed <= 4; seed++) {
 				const full = generateForks(level, new Random(seed));
 				const p = { ...full, rows: full.rows.slice(0, 9) };
-				const best = bestFrom(p, 0, p.start, startLane(p));
+				const best = bestFrom(p, 0, p.start);
 				expect(best.size).toBe(bestByTrying(p));
 				expect(sizesAlong(p, best.path).at(-1)).toBe(best.size);
 			}
@@ -51,7 +51,7 @@ describe('Forks', () => {
 		for (const level of FORKS_LEVELS) {
 			const p = generateForks(level, new Random(level));
 			expect(parsePuzzle(serializePuzzle(p))).toEqual(p);
-			const best = bestFrom(p, 0, p.start, startLane(p));
+			const best = bestFrom(p, 0, p.start);
 			expect(wins(p, best.path)).toBe(true);
 			expect(p.final).toBeGreaterThan(best.size / 3);
 			// (keeping to one lane never wins)
@@ -64,7 +64,7 @@ describe('Forks', () => {
 		let s = finishRun(emptyProgress(), [0, 1]);
 		expect(parseProgress(serializeProgress(s), p)).toEqual(s);
 		expect(isComplete(p, s)).toBe(false);
-		s = finishRun(s, bestFrom(p, 0, p.start, startLane(p)).path);
+		s = finishRun(s, bestFrom(p, 0, p.start).path);
 		expect(s.runs).toBe(2);
 		expect(isComplete(p, s)).toBe(true);
 		expect(parseProgress('1/9', p)).toBeNull();
@@ -76,5 +76,15 @@ describe('Forks', () => {
 		expect(r).toMatchObject({ end: 7, best: 18, final: 10 });
 		expect(r.decisions[0]).toMatchObject({ row: 0, took: '+1', better: '+4', before: 5, after: 6, betterAfter: 9 });
 		expect(review(p, [1, 0]).decisions).toEqual([]);
+	});
+});
+
+describe('Forks runs of the first prototype', () => {
+	it('still read; their slow lane changes are no longer applied', () => {
+		// (step 1: lanes 0 → 2 from one row to the next was not allowed then)
+		const p = parsePuzzle('3/1/5/1900/+9,.,-1;-1,.,x2/20')!;
+		expect(p.step).toBe(1);
+		expect(wins(p, [0, 2])).toBe(true);
+		expect(bestFrom(p, 0, p.start)).toEqual({ size: 28, path: [0, 2] });
 	});
 });

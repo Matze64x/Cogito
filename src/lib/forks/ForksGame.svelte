@@ -8,7 +8,7 @@
 	import { pointsOf, type Game, type GameChanges } from '../../core';
 	import { gameInfo } from '../../games/catalog';
 	import { finishRun, isComplete, parseProgress, serializeProgress, type ForksProgress } from '../../games/forks/progress';
-	import { canMove, parsePuzzle, pass, startLane } from '../../games/forks/puzzle';
+	import { parsePuzzle, pass, startLane } from '../../games/forks/puzzle';
 	import { review } from '../../games/forks/review';
 	import { attempt, notices, PageBar } from 'keel/ui';
 	import { levelText, plural } from '../display';
@@ -41,8 +41,6 @@
 	const info = gameInfo(initial.kind);
 	/** The time before the first row arrives */
 	const lead = 2 * puzzle.pace;
-	/** How long a lane change takes when the swarm changes lanes slowly */
-	const moveTime = 0.8 * puzzle.pace;
 
 	let progress = $state.raw<ForksProgress>(parseProgress(initial.progress, puzzle) ?? { runs: 0, path: [] });
 	const finished = $derived(game.finished !== null || isComplete(puzzle, progress));
@@ -58,12 +56,8 @@
 	let elapsed = $state(0);
 	let path = $state.raw<number[]>([]);
 	let size = $state(puzzle.start);
-	/** The lane the swarm is in (counts at a row), where it heads, and a change under way */
+	/** The lane the swarm is in (a tap moves it there at once) */
 	let lane = $state(startLane(puzzle));
-	let target = startLane(puzzle);
-	let move = $state<{ readonly to: number; readonly at: number } | null>(null);
-
-	const x = $derived(move ? lane + (move.to - lane) * Math.min(1, (elapsed - move.at) / moveTime) : lane);
 
 	let frame = 0;
 	let last = 0;
@@ -72,8 +66,7 @@
 		elapsed = 0;
 		path = [];
 		size = puzzle.start;
-		lane = target = startLane(puzzle);
-		move = null;
+		lane = startLane(puzzle);
 		phase = 'running';
 		resume();
 	}
@@ -95,7 +88,6 @@
 		// (a long gap, e.g. a frame after the tab was in the background, counts as one frame)
 		elapsed += Math.min(100, Math.max(0, now - last));
 		last = now;
-		steer();
 		while (path.length < puzzle.rows.length && elapsed >= lead + path.length * puzzle.pace) {
 			const row = puzzle.rows[path.length]!;
 			size = pass(size, row[lane]!);
@@ -104,22 +96,6 @@
 		}
 		if (path.length === puzzle.rows.length && elapsed >= lead + puzzle.rows.length * puzzle.pace) return end();
 		frame = requestAnimationFrame(tick);
-	}
-
-	/** Moves the swarm toward the lane tapped: at once, or a lane at a time on slow levels (never more than one lane per row) */
-	function steer() {
-		if (move && elapsed - move.at >= moveTime) {
-			lane = move.to;
-			move = null;
-		}
-		if (move || target === lane) return;
-		if (puzzle.step === 0) {
-			lane = target;
-			return;
-		}
-		const next = lane + Math.sign(target - lane);
-		const atRow = path.length ? path[path.length - 1]! : startLane(puzzle);
-		if (canMove(puzzle, atRow, next)) move = { to: next, at: elapsed };
 	}
 
 	function end() {
@@ -136,7 +112,7 @@
 	}
 
 	function onsteer(l: number) {
-		if (phase === 'running') target = l;
+		if (phase === 'running') lane = l;
 	}
 
 	// (hidden: the run pauses; nothing runs while it is paused or over)
@@ -159,7 +135,7 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} {elapsed} {lead} {x} {size} passed={path.length} active={phase === 'running'} {onsteer} />
+		<Board {puzzle} {elapsed} {lead} {lane} {size} {path} active={phase === 'running'} {onsteer} />
 	{/snippet}
 	{#snippet controls()}
 		{#if phase === 'running'}
@@ -192,7 +168,7 @@
 			{@render decisions()}
 		{:else}
 			<div class="ready">
-				<p class="muted">Tap a lane to steer. Arrive with more than the final group ({puzzle.final}).{puzzle.step ? ' The swarm changes lanes slowly: one lane per row.' : ''}</p>
+				<p class="muted">Tap a lane to steer. Arrive with more than the final group ({puzzle.final}).</p>
 				<button class="primary" onclick={start}>{progress.runs ? 'Try again' : 'Start'}</button>
 			</div>
 		{/if}

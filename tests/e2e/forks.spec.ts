@@ -1,6 +1,6 @@
 /** Forks: a run against a paused clock: steer the worst way and lose, then the best way and win. */
 import { expect, test, type Page } from '@playwright/test';
-import { bestFrom, parsePuzzle, pass, startLane, type ForksPuzzle } from '../../src/games/forks/puzzle';
+import { bestFrom, parsePuzzle, pass, type ForksPuzzle } from '../../src/games/forks/puzzle';
 import { board, card, openCard, startGame, waitForApp } from './app';
 
 /** The run being played (from the app's data) */
@@ -51,7 +51,7 @@ test('Forks: lose a run, see the review, try again and win along the best way', 
 	await expect(page.getByRole('heading', { name: /^(Not enough|Swarm lost)$/ })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Review' })).toContainText('Row ');
 
-	await play(page, p, bestFrom(p, 0, p.start, startLane(p)).path);
+	await play(page, p, bestFrom(p, 0, p.start).path);
 	await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
 	await expect(page.getByText(/the best play gets to/)).toBeVisible();
 

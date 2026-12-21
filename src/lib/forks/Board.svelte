@@ -2,7 +2,8 @@
 	The Forks road as one SVG: the lanes, the rows coming down toward the swarm (each `pace` apart in
 	time, drawn `GAP` apart), the final group behind the last row, and the swarm at the bottom with its
 	size. Drawn from `elapsed` (the run's time in ms); a tap or click on a lane steers there (acted on at
-	the touch).
+	the touch). The swarm slides to a new lane in a blink (the lane counts at once); the cell it hits
+	pops where it met the swarm, the others in its row move on past the bottom.
 -->
 <script lang="ts">
 	import { stopTouchDefaults } from 'keel/ui';
@@ -13,9 +14,9 @@
 		puzzle,
 		elapsed,
 		lead,
-		x,
+		lane,
 		size,
-		passed,
+		path,
 		active,
 		onsteer,
 	}: {
@@ -24,11 +25,11 @@
 		elapsed: number;
 		/** The time until the first row arrives (ms) */
 		lead: number;
-		/** The swarm's position in lanes (fractional while moving) */
-		x: number;
+		/** The swarm's lane */
+		lane: number;
 		size: number;
-		/** Rows passed */
-		passed: number;
+		/** The lane taken at each row passed */
+		path: readonly number[];
 		/** Taps steer (a run is on) */
 		active: boolean;
 		onsteer: (lane: number) => void;
@@ -52,13 +53,16 @@
 		none: 'transparent',
 	};
 
-	/** The rows in view, not yet passed */
+	const passed = $derived(path.length);
+	/** The rows in view (passed ones too, on their way out at the bottom) */
 	const visible = $derived(
 		puzzle.rows.flatMap((row, i) => {
 			const y = rowY(i);
-			return i >= passed && y > -60 && y < HEIGHT + 60 ? [{ row, i, y }] : [];
+			return y > -60 && y < HEIGHT + 60 ? [{ row, i, y }] : [];
 		}),
 	);
+	/** The cells hit lately: each pops once where it met the swarm */
+	const hits = $derived(path.flatMap((l, i) => (i >= passed - 2 ? [{ i, l, cell: puzzle.rows[i]![l]! }] : [])));
 	const finalY = $derived(rowY(puzzle.rows.length));
 
 	/** Dots of the swarm: more for a bigger one, up to a cluster */
@@ -104,7 +108,7 @@
 	{#each visible as { row, i, y } (i)}
 		<g class="row" role="listitem" aria-label={`Row ${i + 1}: ${row.map((c) => cellLabel(c) || 'nothing').join(', ')}`}>
 			{#each row as cell, l (l)}
-				{#if cell.kind !== 'none'}
+				{#if cell.kind !== 'none' && !(i < passed && path[i] === l)}
 					<rect class="cell" class:enemy={cell.kind === 'enemy'} x={l * laneWidth + 10} {y} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} transform="translate(0 -28)" />
 					<text class="label" x={l * laneWidth + laneWidth / 2} {y}>{cellLabel(cell)}</text>
 				{/if}
@@ -117,7 +121,15 @@
 			<text class="label" x={WIDTH / 2} y={finalY}>{puzzle.final}</text>
 		</g>
 	{/if}
-	<g class="swarm" transform={`translate(${(x + 0.5) * laneWidth} ${SWARM_Y})`} aria-label={`Your swarm: ${size}`} role="img">
+	{#each hits as { i, l, cell } (i)}
+		{#if cell.kind !== 'none'}
+			<g class="pop" style={`transform-origin: ${(l + 0.5) * laneWidth}px ${SWARM_Y}px`}>
+				<rect class="cell" x={l * laneWidth + 10} y={SWARM_Y - 28} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} />
+				<text class="label" x={(l + 0.5) * laneWidth} y={SWARM_Y}>{cellLabel(cell)}</text>
+			</g>
+		{/if}
+	{/each}
+	<g class="swarm" style={`transform: translate(${(lane + 0.5) * laneWidth}px, ${SWARM_Y}px)`} aria-label={`Your swarm: ${size}`} role="img">
 		{#each DOT_SPOTS.slice(0, dots) as d, k (k)}
 			<circle cx={d.dx} cy={d.dy} r="7" />
 		{/each}
@@ -165,6 +177,32 @@
 	}
 	.final rect {
 		fill: var(--palette-0);
+	}
+	.swarm {
+		transition: transform 70ms ease-out;
+	}
+	/* (once, then gone: nothing keeps running) */
+	.pop {
+		animation: pop 220ms ease-out forwards;
+		pointer-events: none;
+	}
+	@keyframes pop {
+		from {
+			transform: scale(1);
+			opacity: 1;
+		}
+		to {
+			transform: scale(1.4);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.swarm {
+			transition: none;
+		}
+		.pop {
+			animation-duration: 1ms;
+		}
 	}
 	.swarm circle {
 		fill: var(--accent);

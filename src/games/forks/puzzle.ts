@@ -4,8 +4,9 @@
  * arrives applies (+n, −n, ×n, ÷n, or an enemy group that costs as many as it has). At the end waits
  * a final group the swarm must outnumber. The player only switches lanes, against the clock.
  *
- * The swarm starts in lane `startLane`. On harder levels it changes lanes slowly (`step` 1: one lane
- * per row at most, so a choice now limits the next ones); else any lane is reached in time (`step` 0).
+ * The swarm starts in lane `startLane` and jumps to any lane tapped. (`step` 1 made it change lanes
+ * slowly, one lane per row, on the first prototype's harder levels: user 2026-12-21, that felt
+ * annoying; still read, no longer applied, so those runs can be won any way.)
  *
  * Text form: `<lanes>/<step>/<start>/<pace>/<rows>/<final>`: the swarm's size at the start, the
  * milliseconds from one row to the next, the rows (`;`-separated, first one first) of one cell per
@@ -18,7 +19,7 @@ export type Cell =
 
 export interface ForksPuzzle {
 	readonly lanes: number;
-	/** How many lanes the swarm can move from one row to the next (0: any) */
+	/** (always 0 now; 1 in runs of the first prototype, ignored) */
 	readonly step: 0 | 1;
 	readonly start: number;
 	/** Milliseconds between rows */
@@ -114,45 +115,28 @@ export function sizesAlong(p: ForksPuzzle, path: readonly number[]): number[] {
 /** The lane the swarm starts in (the middle, or left of it) */
 export const startLane = (p: Pick<ForksPuzzle, 'lanes'>) => Math.floor((p.lanes - 1) / 2);
 
-/** A lane change the puzzle allows from one row to the next */
-export const canMove = (p: Pick<ForksPuzzle, 'step'>, from: number, to: number) => p.step === 0 || Math.abs(from - to) <= p.step;
-
-/** A whole path wins: lane changes allowed, the swarm survives every row and outnumbers the final group */
+/** A whole path wins: the swarm survives every row and outnumbers the final group */
 export function wins(p: ForksPuzzle, path: readonly number[]): boolean {
-	if (path.length !== p.rows.length) return false;
-	if (path.some((lane, i) => lane < 0 || lane >= p.lanes || !canMove(p, i ? path[i - 1]! : startLane(p), lane))) return false;
+	if (path.length !== p.rows.length || path.some((lane) => lane < 0 || lane >= p.lanes)) return false;
 	const end = sizesAlong(p, path).at(-1) ?? p.start;
 	return end > p.final;
 }
 
 /**
- * The largest swarm reachable at the end from `size` in `lane` before row `from`, and a path there.
- * Every cell's effect grows with the size, so for each lane only the largest swarm that can be there
- * after a row matters: one pass row by row over the lanes.
+ * The largest swarm reachable at the end from `size` before row `from`, and a path there. Any lane
+ * can be reached by each row and every cell's effect grows with the size, so the largest swarm after
+ * each row is all that matters: the best cell row by row.
  */
-export function bestFrom(p: ForksPuzzle, from: number, size: number, lane: number): { size: number; path: number[] } {
-	// best[l]: the largest swarm in lane l after the row so far (-1: can't be there); came[i][l]: the lane before
-	let best = Array.from({ length: p.lanes }, (_, l) => (l === lane ? size : -1));
-	const came: number[][] = [];
-	for (let i = from; i < p.rows.length; i++) {
-		const next: number[] = [];
-		const prev: number[] = [];
-		for (let l = 0; l < p.lanes; l++) {
-			let bestBefore = -1;
-			let at = -1;
-			for (let k = 0; k < p.lanes; k++) if (best[k]! > bestBefore && canMove(p, k, l)) [bestBefore, at] = [best[k]!, k];
-			next.push(bestBefore < 0 ? -1 : bestBefore > 0 ? pass(bestBefore, p.rows[i]![l]!) : 0);
-			prev.push(at);
-		}
-		best = next;
-		came.push(prev);
-	}
-	let end = 0;
-	best.forEach((s, l) => s > best[end]! && (end = l));
+export function bestFrom(p: ForksPuzzle, from: number, size: number): { size: number; path: number[] } {
+	let s = size;
 	const path: number[] = [];
-	for (let i = came.length - 1, l = end; i >= 0; i--) {
-		path.unshift(l);
-		l = came[i]![l]!;
+	for (let i = from; i < p.rows.length; i++) {
+		let lane = 0;
+		p.rows[i]!.forEach((cell, l) => {
+			if (pass(s, cell) > pass(s, p.rows[i]![lane]!)) lane = l;
+		});
+		s = s > 0 ? pass(s, p.rows[i]![lane]!) : 0;
+		path.push(lane);
 	}
-	return { size: Math.max(0, best[end]!), path };
+	return { size: s, path };
 }

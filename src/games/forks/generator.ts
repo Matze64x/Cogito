@@ -6,11 +6,10 @@
  */
 import type { Level } from '../levels';
 import type { Random } from '../random';
-import { bestFrom, pass, sizesAlong, startLane, type Cell, type ForksPuzzle } from './puzzle';
+import { bestFrom, pass, sizesAlong, type Cell, type ForksPuzzle } from './puzzle';
 
 interface LevelSpec {
 	readonly lanes: number;
-	readonly step: 0 | 1;
 	readonly rows: number;
 	/** Milliseconds from row to row */
 	readonly pace: number;
@@ -25,11 +24,11 @@ interface LevelSpec {
 }
 
 const LEVELS: readonly LevelSpec[] = [
-	{ lanes: 2, step: 0, rows: 14, pace: 2600, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], final: 0.6 },
-	{ lanes: 2, step: 0, rows: 16, pace: 2300, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], final: 0.65 },
-	{ lanes: 3, step: 0, rows: 18, pace: 2100, cells: { add: 3, sub: 2, mul: 1, enemy: 2 }, mul: 2, add: [10, 24], final: 0.7 },
-	{ lanes: 3, step: 1, rows: 20, pace: 1900, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 2 }, mul: 2, add: [12, 30], final: 0.75 },
-	{ lanes: 4, step: 1, rows: 24, pace: 1600, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 3, none: 1 }, mul: 3, add: [15, 40], final: 0.8 },
+	{ lanes: 2, rows: 20, pace: 1700, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], final: 0.6 },
+	{ lanes: 2, rows: 22, pace: 1550, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], final: 0.65 },
+	{ lanes: 3, rows: 24, pace: 1450, cells: { add: 3, sub: 2, mul: 1, enemy: 2 }, mul: 2, add: [10, 24], final: 0.7 },
+	{ lanes: 3, rows: 26, pace: 1300, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 2 }, mul: 2, add: [12, 30], final: 0.75 },
+	{ lanes: 4, rows: 30, pace: 1150, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 3, none: 1 }, mul: 3, add: [15, 40], final: 0.8 },
 ];
 
 export const FORKS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
@@ -84,8 +83,8 @@ function makeRun(spec: LevelSpec, random: Random): ForksPuzzle | null {
 		rows.push(row);
 		size = Math.max(...row.map((c) => pass(size, c)));
 	}
-	const puzzle = { lanes: spec.lanes, step: spec.step, start: START, pace: spec.pace, rows, final: 1 };
-	const best = bestFrom(puzzle, 0, START, startLane(puzzle)).size;
+	const puzzle = { lanes: spec.lanes, step: 0 as const, start: START, pace: spec.pace, rows, final: 1 };
+	const best = bestFrom(puzzle, 0, START).size;
 	// (never won without steering: the final group outnumbers every run that keeps to one lane)
 	const straight = Math.max(...Array.from({ length: spec.lanes }, (_, l) => sizesAlong(puzzle, rows.map(() => l)).at(-1)!));
 	const final = Math.max(straight, Math.round(best * spec.final));
