@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FORKS_LEVELS, generateForks } from '../../src/games/forks/generator';
 import { emptyProgress, finishRun, isComplete, parseProgress, serializeProgress } from '../../src/games/forks/progress';
-import { bestFrom, parsePuzzle, pass, serializePuzzle, sizesAlong, wins, type ForksPuzzle } from '../../src/games/forks/puzzle';
+import { bestFrom, GATE_COLORS, gateColor, parsePuzzle, pass, serializePuzzle, sizesAlong, wins, type ForksPuzzle } from '../../src/games/forks/puzzle';
 import { review } from '../../src/games/forks/review';
 import { Random } from '../../src/games/random';
 
@@ -97,5 +97,38 @@ describe('Forks runs with enemy groups and a final group (first prototype)', () 
 		// (beat 17 with 18 then; reaches it now)
 		expect(wins(p, [0, 0])).toBe(true);
 		expect(serializePuzzle(p)).toBe('2/0/5/1700/+4,e3;x2,-1/17');
+	});
+});
+
+describe('Forks gate colors', () => {
+	const row = '+3,-2,x2,d2';
+	it('are honest without lies, and in runs made before them', () => {
+		const p = parsePuzzle(`4/0/5/1200/${row}/9`)!;
+		expect(p.colors).toBeNull();
+		expect([0, 1, 2, 3].map((l) => gateColor(p, 0, l))).toEqual([GATE_COLORS.add, GATE_COLORS.sub, GATE_COLORS.mul, GATE_COLORS.div]);
+	});
+
+	it('swapped: every kind gets another kind’s color, the same all run', () => {
+		for (let seed = 0; seed < 30; seed++) {
+			const p = parsePuzzle(`4/0/5/1200/${row};${row}/9/s${seed}`)!;
+			expect(serializePuzzle(p)).toBe(`4/0/5/1200/${row};${row}/9/s${seed}`);
+			const colors = [0, 1, 2, 3].map((l) => gateColor(p, 0, l));
+			expect(new Set(colors).size).toBe(4);
+			[GATE_COLORS.add, GATE_COLORS.sub, GATE_COLORS.mul, GATE_COLORS.div].forEach((honest, l) => expect(colors[l]).not.toBe(honest));
+			expect([0, 1, 2, 3].map((l) => gateColor(p, 1, l))).toEqual(colors);
+		}
+	});
+
+	it('random: any color on any gate, fixed by the run', () => {
+		const p = parsePuzzle(`4/0/5/1200/${Array(20).fill(row).join(';')}/9/r42`)!;
+		const seen = new Set(p.rows.map((_, i) => gateColor(p, i, 0)));
+		expect(seen.size).toBeGreaterThan(1);
+		expect(gateColor(parsePuzzle(serializePuzzle(p))!, 3, 2)).toBe(gateColor(p, 3, 2));
+	});
+
+	it('lie from 4 points on', () => {
+		expect(generateForks(3, new Random(1)).colors).toBeNull();
+		expect(generateForks(4, new Random(1)).colors?.mode).toBe('swap');
+		expect(generateForks(5, new Random(1)).colors?.mode).toBe('random');
 	});
 });

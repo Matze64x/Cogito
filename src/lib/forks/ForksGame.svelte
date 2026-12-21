@@ -167,7 +167,10 @@
 			</section>
 		{:else}
 			<div class="ready">
-				<p class="muted">Tap a lane to steer. Reach {puzzle.goal} by the end.</p>
+				<p class="muted">
+					Tap a lane to steer. Reach {puzzle.goal} by the end.
+					{#if puzzle.colors?.mode === 'swap'}<strong>Careful: the colors are swapped.</strong>{:else if puzzle.colors}<strong>Careful: the colors mean nothing.</strong>{/if}
+				</p>
 				<button class="primary" onclick={start}>{progress.runs ? 'Try again' : 'Start'}</button>
 			</div>
 		{/if}

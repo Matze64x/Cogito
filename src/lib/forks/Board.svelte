@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { stopTouchDefaults } from 'keel/ui';
 	import { paletteColor } from '../../games/palette';
-	import { cellLabel, type Cell, type ForksPuzzle } from '../../games/forks/puzzle';
+	import { cellLabel, gateColor, type ForksPuzzle } from '../../games/forks/puzzle';
 
 	let {
 		puzzle,
@@ -45,14 +45,7 @@
 	/** Where row `i` is drawn (the goal line is row `rows.length`) */
 	const rowY = (i: number) => SWARM_Y - ((lead + i * puzzle.pace - elapsed) / puzzle.pace) * GAP;
 
-	const COLOR: Record<Cell['kind'], string> = {
-		add: paletteColor(2),
-		mul: paletteColor(1),
-		sub: paletteColor(4),
-		div: paletteColor(7),
-		enemy: paletteColor(4),
-		none: 'transparent',
-	};
+	const color = (row: number, lane: number) => paletteColor(gateColor(puzzle, row, lane) ?? 0);
 
 	const passed = $derived(path.length);
 	/** The rows in view (passed ones too, on their way out at the bottom) */
@@ -105,7 +98,7 @@
 		<g class="row" role="listitem" aria-label={`Row ${i + 1}: ${row.map((c) => cellLabel(c) || 'nothing').join(', ')}`}>
 			{#each row as cell, l (l)}
 				{#if cell.kind !== 'none' && !(i < passed && path[i] === l)}
-					<rect class="cell" x={l * laneWidth + 10} {y} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} transform="translate(0 -28)" />
+					<rect class="cell" x={l * laneWidth + 10} {y} width={laneWidth - 20} height="56" rx="12" style={`fill: ${color(i, l)}`} transform="translate(0 -28)" />
 					<text class="label" x={l * laneWidth + laneWidth / 2} {y}>{cellLabel(cell)}</text>
 				{/if}
 			{/each}
@@ -120,7 +113,7 @@
 	{#each hits as { i, l, cell } (i)}
 		{#if cell.kind !== 'none'}
 			<g class="pop" style={`transform-origin: ${(l + 0.5) * laneWidth}px ${SWARM_Y}px`}>
-				<rect class="cell" x={l * laneWidth + 10} y={SWARM_Y - 28} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} />
+				<rect class="cell" x={l * laneWidth + 10} y={SWARM_Y - 28} width={laneWidth - 20} height="56" rx="12" style={`fill: ${color(i, l)}`} />
 				<text class="label" x={(l + 0.5) * laneWidth} y={SWARM_Y}>{cellLabel(cell)}</text>
 			</g>
 		{/if}

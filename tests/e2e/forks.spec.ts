@@ -79,3 +79,13 @@ test('Forks: a run pauses and goes on', async ({ page }) => {
 	await page.clock.runFor(2 * p.pace);
 	await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
+
+test('Forks: from 4 points on, the ready screen warns that the colors lie', async ({ page }) => {
+	await page.goto('/');
+	await waitForApp(page);
+	await startGame(page, 'Forks', 4);
+	await expect(page.getByText('Careful: the colors are swapped.')).toBeVisible();
+	await page.getByRole('button', { name: 'Back to the menu' }).click();
+	await startGame(page, 'Forks', 5);
+	await expect(page.getByText('Careful: the colors mean nothing.')).toBeVisible();
+});

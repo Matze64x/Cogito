@@ -6,7 +6,7 @@
  */
 import type { Level } from '../levels';
 import type { Random } from '../random';
-import { bestFrom, pass, sizesAlong, type Cell, type ForksPuzzle } from './puzzle';
+import { bestFrom, pass, sizesAlong, type Cell, type ColorLies, type ForksPuzzle } from './puzzle';
 
 interface LevelSpec {
 	readonly lanes: number;
@@ -23,14 +23,16 @@ interface LevelSpec {
 	readonly goal: number;
 	/** − gates grow with the blob */
 	readonly scaled: boolean;
+	/** How the gates' colors lie (null: honest) */
+	readonly colors: ColorLies['mode'] | null;
 }
 
 const LEVELS: readonly LevelSpec[] = [
-	{ lanes: 2, rows: 20, pace: 1700, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], goal: 0.6, scaled: false },
-	{ lanes: 2, rows: 22, pace: 1550, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], goal: 0.65, scaled: false },
-	{ lanes: 3, rows: 24, pace: 1450, cells: { add: 3, sub: 3, mul: 1 }, mul: 2, add: [10, 24], goal: 0.7, scaled: true },
-	{ lanes: 3, rows: 26, pace: 1300, cells: { add: 3, sub: 3, mul: 1, div: 1 }, mul: 2, add: [12, 30], goal: 0.75, scaled: true },
-	{ lanes: 4, rows: 30, pace: 1150, cells: { add: 3, sub: 3, mul: 1, div: 1, none: 1 }, mul: 3, add: [15, 40], goal: 0.8, scaled: true },
+	{ lanes: 2, rows: 20, pace: 1700, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], goal: 0.6, scaled: false, colors: null },
+	{ lanes: 2, rows: 22, pace: 1550, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], goal: 0.65, scaled: false, colors: null },
+	{ lanes: 3, rows: 24, pace: 1450, cells: { add: 3, sub: 3, mul: 1 }, mul: 2, add: [10, 24], goal: 0.7, scaled: true, colors: null },
+	{ lanes: 3, rows: 26, pace: 1300, cells: { add: 3, sub: 3, mul: 1, div: 1 }, mul: 2, add: [12, 30], goal: 0.75, scaled: true, colors: 'swap' },
+	{ lanes: 4, rows: 30, pace: 1150, cells: { add: 3, sub: 3, mul: 1, div: 1, none: 1 }, mul: 3, add: [15, 40], goal: 0.8, scaled: true, colors: 'random' },
 ];
 
 export const FORKS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
@@ -83,7 +85,7 @@ function makeRun(spec: LevelSpec, random: Random): ForksPuzzle | null {
 		rows.push(row);
 		size = Math.max(...row.map((c) => pass(size, c)));
 	}
-	const puzzle = { lanes: spec.lanes, step: 0 as const, start: START, pace: spec.pace, rows, goal: 1 };
+	const puzzle = { lanes: spec.lanes, step: 0 as const, start: START, pace: spec.pace, rows, goal: 1, colors: spec.colors && { mode: spec.colors, seed: random.int(2 ** 31) } };
 	const best = bestFrom(puzzle, 0, START).size;
 	// (never won without steering: the goal is beyond every run that keeps to one lane)
 	const straight = Math.max(...Array.from({ length: spec.lanes }, (_, l) => sizesAlong(puzzle, rows.map(() => l)).at(-1)!));
