@@ -10,6 +10,7 @@
 	import { LIGHTS_RULES, LIGHTS_TIPS } from '../games/lights/guide';
 	import { PAIRS_RULES, PAIRS_TIPS } from '../games/pairs/guide';
 	import { STACKS_RULES, STACKS_TIPS } from '../games/stacks/guide';
+	import { FORKS_RULES, FORKS_TIPS } from '../games/forks/guide';
 
 	let { kind, onexit }: { data: CogitoData; kind: GameKind; onexit: () => void; onlesson: (lesson: string) => void } = $props();
 
@@ -23,6 +24,7 @@
 		lights: { rules: LIGHTS_RULES, tips: LIGHTS_TIPS },
 		pairs: { rules: PAIRS_RULES, tips: PAIRS_TIPS },
 		stacks: { rules: STACKS_RULES, tips: STACKS_TIPS },
+		forks: { rules: FORKS_RULES, tips: FORKS_TIPS },
 	};
 	const guide = $derived(GUIDES[kind] ?? { rules: [], tips: [] });
 </script>

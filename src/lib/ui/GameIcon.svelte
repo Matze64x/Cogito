@@ -93,6 +93,12 @@
 		<rect x="12" y="7" width="8" height="6" rx="1.5" class="accent-fill" stroke="none" />
 		<rect x="21.5" y="21" width="8" height="6" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
 		<rect x="21.5" y="14" width="8" height="6" rx="1.5" fill="currentColor" stroke="none" opacity="0.55" />
+	{:else if kind === 'forks'}
+		<!-- the road forks before two gates; the swarm (accent) heads for the better one -->
+		<path d="M16 28V19L8.5 10.5M16 19l7.5-8.5" stroke-width="2.2" />
+		<rect x="3" y="3" width="11" height="6.5" rx="1.8" fill="currentColor" stroke="none" opacity="0.45" />
+		<rect x="18" y="3" width="11" height="6.5" rx="1.8" class="accent-fill" stroke="none" />
+		<circle cx="16" cy="27" r="3" class="accent-fill" stroke="none" />
 	{:else}
 		<!-- a die -->
 		<rect x="4" y="4" width="24" height="24" rx="5" stroke-width="2.2" />

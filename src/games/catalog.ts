@@ -42,8 +42,11 @@ import { parsePuzzle as parsePairs, serializePuzzle as serializePairs } from './
 import { generateStacks, STACKS_LEVELS } from './stacks/generator';
 import { emptyProgress as emptyStacksProgress, parseProgress as parseStacksProgress, serializeProgress as serializeStacksProgress } from './stacks/progress';
 import { parsePuzzle as parseStacks, serializePuzzle as serializeStacks } from './stacks/puzzle';
+import { FORKS_LEVELS, generateForks } from './forks/generator';
+import { emptyProgress as emptyForksProgress, parseProgress as parseForksProgress, serializeProgress as serializeForksProgress } from './forks/progress';
+import { parsePuzzle as parseForks, serializePuzzle as serializeForks } from './forks/puzzle';
 
-export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines' | 'lights' | 'pairs' | 'stacks';
+export type GameKind = 'sudoku' | 'killer' | 'nonogram' | 'links' | 'trail' | 'slide' | 'bridges' | 'mines' | 'lights' | 'pairs' | 'stacks' | 'forks';
 
 export interface GameInfo {
 	readonly kind: GameKind;
@@ -86,6 +89,7 @@ const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
 	lights: [1, 2, 3, 5, 8],
 	pairs: [1, 2, 3, 4, 6],
 	stacks: [1, 2, 3, 4, 6],
+	forks: [1, 2, 3, 4, 5],
 };
 
 /** A game's points by rank, checked against its generator's ranks */
@@ -307,6 +311,25 @@ const STACKS: GameInfo = {
 	},
 };
 
+const FORKS: GameInfo = {
+	kind: 'forks',
+	name: 'Forks',
+	tagline: 'Quick decisions: steer your swarm through the best gates and past the groups, against the clock.',
+	levels: pointsFor('forks', FORKS_LEVELS),
+	settings: [],
+	lessons: [],
+	isValidPuzzle: (text) => parseForks(text) !== null,
+	isValidProgress: (text, puzzle) => {
+		const p = parseForks(puzzle);
+		return p !== null && parseForksProgress(text, p) !== null;
+	},
+	startProgress: () => serializeForksProgress(emptyForksProgress()),
+	generate: (level, seed) => {
+		const puzzle = generateForks(rankOf(POINTS.forks, level), new Random(seed));
+		return { puzzle: serializeForks(puzzle), progress: serializeForksProgress(emptyForksProgress()) };
+	},
+};
+
 export const GAMES: readonly GameInfo[] = [
 	sudokuFamily('sudoku', 'Sudoku', 'Every row, column and box holds 1 to 9 once.', false),
 	sudokuFamily('killer', 'Killer Sudoku', 'Sudoku with cages: the digits in each must add up to its sum.', true),
@@ -319,6 +342,7 @@ export const GAMES: readonly GameInfo[] = [
 	LIGHTS,
 	PAIRS,
 	STACKS,
+	FORKS,
 ];
 
 export const GAME_KINDS: readonly GameKind[] = GAMES.map((g) => g.kind);
