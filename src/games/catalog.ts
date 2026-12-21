@@ -88,7 +88,7 @@ const POINTS: Readonly<Record<GameKind, readonly Level[]>> = {
 	mines: [1, 2, 3, 4, 6],
 	lights: [1, 2, 3, 5, 8],
 	pairs: [1, 2, 3, 4, 6],
-	stacks: [1, 2, 3, 4, 6],
+	stacks: [1, 2, 3, 4, 6, 8, 10],
 	forks: [1, 2, 3, 4, 5],
 };
 

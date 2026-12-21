@@ -3,7 +3,7 @@ import { generateStacks, STACKS_LEVELS } from '../../src/games/stacks/generator'
 import { applyHint, findHint } from '../../src/games/stacks/hints';
 import { emptyProgress, isComplete, move, parseProgress, serializeProgress, type StacksProgress } from '../../src/games/stacks/progress';
 import { applyMove, isSolved, moveCount, parsePuzzle, serializePuzzle, type Stacks } from '../../src/games/stacks/puzzle';
-import { movesFrom, solve } from '../../src/games/stacks/solver';
+import { goodWay, movesFrom, solve } from '../../src/games/stacks/solver';
 import { Random } from '../../src/games/random';
 
 /** The fewest moves by plain breadth-first search over every move (for small positions) */
@@ -45,7 +45,7 @@ describe('Stacks', () => {
 
 	it('reads and writes puzzles; refuses wrong counts, solved ones and strange letters', () => {
 		const p = parsePuzzle('4/abab,baba,,/5')!;
-		expect(p).toEqual({ capacity: 4, stacks: ['abab', 'baba', '', ''], fewest: 5 });
+		expect(p).toEqual({ capacity: 4, stacks: ['abab', 'baba', '', ''], fewest: 5, exact: true });
 		expect(serializePuzzle(p)).toBe('4/abab,baba,,/5');
 		expect(parsePuzzle('4/abab,bab,,/5')).toBeNull();
 		expect(parsePuzzle('4/aaaa,bbbb,,/1')).toBeNull();
@@ -123,5 +123,37 @@ describe('Stacks', () => {
 		expect(solve(applyHint(p, s, back).stacks, p.capacity)).toBeTruthy();
 		// (without history: from the start)
 		expect(findHint(p, s, [])!.back!.to.stacks).toEqual(p.stacks);
+	});
+});
+
+describe('Stacks with doubled colors', () => {
+	it('reads colors that fill two stacks, and the shortest way found (~)', () => {
+		const p = parsePuzzle('4/aaab,abbb,abab,bbaa,,/~9')!;
+		expect(p).toMatchObject({ fewest: 9, exact: false });
+		expect(serializePuzzle(p)).toBe('4/aaab,abbb,abab,bbaa,,/~9');
+		expect(isSolved(['aaaa', 'bbbb', 'aaaa', 'bbbb', '', ''], 4)).toBe(true);
+		// (a color neither once nor twice a stack's worth)
+		expect(parsePuzzle('4/aaab,abbb,abab,bba,,/~9')).toBeNull();
+	});
+
+	it('the top levels double colors; the way stored sorts the stacks', () => {
+		for (const level of [6, 7]) {
+			const p = generateStacks(level, new Random(level));
+			expect(p.exact).toBe(false);
+			const counts = new Map<string, number>();
+			for (const ch of p.stacks.join('')) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+			expect([...counts.values()].some((n) => n === 8)).toBe(true);
+			const way = goodWay(p.stacks, p.capacity)!;
+			let stacks = p.stacks;
+			for (const m of way.moves) stacks = applyMove(stacks, p.capacity, m);
+			expect(isSolved(stacks, p.capacity)).toBe(true);
+			expect(way.moves.length).toBe(p.fewest);
+		}
+	});
+
+	it('progress keeps the same blocks', () => {
+		const p = parsePuzzle('4/aaab,abbb,abab,bbaa,,/~9')!;
+		expect(parseProgress('aaab,abbb,abab,bbaa,,/0', p)).not.toBeNull();
+		expect(parseProgress('aaab,abbb,abab,bbbb,,/0', p)).toBeNull();
 	});
 });

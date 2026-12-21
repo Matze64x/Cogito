@@ -1,5 +1,5 @@
 <!--
-	A Stacks puzzle as one SVG: the stacks side by side (two rows from seven on), each a tray with its
+	A Stacks puzzle as one SVG: the stacks side by side (up to seven in a row, then two or three rows), each a tray with its
 	blocks bottom to top. A tap on a stack (anywhere in its column, acted on at the touch) picks it up
 	or puts down there; the picked-up run of one color is lifted. A full stack of one color gets an
 	accent tray; a hint marks where to take from and where to put.
@@ -37,7 +37,8 @@
 	const LIFT = 34;
 	const GAP = 22;
 
-	const rows = $derived(stacks.length > 6 ? 2 : 1);
+	// (up to 7 stacks in a row; then two rows, three from 15)
+	const rows = $derived(Math.ceil(stacks.length / 7));
 	const cols = $derived(Math.ceil(stacks.length / rows));
 	const rowHeight = $derived(LIFT + capacity * H + 12 + GAP);
 

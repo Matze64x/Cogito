@@ -1,6 +1,6 @@
 /**
  * Solving Stacks: A* over positions, with the number of runs (stretches of one color within a
- * stack) above the number of colors as the estimate. A move lowers the run count by at most one
+ * stack) above the number of full stacks at the end as the estimate. A move lowers the run count by at most one
  * (a run laid onto its color joins it), and a solved position has one run per color, so the estimate
  * never says too much and the first way found is one of the fewest moves. Positions are compared with
  * their stacks sorted (which stack holds what doesn't matter). On 12 colors that takes up to ~0.7 s
@@ -19,6 +19,8 @@ export interface Solution {
 /** Positions the greedy search looks at before it gives up (it finds ways within a few thousand) */
 const GREEDY_LIMIT = 100_000;
 const GREEDY_WEIGHT = 4;
+/** Positions each search of `goodWay` may look at */
+const GOOD_LIMIT = 40_000;
 
 /** Runs of one color, over all stacks */
 function runs(stacks: Stacks): number {
@@ -89,7 +91,7 @@ class Heap {
 }
 
 /** One search: a solution, null if there is none (every position reached was looked at), undefined if it gave up */
-function search(start: Stacks, capacity: number, colors: number, weight: number, limit: number): readonly Move[] | null | undefined {
+function search(start: Stacks, capacity: number, sorted: number, weight: number, limit: number): readonly Move[] | null | undefined {
 	const positions: Stacks[] = [start];
 	const cost: number[] = [0];
 	const parent: number[] = [-1];
@@ -97,7 +99,7 @@ function search(start: Stacks, capacity: number, colors: number, weight: number,
 	const priority: number[] = [];
 	const best = new Map<string, number>([[keyOf(start), 0]]);
 	// (ties: the deeper position first, it's nearer an end)
-	const rate = (stacks: Stacks, g: number) => (g + weight * (runs(stacks) - colors)) * 1024 - g;
+	const rate = (stacks: Stacks, g: number) => (g + weight * (runs(stacks) - sorted)) * 1024 - g;
 	priority.push(rate(start, 0));
 	const open = new Heap(priority);
 	open.push(0);
@@ -135,9 +137,24 @@ function search(start: Stacks, capacity: number, colors: number, weight: number,
  * at, else some way. Null if there is none (a dead end), undefined if the searches gave up.
  */
 export function solve(stacks: Stacks, capacity: number, exactLimit = 5_000): Solution | null | undefined {
-	const colors = new Set(stacks.join('')).size;
-	const exact = search(stacks, capacity, colors, 1, exactLimit);
+	// (solved: one run per full stack; a color may fill two)
+	const sorted = stacks.join('').length / capacity;
+	const exact = search(stacks, capacity, sorted, 1, exactLimit);
 	if (exact !== undefined) return exact && { moves: exact, fewest: true };
-	const greedy = search(stacks, capacity, colors, GREEDY_WEIGHT, GREEDY_LIMIT);
+	const greedy = search(stacks, capacity, sorted, GREEDY_WEIGHT, GREEDY_LIMIT);
 	return greedy && { moves: greedy, fewest: false };
+}
+
+/**
+ * A short way when the fewest moves are out of reach (doubled colors: the exact search took up to
+ * ~20 s): the shortest of a few searches weighted less and less greedily, each with a budget.
+ */
+export function goodWay(stacks: Stacks, capacity: number): Solution | null {
+	const sorted = stacks.join('').length / capacity;
+	let best: readonly Move[] | null = null;
+	for (const weight of [GREEDY_WEIGHT, 2, 1.5]) {
+		const way = search(stacks, capacity, sorted, weight, GOOD_LIMIT);
+		if (way && (!best || way.length < best.length)) best = way;
+	}
+	return best && { moves: best, fewest: false };
 }

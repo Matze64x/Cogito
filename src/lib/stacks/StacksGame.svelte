@@ -41,6 +41,8 @@
 	const initial = untrack(() => game);
 	const puzzle = parsePuzzle(initial.puzzle)!;
 	const info = gameInfo(initial.kind);
+	/** Colors with blocks for two stacks */
+	const twice = [...new Set(puzzle.stacks.join(''))].filter((ch) => puzzle.stacks.join('').split(ch).length - 1 > puzzle.capacity).length;
 
 	let progress = $state.raw<StacksProgress>(parseProgress(initial.progress, puzzle)!);
 	/** The progress text last saved or loaded: anything else in the data came from elsewhere */
@@ -147,7 +149,7 @@
 <PlayLayout>
 	{#snippet top()}
 		<PageBar backLabel="Back to the menu" onback={onexit}>
-			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{plural(colorsOf(puzzle.stacks).length, 'color')} · {levelText(game.level)}</span>{/snippet}
+			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{plural(colorsOf(puzzle.stacks).length, 'color')}{twice ? `, ${twice === colorsOf(puzzle.stacks).length ? 'all' : twice} twice` : ''} · {levelText(game.level)}</span>{/snippet}
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
@@ -155,7 +157,17 @@
 	{/snippet}
 	{#snippet controls()}
 		{#if finished}
-			<SolvedPanel points={pointsOf(game)} detail={`${plural(progress.moves, 'move')}${progress.moves <= puzzle.fewest ? ': the fewest possible!' : ` (the fewest possible: ${puzzle.fewest})`}`} {starting} {onagain} {onexit} {onnew} />
+			<SolvedPanel points={pointsOf(game)} detail={`${plural(progress.moves, 'move')}${
+					puzzle.exact
+						? progress.moves <= puzzle.fewest
+							? ': the fewest possible!'
+							: ` (the fewest possible: ${puzzle.fewest})`
+						: progress.moves < puzzle.fewest
+							? `: shorter than the best way found (${puzzle.fewest})!`
+							: progress.moves === puzzle.fewest
+								? ': as short as the best way found!'
+								: ` (the best way found: ${puzzle.fewest})`
+				}`} {starting} {onagain} {onexit} {onnew} />
 		{:else}
 			{#if hint}
 				<HintPanel {hint} {stage} onmore={() => (stage = (stage + 1) as 2 | 3)} onapply={() => hint && play(applyHint(puzzle, progress, hint))} onclose={() => (hint = null)} />
