@@ -1,8 +1,8 @@
 /**
- * Making Forks runs: row after row of gates and enemy groups. Gates' numbers come from a small range
- * per level that widens along the run (low levels stay at a glance: +3 or +7?); enemy groups are a
- * share of the swarm the best play has by then, so they stay a threat. The final group is a share of
- * the best possible swarm at the end: the higher the level, the closer to the best play it takes.
+ * Making Forks runs: row after row of gates. Their numbers come from a small range per level that
+ * widens along the run (low levels stay at a glance: +3 or +7?); from 3 points on − gates grow with
+ * the blob the best play has by then, so they stay a threat. The goal is a share of the best possible
+ * size at the end: the higher the level, the closer to the best play it takes.
  */
 import type { Level } from '../levels';
 import type { Random } from '../random';
@@ -19,23 +19,25 @@ interface LevelSpec {
 	readonly mul: number;
 	/** The largest number on a + gate at the start, and at the end of the run (− gates: half) */
 	readonly add: readonly [start: number, end: number];
-	/** The final group as a share of the best swarm possible at the end */
-	readonly final: number;
+	/** The goal as a share of the best size possible at the end */
+	readonly goal: number;
+	/** − gates grow with the blob */
+	readonly scaled: boolean;
 }
 
 const LEVELS: readonly LevelSpec[] = [
-	{ lanes: 2, rows: 20, pace: 1700, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], final: 0.6 },
-	{ lanes: 2, rows: 22, pace: 1550, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], final: 0.65 },
-	{ lanes: 3, rows: 24, pace: 1450, cells: { add: 3, sub: 2, mul: 1, enemy: 2 }, mul: 2, add: [10, 24], final: 0.7 },
-	{ lanes: 3, rows: 26, pace: 1300, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 2 }, mul: 2, add: [12, 30], final: 0.75 },
-	{ lanes: 4, rows: 30, pace: 1150, cells: { add: 3, sub: 2, mul: 1, div: 1, enemy: 3, none: 1 }, mul: 3, add: [15, 40], final: 0.8 },
+	{ lanes: 2, rows: 20, pace: 1700, cells: { add: 3, sub: 2 }, mul: 1, add: [6, 12], goal: 0.6, scaled: false },
+	{ lanes: 2, rows: 22, pace: 1550, cells: { add: 3, sub: 2, mul: 1 }, mul: 2, add: [8, 16], goal: 0.65, scaled: false },
+	{ lanes: 3, rows: 24, pace: 1450, cells: { add: 3, sub: 3, mul: 1 }, mul: 2, add: [10, 24], goal: 0.7, scaled: true },
+	{ lanes: 3, rows: 26, pace: 1300, cells: { add: 3, sub: 3, mul: 1, div: 1 }, mul: 2, add: [12, 30], goal: 0.75, scaled: true },
+	{ lanes: 4, rows: 30, pace: 1150, cells: { add: 3, sub: 3, mul: 1, div: 1, none: 1 }, mul: 3, add: [15, 40], goal: 0.8, scaled: true },
 ];
 
 export const FORKS_LEVELS: readonly Level[] = LEVELS.map((_, i) => i + 1);
 
 const START = 5;
 
-/** A random cell of the level's kinds for row `row`, enemy groups fitting a swarm of about `size` */
+/** A random cell of the level's kinds for row `row`, for a blob of about `size` */
 function randomCell(spec: LevelSpec, row: number, size: number, random: Random): Cell {
 	// (no more multiplying once big: the numbers would get out of hand)
 	const kinds = (Object.entries(spec.cells) as [Cell['kind'], number][]).filter(([kind]) => kind !== 'mul' || size < 150);
@@ -47,15 +49,13 @@ function randomCell(spec: LevelSpec, row: number, size: number, random: Random):
 		case 'add':
 			return { kind, n: upTo(add) };
 		case 'sub':
-			return { kind, n: upTo(add / 2) };
+			return { kind, n: upTo(spec.scaled ? Math.max(add / 2, size * 0.35) : add / 2) };
 		case 'mul':
 			return { kind, n: 2 + random.int(spec.mul - 1) };
 		case 'div':
 			return { kind, n: 2 };
-		case 'enemy':
-			return { kind, n: Math.max(1, Math.round(size * (0.2 + random.next() * 0.5))) };
-		case 'none':
-			return { kind };
+		default:
+			return { kind: 'none' };
 	}
 }
 
@@ -70,7 +70,7 @@ export function generateForks(level: Level, random: Random): ForksPuzzle {
 	}
 }
 
-/** A run, or null if even the best play ends with too small a swarm to have a final group worth beating */
+/** A run, or null if even the best play ends too small for a goal worth reaching */
 function makeRun(spec: LevelSpec, random: Random): ForksPuzzle | null {
 	const rows: Cell[][] = [];
 	// (about the swarm good play has by each row: the best of the row from the one before)
@@ -83,11 +83,12 @@ function makeRun(spec: LevelSpec, random: Random): ForksPuzzle | null {
 		rows.push(row);
 		size = Math.max(...row.map((c) => pass(size, c)));
 	}
-	const puzzle = { lanes: spec.lanes, step: 0 as const, start: START, pace: spec.pace, rows, final: 1 };
+	const puzzle = { lanes: spec.lanes, step: 0 as const, start: START, pace: spec.pace, rows, goal: 1 };
 	const best = bestFrom(puzzle, 0, START).size;
-	// (never won without steering: the final group outnumbers every run that keeps to one lane)
+	// (never won without steering: the goal is beyond every run that keeps to one lane)
 	const straight = Math.max(...Array.from({ length: spec.lanes }, (_, l) => sizesAlong(puzzle, rows.map(() => l)).at(-1)!));
-	const final = Math.max(straight, Math.round(best * spec.final));
-	if (best < 2 * START || final >= best) return null;
-	return { ...puzzle, final };
+	const goal = Math.max(straight + 1, Math.round(best * spec.goal));
+	// (and not much harder than the level means: a run where one lane nearly does it is made again)
+	if (best < 2 * START || goal > best * (spec.goal + 0.08)) return null;
+	return { ...puzzle, goal };
 }

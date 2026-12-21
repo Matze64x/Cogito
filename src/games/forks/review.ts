@@ -18,11 +18,11 @@ export interface Decision {
 }
 
 export interface Review {
-	/** The swarm at the end (0 if lost on the way) */
+	/** The blob's size at the end */
 	readonly end: number;
 	/** The largest swarm the best play reaches */
 	readonly best: number;
-	readonly final: number;
+	readonly goal: number;
 	/** The costliest decisions, the worst first (at most `count`) */
 	readonly decisions: readonly Decision[];
 }
@@ -32,7 +32,6 @@ export function review(p: ForksPuzzle, path: readonly number[], count = 3): Revi
 	const decisions: Decision[] = [];
 	path.forEach((lane, i) => {
 		const before = i ? sizes[i - 1]! : p.start;
-		if (before <= 0) return;
 		const ideal = bestFrom(p, i, before);
 		const now = bestFrom(p, i + 1, sizes[i]!).size;
 		const cost = ideal.size - now;
@@ -41,5 +40,5 @@ export function review(p: ForksPuzzle, path: readonly number[], count = 3): Revi
 		decisions.push({ row: i, took: cellLabel(p.rows[i]![lane]!) || 'nothing', better: cellLabel(better) || 'nothing', before, after: sizes[i]!, betterAfter: pass(before, better), cost });
 	});
 	decisions.sort((a, b) => b.cost - a.cost || a.row - b.row);
-	return { end: path.length === p.rows.length ? (sizes.at(-1) ?? p.start) : 0, best: bestFrom(p, 0, p.start).size, final: p.final, decisions: decisions.slice(0, count) };
+	return { end: sizes.at(-1) ?? p.start, best: bestFrom(p, 0, p.start).size, goal: p.goal, decisions: decisions.slice(0, count) };
 }

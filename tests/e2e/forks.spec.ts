@@ -48,7 +48,7 @@ test('Forks: lose a run, see the review, try again and win along the best way', 
 		return lane;
 	});
 	await play(page, p, worst);
-	await expect(page.getByRole('heading', { name: /^(Not enough|Swarm lost)$/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Goal missed' })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Review' })).toContainText('Row ');
 
 	await play(page, p, bestFrom(p, 0, p.start).path);
@@ -70,7 +70,7 @@ test('Forks: a run pauses and goes on', async ({ page }) => {
 	await page.clock.pauseAt(new Date('2026-12-21T11:00:00'));
 	await page.getByRole('button', { name: 'Start' }).click();
 	await page.clock.runFor(2 * p.pace + 100);
-	const swarm = board(page).getByRole('img', { name: /^Your swarm: / });
+	const swarm = board(page).getByRole('img', { name: /^Your blob: / });
 	await page.getByRole('button', { name: 'Pause' }).click();
 	const before = await swarm.getAttribute('aria-label');
 	await page.clock.runFor(5 * p.pace);

@@ -18,7 +18,7 @@ function bestByTrying(p: ForksPuzzle): number {
 }
 
 describe('Forks', () => {
-	it('gates and groups change the swarm; it never goes below 0 or above the cap', () => {
+	it('gates change the blob; it never goes below 0 or above the cap (a group of old runs takes away)', () => {
 		expect(pass(5, { kind: 'add', n: 3 })).toBe(8);
 		expect(pass(5, { kind: 'mul', n: 3 })).toBe(15);
 		expect(pass(5, { kind: 'sub', n: 9 })).toBe(0);
@@ -53,7 +53,7 @@ describe('Forks', () => {
 			expect(parsePuzzle(serializePuzzle(p))).toEqual(p);
 			const best = bestFrom(p, 0, p.start);
 			expect(wins(p, best.path)).toBe(true);
-			expect(p.final).toBeGreaterThan(best.size / 3);
+			expect(p.goal).toBeGreaterThan(best.size / 3);
 			// (keeping to one lane never wins)
 			for (let l = 0; l < p.lanes; l++) expect(wins(p, p.rows.map(() => l))).toBe(false);
 		}
@@ -73,7 +73,7 @@ describe('Forks', () => {
 	it('reviews a run: the costliest decisions, with the better choice', () => {
 		const p = parsePuzzle('2/0/5/2000/+1,+4;x2,+1/10')!;
 		const r = review(p, [0, 1]);
-		expect(r).toMatchObject({ end: 7, best: 18, final: 10 });
+		expect(r).toMatchObject({ end: 7, best: 18, goal: 10 });
 		expect(r.decisions[0]).toMatchObject({ row: 0, took: '+1', better: '+4', before: 5, after: 6, betterAfter: 9 });
 		expect(review(p, [1, 0]).decisions).toEqual([]);
 	});
@@ -86,5 +86,16 @@ describe('Forks runs of the first prototype', () => {
 		expect(p.step).toBe(1);
 		expect(wins(p, [0, 2])).toBe(true);
 		expect(bestFrom(p, 0, p.start)).toEqual({ size: 28, path: [0, 2] });
+	});
+});
+
+describe('Forks runs with enemy groups and a final group (first prototype)', () => {
+	it('still read: a group takes away, and a size that beat the final group reaches the goal', () => {
+		const p = parsePuzzle('2/0/5/1700/+4,e3;x2,-1/17')!;
+		expect(p.rows[0]![1]).toEqual({ kind: 'enemy', n: 3 });
+		expect(sizesAlong(p, [1, 0])).toEqual([2, 4]);
+		// (beat 17 with 18 then; reaches it now)
+		expect(wins(p, [0, 0])).toBe(true);
+		expect(serializePuzzle(p)).toBe('2/0/5/1700/+4,e3;x2,-1/17');
 	});
 });

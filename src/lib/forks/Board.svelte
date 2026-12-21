@@ -1,8 +1,9 @@
 <!--
 	The Forks road as one SVG: the lanes, the rows coming down toward the swarm (each `pace` apart in
-	time, drawn `GAP` apart), the final group behind the last row, and the swarm at the bottom with its
-	size. Drawn from `elapsed` (the run's time in ms); a tap or click on a lane steers there (acted on at
-	the touch). The swarm slides to a new lane in a blink (the lane counts at once); the cell it hits
+	time, drawn `GAP` apart), the goal line behind the last row, and the blob at the bottom with its
+	size (user 2026-12-21: one blob, growing with its size, never wider than its lane's gates: it only
+	ever touches the gate it takes). Drawn from `elapsed` (the run's time in ms); a tap or click on a lane steers there (acted on at
+	the touch). The blob slides to a new lane in a blink (the lane counts at once); the cell it hits
 	pops where it met the swarm, the others in its row move on past the bottom.
 -->
 <script lang="ts">
@@ -25,7 +26,7 @@
 		elapsed: number;
 		/** The time until the first row arrives (ms) */
 		lead: number;
-		/** The swarm's lane */
+		/** The blob's lane */
 		lane: number;
 		size: number;
 		/** The lane taken at each row passed */
@@ -41,7 +42,7 @@
 	const SWARM_Y = 480;
 	const laneWidth = $derived(WIDTH / puzzle.lanes);
 
-	/** Where row `i` is drawn (the final group is row `rows.length`) */
+	/** Where row `i` is drawn (the goal line is row `rows.length`) */
 	const rowY = (i: number) => SWARM_Y - ((lead + i * puzzle.pace - elapsed) / puzzle.pace) * GAP;
 
 	const COLOR: Record<Cell['kind'], string> = {
@@ -49,7 +50,7 @@
 		mul: paletteColor(1),
 		sub: paletteColor(4),
 		div: paletteColor(7),
-		enemy: paletteColor(0),
+		enemy: paletteColor(4),
 		none: 'transparent',
 	};
 
@@ -65,13 +66,8 @@
 	const hits = $derived(path.flatMap((l, i) => (i >= passed - 2 ? [{ i, l, cell: puzzle.rows[i]![l]! }] : [])));
 	const finalY = $derived(rowY(puzzle.rows.length));
 
-	/** Dots of the swarm: more for a bigger one, up to a cluster */
-	const dots = $derived(Math.max(1, Math.min(24, Math.round(Math.sqrt(size) * 2))));
-	const DOT_SPOTS = Array.from({ length: 24 }, (_, k) => {
-		const r = 9 * Math.sqrt(k + 0.5);
-		const a = k * 2.39996;
-		return { dx: Math.cos(a) * r, dy: Math.sin(a) * r * 0.7 };
-	});
+	/** The blob's radius: grows with its area ~ size, at most to its lane's gates' edges */
+	const radius = $derived(Math.min(laneWidth / 2 - 14, 16 + 2.6 * Math.sqrt(size)));
 
 	let svg: SVGSVGElement;
 
@@ -109,16 +105,16 @@
 		<g class="row" role="listitem" aria-label={`Row ${i + 1}: ${row.map((c) => cellLabel(c) || 'nothing').join(', ')}`}>
 			{#each row as cell, l (l)}
 				{#if cell.kind !== 'none' && !(i < passed && path[i] === l)}
-					<rect class="cell" class:enemy={cell.kind === 'enemy'} x={l * laneWidth + 10} {y} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} transform="translate(0 -28)" />
+					<rect class="cell" x={l * laneWidth + 10} {y} width={laneWidth - 20} height="56" rx="12" style={`fill: ${COLOR[cell.kind]}`} transform="translate(0 -28)" />
 					<text class="label" x={l * laneWidth + laneWidth / 2} {y}>{cellLabel(cell)}</text>
 				{/if}
 			{/each}
 		</g>
 	{/each}
-	{#if finalY > -80 && passed >= puzzle.rows.length - 3}
-		<g class="final" role="listitem" aria-label={`Final group: ${puzzle.final}`}>
-			<rect x="10" y={finalY - 34} width={WIDTH - 20} height="68" rx="14" />
-			<text class="label" x={WIDTH / 2} y={finalY}>{puzzle.final}</text>
+	{#if finalY > -40 && finalY < HEIGHT + 40}
+		<g class="goal" role="listitem" aria-label={`Goal: ${puzzle.goal}`}>
+			<line x1="0" y1={finalY} x2={WIDTH} y2={finalY} />
+			<text x={WIDTH / 2} y={finalY - 18}>Goal {puzzle.goal}</text>
 		</g>
 	{/if}
 	{#each hits as { i, l, cell } (i)}
@@ -129,11 +125,9 @@
 			</g>
 		{/if}
 	{/each}
-	<g class="swarm" style={`transform: translate(${(lane + 0.5) * laneWidth}px, ${SWARM_Y}px)`} aria-label={`Your swarm: ${size}`} role="img">
-		{#each DOT_SPOTS.slice(0, dots) as d, k (k)}
-			<circle cx={d.dx} cy={d.dy} r="7" />
-		{/each}
-		<text class="size" y="52">{size}</text>
+	<g class="blob" style={`transform: translate(${(lane + 0.5) * laneWidth}px, ${SWARM_Y}px)`} aria-label={`Your blob: ${size}`} role="img">
+		<circle r={radius} />
+		<text class="size" style={`font-size: ${Math.round(Math.min(30, radius * 0.85))}px`}>{size}</text>
 	</g>
 </svg>
 
@@ -175,11 +169,23 @@
 		stroke-width: 3px;
 		pointer-events: none;
 	}
-	.final rect {
-		fill: var(--palette-0);
+	.goal line {
+		stroke: var(--accent);
+		stroke-width: 5;
+		stroke-dasharray: 16 10;
 	}
-	.swarm {
+	.goal text {
+		fill: var(--accent);
+		font-size: 26px;
+		font-weight: 700;
+		text-anchor: middle;
+	}
+	.blob {
 		transition: transform 70ms ease-out;
+	}
+	.blob circle {
+		fill: var(--accent);
+		transition: r 120ms ease-out;
 	}
 	/* (once, then gone: nothing keeps running) */
 	.pop {
@@ -197,18 +203,16 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.swarm {
+		.blob,
+		.blob circle {
 			transition: none;
 		}
 		.pop {
 			animation-duration: 1ms;
 		}
 	}
-	.swarm circle {
-		fill: var(--accent);
-	}
 	.size {
-		fill: var(--text);
+		fill: var(--accent-text);
 		font-size: 30px;
 		font-weight: 700;
 		text-anchor: middle;

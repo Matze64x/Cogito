@@ -56,7 +56,7 @@
 	let elapsed = $state(0);
 	let path = $state.raw<number[]>([]);
 	let size = $state(puzzle.start);
-	/** The lane the swarm is in (a tap moves it there at once) */
+	/** The lane the blob is in (a tap moves it there at once) */
 	let lane = $state(startLane(puzzle));
 
 	let frame = 0;
@@ -92,7 +92,6 @@
 			const row = puzzle.rows[path.length]!;
 			size = pass(size, row[lane]!);
 			path = [...path, lane];
-			if (size <= 0) return end();
 		}
 		if (path.length === puzzle.rows.length && elapsed >= lead + puzzle.rows.length * puzzle.pace) return end();
 		frame = requestAnimationFrame(tick);
@@ -135,12 +134,17 @@
 		</PageBar>
 	{/snippet}
 	{#snippet board()}
-		<Board {puzzle} {elapsed} {lead} {lane} {size} {path} active={phase === 'running'} {onsteer} />
+		{#if result && (phase === 'over' || finished)}
+			<!-- (once a run is over, the review takes the road's place: there's room for it) -->
+			{@render decisions()}
+		{:else}
+			<Board {puzzle} {elapsed} {lead} {lane} {size} {path} active={phase === 'running'} {onsteer} />
+		{/if}
 	{/snippet}
 	{#snippet controls()}
 		{#if phase === 'running'}
 			<div class="status">
-				<span>Final group: <strong>{puzzle.final}</strong></span>
+				<span>Goal: <strong>{puzzle.goal}</strong></span>
 				<button onclick={pause}>Pause</button>
 			</div>
 		{:else if phase === 'paused'}
@@ -151,24 +155,19 @@
 		{:else if finished && phase !== 'over' && !result}
 			<SolvedPanel points={pointsOf(game)} {starting} {onagain} {onexit} {onnew} />
 		{:else if result && finished}
-			<SolvedPanel points={pointsOf(game)} detail={`Your swarm: ${result.end}, the final group ${result.final}; the best play gets to ${result.best}.`} {starting} {onagain} {onexit} {onnew} />
-			{@render decisions()}
+			<SolvedPanel points={pointsOf(game)} detail={`You reached ${result.end} (goal ${result.goal}); the best play gets to ${result.best}.`} {starting} {onagain} {onexit} {onnew} />
 		{:else if result && phase === 'over'}
 			<section class="lost" aria-live="polite">
-				<h3>{result.end > 0 ? 'Not enough' : 'Swarm lost'}</h3>
-				<p class="muted">
-					{result.end > 0 ? `Your swarm: ${result.end}, the final group ${result.final}.` : 'Nothing was left of your swarm.'}
-					The best play gets to {result.best}.
-				</p>
+				<h3>Goal missed</h3>
+				<p class="muted">You reached {result.end}, the goal was {result.goal}. The best play gets to {result.best}.</p>
 				<div class="buttons">
 					<button onclick={onexit}>Menu</button>
 					<button class="primary" onclick={start}>Try again</button>
 				</div>
 			</section>
-			{@render decisions()}
 		{:else}
 			<div class="ready">
-				<p class="muted">Tap a lane to steer. Arrive with more than the final group ({puzzle.final}).</p>
+				<p class="muted">Tap a lane to steer. Reach {puzzle.goal} by the end.</p>
 				<button class="primary" onclick={start}>{progress.runs ? 'Try again' : 'Start'}</button>
 			</div>
 		{/if}
@@ -176,18 +175,22 @@
 </PlayLayout>
 
 {#snippet decisions()}
-	{#if result?.decisions.length}
-		<section class="review scroll" aria-label="Review">
-			<h4>Costliest decisions</h4>
-			<ul>
+	<section class="review" aria-label="Review">
+		<h3>Costliest decisions</h3>
+		{#if result?.decisions.length}
+			<ol>
 				{#each result.decisions as d (d.row)}
-					<li>Row {d.row + 1}: with {d.before} you took {d.took} ({d.after}); {d.better} gave {d.betterAfter}.</li>
+					<li>
+						<span class="muted">Row {d.row + 1}, at {d.before}:</span>
+						you took <strong>{d.took}</strong> → {d.after}; <strong>{d.better}</strong> → {d.betterAfter}
+						<span class="muted">(−{d.cost} at the end, played best from there)</span>
+					</li>
 				{/each}
-			</ul>
-		</section>
-	{:else if result}
-		<p class="muted review">Every decision was the best one.</p>
-	{/if}
+			</ol>
+		{:else}
+			<p class="muted">None: every decision was the best one.</p>
+		{/if}
+	</section>
 {/snippet}
 
 <style>
@@ -221,13 +224,22 @@
 		justify-content: flex-end;
 	}
 	.review {
-		font-size: 0.9rem;
+		width: 100%;
+		height: 100%;
+		overflow-y: auto;
+		padding: 0.5rem 0.25rem;
 	}
-	.review h4 {
-		margin: 0.5rem 0 0.25rem;
+	.review h3 {
+		margin: 0 0 0.5rem;
 	}
-	.review ul {
+	.review ol {
 		margin: 0;
-		padding-left: 1.2rem;
+		padding-left: 1.4rem;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.review p {
+		margin: 0.75rem 0 0;
+		font-size: 0.9rem;
 	}
 </style>

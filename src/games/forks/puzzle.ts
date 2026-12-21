@@ -1,16 +1,17 @@
 /**
- * Forks (user 2026-12-21: a game of quick decisions under pressure): a swarm runs up a road of a few
- * lanes; rows of gates and enemy groups come toward it, and whatever lies in its lane when a row
- * arrives applies (+n, −n, ×n, ÷n, or an enemy group that costs as many as it has). At the end waits
- * a final group the swarm must outnumber. The player only switches lanes, against the clock.
+ * Forks (user 2026-12-21: a game of quick decisions under pressure): a blob runs up a road of a few
+ * lanes; rows of gates come toward it, and the gate in its lane when a row arrives applies to its
+ * size (+n, −n, ×n, ÷n). At the end its size must reach the goal. The player only switches lanes,
+ * against the clock. (The first prototype also had enemy groups, `en`, and a final group to
+ * outnumber: user 2026-12-21, removed; such runs are still read, a group counting as a − gate.)
  *
  * The swarm starts in lane `startLane` and jumps to any lane tapped. (`step` 1 made it change lanes
  * slowly, one lane per row, on the first prototype's harder levels: user 2026-12-21, that felt
  * annoying; still read, no longer applied, so those runs can be won any way.)
  *
- * Text form: `<lanes>/<step>/<start>/<pace>/<rows>/<final>`: the swarm's size at the start, the
+ * Text form: `<lanes>/<step>/<start>/<pace>/<rows>/<goal>`: the blob's size at the start, the
  * milliseconds from one row to the next, the rows (`;`-separated, first one first) of one cell per
- * lane (`,`-separated): `+n`, `-n`, `xn`, `dn` (÷), `en` (an enemy group) or `.` (nothing).
+ * lane (`,`-separated): `+n`, `-n`, `xn`, `dn` (÷), `en` (a group: as `-n`) or `.` (nothing).
  */
 
 export type Cell =
@@ -25,8 +26,8 @@ export interface ForksPuzzle {
 	/** Milliseconds between rows */
 	readonly pace: number;
 	readonly rows: readonly (readonly Cell[])[];
-	/** The final group, to be outnumbered */
-	readonly final: number;
+	/** The size to reach at the end (it was a final group to outnumber, by one more: a size that beat it still reaches it) */
+	readonly goal: number;
 }
 
 /** The largest swarm (beyond it, gates add nothing) */
@@ -49,7 +50,7 @@ export function pass(size: number, cell: Cell): number {
 	}
 }
 
-/** "+5", "×2", "−3", "÷2", "5" (an enemy group), "" */
+/** "+5", "×2", "−3", "÷2", "" (a group shows as what it does: "−5") */
 export function cellLabel(cell: Cell): string {
 	switch (cell.kind) {
 		case 'add':
@@ -57,11 +58,10 @@ export function cellLabel(cell: Cell): string {
 		case 'mul':
 			return `×${cell.n}`;
 		case 'sub':
+		case 'enemy':
 			return `−${cell.n}`;
 		case 'div':
 			return `÷${cell.n}`;
-		case 'enemy':
-			return String(cell.n);
 		case 'none':
 			return '';
 	}
@@ -84,7 +84,7 @@ function parseCell(text: string): Cell | null {
 }
 
 export function serializePuzzle(p: ForksPuzzle): string {
-	return `${p.lanes}/${p.step}/${p.start}/${p.pace}/${p.rows.map((r) => r.map(serializeCell).join(',')).join(';')}/${p.final}`;
+	return `${p.lanes}/${p.step}/${p.start}/${p.pace}/${p.rows.map((r) => r.map(serializeCell).join(',')).join(';')}/${p.goal}`;
 }
 
 export function parsePuzzle(text: string): ForksPuzzle | null {
@@ -98,15 +98,15 @@ export function parsePuzzle(text: string): ForksPuzzle | null {
 		rows.push(cells as Cell[]);
 	}
 	if (rows.length > 99) return null;
-	return { lanes, step: Number(match[2]) as 0 | 1, start: Number(match[3]), pace: Number(match[4]), rows, final: Number(match[6]) };
+	return { lanes, step: Number(match[2]) as 0 | 1, start: Number(match[3]), pace: Number(match[4]), rows, goal: Number(match[6]) };
 }
 
-/** The swarm's size after each row along a path (a lane per row; shorter: so far), 0 once gone */
+/** The blob's size after each row along a path (a lane per row; shorter: so far) */
 export function sizesAlong(p: ForksPuzzle, path: readonly number[]): number[] {
 	const sizes: number[] = [];
 	let size = p.start;
 	path.forEach((lane, i) => {
-		size = size > 0 ? pass(size, p.rows[i]![lane]!) : 0;
+		size = pass(size, p.rows[i]![lane]!);
 		sizes.push(size);
 	});
 	return sizes;
@@ -115,11 +115,11 @@ export function sizesAlong(p: ForksPuzzle, path: readonly number[]): number[] {
 /** The lane the swarm starts in (the middle, or left of it) */
 export const startLane = (p: Pick<ForksPuzzle, 'lanes'>) => Math.floor((p.lanes - 1) / 2);
 
-/** A whole path wins: the swarm survives every row and outnumbers the final group */
+/** A whole path wins: the blob reaches the goal */
 export function wins(p: ForksPuzzle, path: readonly number[]): boolean {
 	if (path.length !== p.rows.length || path.some((lane) => lane < 0 || lane >= p.lanes)) return false;
 	const end = sizesAlong(p, path).at(-1) ?? p.start;
-	return end > p.final;
+	return end >= p.goal;
 }
 
 /**
@@ -135,7 +135,7 @@ export function bestFrom(p: ForksPuzzle, from: number, size: number): { size: nu
 		p.rows[i]!.forEach((cell, l) => {
 			if (pass(s, cell) > pass(s, p.rows[i]![lane]!)) lane = l;
 		});
-		s = s > 0 ? pass(s, p.rows[i]![lane]!) : 0;
+		s = pass(s, p.rows[i]![lane]!);
 		path.push(lane);
 	}
 	return { size: s, path };
