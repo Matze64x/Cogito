@@ -1,7 +1,7 @@
 /**
  * Forks (user 2026-12-21: a game of quick decisions under pressure): a blob runs up a road of a few
  * lanes; rows of gates come toward it, and the gate in its lane when a row arrives applies to its
- * size (+n, −n, ×n, ÷n). At the end its size must reach the goal. The player only switches lanes,
+ * size (+n, −n, ×n, /n). At the end its size must reach the goal. The player only switches lanes,
  * against the clock. (The first prototype also had enemy groups, `en`, and a final group to
  * outnumber: user 2026-12-21, removed; such runs are still read, a group counting as a − gate.)
  *
@@ -11,7 +11,7 @@
  *
  * Text form: `<lanes>/<step>/<start>/<pace>/<rows>/<goal>`: the blob's size at the start, the
  * milliseconds from one row to the next, the rows (`;`-separated, first one first) of one cell per
- * lane (`,`-separated): `+n`, `-n`, `xn`, `dn` (÷), `en` (a group: as `-n`) or `.` (nothing).
+ * lane (`,`-separated): `+n`, `-n`, `xn`, `dn` (divide), `en` (a group: as `-n`) or `.` (nothing).
  * Optionally a last part `/s<seed>` or `/r<seed>`: the gates' colors lie (see `ColorLies`; without
  * it, as in runs made before 2026-12-21, they're honest).
  */
@@ -47,7 +47,7 @@ export interface ColorLies {
 const COLOR_KINDS = ['add', 'sub', 'mul', 'div'] as const;
 type ColorKind = (typeof COLOR_KINDS)[number];
 
-/** The honest color of each kind of gate, as a palette index: + green, − red, × blue, ÷ purple */
+/** The honest color of each kind of gate, as a palette index: + green, − red, × blue, / purple */
 export const GATE_COLORS: Readonly<Record<ColorKind, number>> = { add: 2, sub: 0, mul: 1, div: 7 };
 
 /** A number from the seed and two more (the same every time) */
@@ -97,7 +97,7 @@ export function pass(size: number, cell: Cell): number {
 	}
 }
 
-/** "+5", "×2", "−3", "÷2", "" (a group shows as what it does: "−5") */
+/** "+5", "×2", "−3", "/2", "" (a group shows as what it does: "−5") */
 export function cellLabel(cell: Cell): string {
 	switch (cell.kind) {
 		case 'add':
@@ -108,7 +108,7 @@ export function cellLabel(cell: Cell): string {
 		case 'enemy':
 			return `−${cell.n}`;
 		case 'div':
-			return `÷${cell.n}`;
+			return `/${cell.n}`;
 		case 'none':
 			return '';
 	}
