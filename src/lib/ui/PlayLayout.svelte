@@ -5,6 +5,9 @@
 	there's room. A swipe on the board can't scroll the page and nothing jumps.
 	Below a minimum height (a phone held sideways) the page scrolls after all.
 
+	`fill`: the board takes all the room the controls leave, whatever its shape (Forks' road: user
+	2026-12-21, the square left much of a phone's screen empty); the board then fills its box itself.
+
 	In the controls, a panel with class `scroll` (and the hint panel, `.hint`) scrolls inside itself
 	when there's too little room; everything else keeps its size. `.tools` is the row of tool icons.
 -->
@@ -12,7 +15,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { startClock } from '../play';
 
-	let { top, board, controls }: { top: Snippet; board: Snippet; controls: Snippet } = $props();
+	let { top, board, controls, fill = false }: { top: Snippet; board: Snippet; controls: Snippet; fill?: boolean } = $props();
 
 	// (the time until a game's first move counts as played: see play.ts)
 	onMount(startClock);
@@ -21,7 +24,7 @@
 <div class="screen">
 	<div class="top">{@render top()}</div>
 	<div class="play">
-		<div class="board-area">{@render board()}</div>
+		<div class="board-area" class:fill>{@render board()}</div>
 		<div class="controls">{@render controls()}</div>
 	</div>
 </div>
@@ -70,6 +73,12 @@
 		container-type: size;
 		display: grid;
 		place-items: start center;
+	}
+	.board-area.fill {
+		flex: 1 1 auto;
+		aspect-ratio: auto;
+		min-height: 0;
+		display: block;
 	}
 	.board-area > :global(svg) {
 		width: min(100cqw, 100cqh);

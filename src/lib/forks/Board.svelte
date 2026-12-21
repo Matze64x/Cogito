@@ -1,8 +1,9 @@
 <!--
 	The Forks road as one SVG: the lanes, the rows coming down toward the swarm (each `pace` apart in
 	time, drawn `GAP` apart), the goal line behind the last row, and the blob at the bottom with its
-	size (user 2026-12-21: one blob, growing with its size, never wider than its lane's gates: it only
-	ever touches the gate it takes). Drawn from `elapsed` (the run's time in ms); a tap or click on a lane steers there (acted on at
+	size (user 2026-12-21: one blob of one size, narrower than its lane's gates: it only ever touches the
+	gate it takes). The road fills the box it's given; taller, the rows are drawn further apart, so
+	about as many are in view ahead. Drawn from `elapsed` (the run's time in ms); a tap or click on a lane steers there (acted on at
 	the touch). The blob slides to a new lane in a blink (the lane counts at once); the cell it hits
 	pops where it met the swarm, the others in its row move on past the bottom.
 -->
@@ -37,9 +38,15 @@
 	} = $props();
 
 	const WIDTH = 480;
-	const HEIGHT = 560;
-	const GAP = 130;
-	const SWARM_Y = 480;
+	/** The box the road fills (as tall as there's room for, within limits) */
+	let boxWidth = $state(0);
+	let boxHeight = $state(0);
+	const HEIGHT = $derived(boxWidth > 0 ? Math.round(Math.min(1100, Math.max(560, (WIDTH * boxHeight) / boxWidth))) : 560);
+	const SWARM_Y = $derived(HEIGHT - 80);
+	/** Rows are drawn this far apart: always about as many rows in view ahead, whatever the height */
+	const GAP = $derived(SWARM_Y / 3.7);
+	/** The blob: one size (user 2026-12-21: growing made it too big and added nothing) */
+	const RADIUS = 34;
 	const laneWidth = $derived(WIDTH / puzzle.lanes);
 
 	/** Where row `i` is drawn (the goal line is row `rows.length`) */
@@ -59,8 +66,6 @@
 	const hits = $derived(path.flatMap((l, i) => (i >= passed - 2 ? [{ i, l, cell: puzzle.rows[i]![l]! }] : [])));
 	const finalY = $derived(rowY(puzzle.rows.length));
 
-	/** The blob's radius: grows with its area ~ size, at most to its lane's gates' edges */
-	const radius = $derived(Math.min(laneWidth / 2 - 14, 16 + 2.6 * Math.sqrt(size)));
 
 	let svg: SVGSVGElement;
 
@@ -75,13 +80,14 @@
 </script>
 
 <!-- (a touch app: no keyboard input on the board, by the user's choice) -->
+<div class="box" bind:clientWidth={boxWidth} bind:clientHeight={boxHeight}>
 <svg
 	class="board forks"
 	bind:this={svg}
 	{@attach stopTouchDefaults}
 	viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 	preserveAspectRatio="xMidYMin meet"
-	style="width: 100cqw; height: 100cqh"
+	style="width: 100%; height: 100%"
 	role="group"
 	tabindex="-1"
 	aria-label="Forks road"
@@ -119,12 +125,17 @@
 		{/if}
 	{/each}
 	<g class="blob" style={`transform: translate(${(lane + 0.5) * laneWidth}px, ${SWARM_Y}px)`} aria-label={`Your blob: ${size}`} role="img">
-		<circle r={radius} />
-		<text class="size" style={`font-size: ${Math.round(Math.min(30, radius * 0.85))}px`}>{size}</text>
+		<circle r={RADIUS} />
+		<text class="size" style={`font-size: ${size >= 1000 ? 20 : size >= 100 ? 25 : 30}px`}>{size}</text>
 	</g>
 </svg>
+</div>
 
 <style>
+	.box {
+		width: 100%;
+		height: 100%;
+	}
 	.board {
 		display: block;
 		touch-action: none;

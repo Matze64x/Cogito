@@ -127,7 +127,7 @@
 	const result = $derived(phase === 'over' || (phase === 'ready' && progress.path.length) ? review(puzzle, progress.path) : null);
 </script>
 
-<PlayLayout>
+<PlayLayout fill>
 	{#snippet top()}
 		<PageBar backLabel="Back to the menu" onback={onexit}>
 			{#snippet title()}<strong>{info.name}</strong> <span class="muted">{plural(puzzle.lanes, 'lane')} · {levelText(game.level)}</span>{/snippet}
