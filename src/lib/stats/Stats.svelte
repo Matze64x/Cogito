@@ -1,6 +1,6 @@
 <!--
 	Statistics: how much one has trained. Points (by difficulty, `GameInfo.points`) today, this week
-	and in total, the streak of days with points, points per day for the last four weeks, and the
+	and in total, points per day for the last four weeks, and the
 	puzzles solved per game and level with their median time and minutes per point (to tell what a
 	level is worth: points ≈ minutes).
 -->
@@ -41,13 +41,9 @@
 			<span class="value">{stats.total}</span>
 			<span class="label">in total</span>
 		</div>
-		<div class="tile">
-			<span class="value">{stats.streak}</span>
-			<span class="label">{stats.streak === 1 ? 'day' : 'days'} in a row</span>
-		</div>
 	</section>
 	<p class="muted intro">
-		Points for each puzzle solved: the harder, the more. {plural(stats.puzzles, 'puzzle')} solved so far{stats.bestStreak > 1 ? `; longest streak ${stats.bestStreak} days` : ''}.
+		Points for each puzzle solved: the harder, the more. {plural(stats.puzzles, 'puzzle')} solved so far.
 	</p>
 
 	<section class="card" aria-label="Points per day">
@@ -109,13 +105,8 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(3, 1fr);
 		gap: 0.5rem;
-	}
-	@media (max-width: 30rem) {
-		.tiles {
-			grid-template-columns: repeat(2, 1fr);
-		}
 	}
 	.tile,
 	.card {
